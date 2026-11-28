@@ -1,0 +1,87 @@
+# La Deuxième Flotte — raccourcis. `make` ou `make help` pour la liste.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependencies.jar))
+LOG_FILE  := logs/server.log
+DB_NAME   ?= araknemu_clean
+
+.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client
+
+help: ## Affiche cette aide
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
+
+run: start client ## Tout lancer : build/DB si besoin, serveur en arrière-plan, puis le client Flash
+
+start: _jar _config _db ## Démarre le serveur en arrière-plan (attend 4444 + 5555)
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur déjà lancé (4444/5555)."; exit 0; fi; \
+	mkdir -p logs; \
+	nohup ./scripts/start-server.sh > $(LOG_FILE) 2>&1 & \
+	echo -n "Démarrage du serveur"; \
+	for i in $$(seq 1 120); do \
+	  if lsof -nP -iTCP:4444 -sTCP:LISTEN >/dev/null 2>&1 && lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 && grep -q "Araknemu started" $(LOG_FILE); then \
+	    echo " OK ($${i}s) — logs : make logs"; exit 0; fi; \
+	  if grep -qE "FATAL|Exception in thread" $(LOG_FILE); then echo " ÉCHEC"; grep -v "^\s*at " $(LOG_FILE) | tail -15; $(MAKE) -s stop; exit 1; fi; \
+	  echo -n "."; sleep 1; \
+	done; echo " délai dépassé, voir $(LOG_FILE)"; exit 1
+
+stop: ## Arrête le serveur
+	@if pgrep -f jar-with-dependencies >/dev/null; then \
+	  pkill -f jar-with-dependencies; \
+	  for i in $$(seq 1 20); do pgrep -f jar-with-dependencies >/dev/null || break; sleep 0.5; done; \
+	  pgrep -f jar-with-dependencies >/dev/null && pkill -9 -f jar-with-dependencies; \
+	  echo "Serveur arrêté."; \
+	else echo "Aucun serveur lancé."; fi
+
+restart: stop start ## Redémarre le serveur
+
+status: ## État du serveur, des ports, de la base et du client
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur : EN LIGNE (PID $$(pgrep -f jar-with-dependencies | tr '\n' ' '))"; else echo "Serveur : arrêté"; fi
+	@lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '/:4444|:5555/{print "  écoute " $$9}'
+	@echo "Base $(DB_NAME) : $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM maps' 2>/dev/null || echo '?') cartes, $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM PLAYER' 2>/dev/null || echo '?') personnages"
+	@test -f client/loader.swf && echo "Client : présent" || echo "Client : ABSENT"
+	@test -d "tools/Flash Player.app" && echo "Flash Player : présent" || echo "Flash Player : ABSENT (./scripts/install-flash.sh)"
+
+logs: ## Suit les logs du serveur (Ctrl+C pour quitter)
+	@tail -n 50 -f $(LOG_FILE)
+
+debug: stop _jar _config _db ## Serveur au premier plan + paquets réseau dans server/logs/network-debug.log
+	./scripts/start-server.sh --debug
+
+client: ## Lance le client Flash (serveur requis)
+	@lsof -nP -iTCP:4444 -sTCP:LISTEN >/dev/null 2>&1 || { echo "Serveur non lancé : make start (ou make run)"; exit 1; }
+	./scripts/start-client.sh
+
+build: ## Compile Araknemu (JDK 17, sans Checker Framework)
+	./scripts/build.sh -q
+
+test: ## Tests JUnit ciblés : make test T=NomDuTest
+	@test -n "$(T)" || { echo "usage : make test T=NomDuTest"; exit 2; }
+	./scripts/test.sh $(T)
+
+convert: ## Conversion StarLoco -> build/seed-araknemu.sql (+ docs/conversion-report.md)
+	python3 -I scripts/convert_starloco.py
+
+reset-db: ## Recrée la base (conversion + seed + compte test). EFFACE les personnages !
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+	./scripts/reset-db.sh
+
+smoke: _jar _config ## Smoke-test : boot + login test/test, puis arrêt (serveur arrêté requis)
+	./scripts/smoke-boot.sh --keep && python3 -I scripts/smoke-login.py; $(MAKE) -s stop
+
+login: ## Teste le login realm test/test sans client (serveur lancé)
+	python3 -I scripts/smoke-login.py
+
+configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
+	./scripts/configure-client.sh
+
+# --- prérequis internes (construits seulement si absents) ---
+.PHONY: _jar _config _db
+_jar:
+	@test -n "$(JAR)" || ./scripts/build.sh -q
+
+_config:
+	@test -f server/config.ini || { cp server/config.ini.example server/config.ini; echo "server/config.ini créé depuis l'exemple"; }
+
+_db:
+	@mariadb -N $(DB_NAME) -e 'SELECT 1 FROM maps LIMIT 1' >/dev/null 2>&1 || { echo "Base $(DB_NAME) absente : création…"; ./scripts/reset-db.sh; }

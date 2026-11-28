@@ -17,6 +17,11 @@
 | `reference/starloco-game/` | Dump StarLoco-Game (`https://github.com/StarLoco/StarLoco-Game` @ `038dd961`) | **non** |
 | `logs/` | Logs serveur / build | **non** |
 
+## Makefile (raccourcis)
+
+`make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
+**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|build|test T=…|convert`, `make reset-db` (serveur arrêté ; efface les personnages).
+
 ## Commandes exactes
 
 ```bash
