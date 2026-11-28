@@ -139,6 +139,30 @@ class PvmItemDropProviderTest extends FightBaseCase {
     }
 
     @Test
+    void rateTimesTwentyMakes5PercentDropAlways() {
+        monsterFighters.get(0).reward().items().clear();
+        monsterFighters.get(0).reward().items().add(new MonsterRewardItem(0, 12, 1, 100, 5));
+
+        EndFightResults results = new EndFightResults(
+            fight,
+            Collections.singletonList(player.fighter()),
+            Collections.singletonList(monsterFighters.get(0))
+        );
+
+        PvmItemDropProvider boosted = new PvmItemDropProvider(20.0);
+        int count = 0;
+
+        for (int i = 0; i < 200; ++i) {
+            DropReward reward = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+            boosted.initialize(results).provide(reward);
+            count += reward.items().getOrDefault(12, 0);
+        }
+
+        // 5% x 20 = 100%
+        assertEquals(200, count);
+    }
+
+    @Test
     void filterByDiscernment() {
         monsterFighters.get(0).reward().items().clear();
 

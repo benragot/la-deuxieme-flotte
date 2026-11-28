@@ -140,6 +140,26 @@ class PlayerServiceTest extends GameBaseCase {
     }
 
     @Test
+    void loadWithDefaultPodsRate() throws ContainerException {
+        int id = dataSet.push(new Player(-1, 1, 2, "Bob", Race.FECA, Gender.MALE, new Colors(123, 456, 789), 23, new DefaultCharacteristics())).id();
+
+        GamePlayer player = service.load(session, session.account(), id);
+
+        assertEquals(1000, player.properties().characteristics().pods());
+    }
+
+    @Test
+    void loadWithPodsRate() throws ContainerException {
+        setConfigValue("player.rate.pods", "20");
+        int id = dataSet.push(new Player(-1, 1, 2, "Bob", Race.FECA, Gender.MALE, new Colors(123, 456, 789), 23, new DefaultCharacteristics())).id();
+
+        GamePlayer player = service.load(session, session.account(), id);
+
+        assertEquals(20000, player.properties().characteristics().pods());
+        assertFalse(player.inventory().overweight());
+    }
+
+    @Test
     void loadWillDispatchPlayerLoaded() throws ContainerException {
         AtomicReference<PlayerLoaded> ref = new AtomicReference<>();
 

@@ -36,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PvmXpProviderTest extends FightBaseCase {
     private PvmXpProvider formula;
@@ -130,6 +131,24 @@ class PvmXpProviderTest extends FightBaseCase {
         new PvmXpProvider(2.5).initialize(results).provide(reward);
 
         assertEquals(604, reward.xp());
+    }
+
+    @Test
+    void rateTimesTwenty() {
+        EndFightResults results = new EndFightResults(
+            fight,
+            Collections.singletonList(player.fighter()),
+            monsterFighters
+        );
+
+        DropReward base = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+        new PvmXpProvider(1.0).initialize(results).provide(base);
+
+        DropReward boosted = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+        new PvmXpProvider(20.0).initialize(results).provide(boosted);
+
+        assertEquals(241, base.xp());
+        assertTrue(boosted.xp() >= 20 * base.xp() && boosted.xp() < 20 * (base.xp() + 1), "xp x20 = " + boosted.xp());
     }
 
     @Test

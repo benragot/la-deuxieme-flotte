@@ -245,6 +245,34 @@ class PlayerCharacteristicsTest extends GameBaseCase {
     }
 
     @Test
+    void podsWithRate() throws SQLException {
+        PlayerCharacteristics boosted = new PlayerCharacteristics(new DefaultListenerAggregate(), gamePlayer(), gamePlayer().entity(), 20.0);
+
+        assertEquals(25000, boosted.pods());
+
+        boosted.specials().add(SpecialEffects.Type.PODS, 100);
+        assertEquals(27000, boosted.pods());
+
+        boosted.base().add(Characteristic.STRENGTH, 100);
+        assertEquals(37000, boosted.pods());
+    }
+
+    @Test
+    void podsWithDecimalRateIsFloored() throws SQLException {
+        PlayerCharacteristics boosted = new PlayerCharacteristics(new DefaultListenerAggregate(), gamePlayer(), gamePlayer().entity(), 1.5);
+
+        boosted.specials().add(SpecialEffects.Type.PODS, 1);
+        assertEquals(1876, boosted.pods()); // floor(1251 * 1.5) = 1876
+    }
+
+    @Test
+    void podsDefaultRateIsUnchanged() throws SQLException {
+        PlayerCharacteristics same = new PlayerCharacteristics(new DefaultListenerAggregate(), gamePlayer(), gamePlayer().entity(), 1.0);
+
+        assertEquals(characteristics.pods(), same.pods());
+    }
+
+    @Test
     void pointsResistance() throws SQLException {
         assertEquals(0, characteristics.get(Characteristic.RESISTANCE_ACTION_POINT));
         assertEquals(0, characteristics.get(Characteristic.RESISTANCE_MOVEMENT_POINT));

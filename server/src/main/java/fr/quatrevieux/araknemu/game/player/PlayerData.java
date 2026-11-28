@@ -38,9 +38,13 @@ public final class PlayerData implements CharacterProperties {
     private final PlayerInventory inventory;
 
     public PlayerData(Dispatcher dispatcher, GamePlayer player, Player entity, SpellBook spells, GamePlayerExperience experience) {
+        this(dispatcher, player, entity, spells, experience, 1.0);
+    }
+
+    public PlayerData(Dispatcher dispatcher, GamePlayer player, Player entity, SpellBook spells, GamePlayerExperience experience, double podsRate) {
         this.spells = spells;
         this.experience = experience;
-        this.characteristics = new PlayerCharacteristics(dispatcher, player, entity);
+        this.characteristics = new PlayerCharacteristics(dispatcher, player, entity, podsRate);
         this.life = new PlayerLife(player, entity);
         this.inventory = player.inventory();
     }

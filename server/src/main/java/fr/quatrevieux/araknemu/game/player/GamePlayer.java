@@ -61,8 +61,15 @@ public final class GamePlayer implements PlayerSessionScope {
 
     private PlayerSessionScope scope;
 
-    @SuppressWarnings({"assignment", "argument"})
     public GamePlayer(GameAccount account, Player entity, GamePlayerRace race, GameSession session, PlayerService service, LoadedInventory inventory, SpellBook spells, GamePlayerExperience experience) {
+        this(account, entity, race, session, service, inventory, spells, experience, 1.0);
+    }
+
+    /**
+     * @param podsRate Maximum pods multiplier (configuration "player.rate.pods")
+     */
+    @SuppressWarnings({"assignment", "argument"})
+    public GamePlayer(GameAccount account, Player entity, GamePlayerRace race, GameSession session, PlayerService service, LoadedInventory inventory, SpellBook spells, GamePlayerExperience experience, double podsRate) {
         this.account = account;
         this.entity = entity;
         this.race = race;
@@ -70,7 +77,7 @@ public final class GamePlayer implements PlayerSessionScope {
         this.service = service;
         this.channels = new ChannelSet(entity.channels(), dispatcher);
         this.inventory = inventory.attach(this);
-        this.data = new PlayerData(dispatcher, this, entity, spells, experience);
+        this.data = new PlayerData(dispatcher, this, entity, spells, experience, podsRate);
         this.spriteInfo = new GamePlayerSpriteInfo(entity, this.inventory);
         this.restrictions = new Restrictions(session);
 

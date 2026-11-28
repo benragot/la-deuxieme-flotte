@@ -43,12 +43,21 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
     private final Player entity;
     private final GamePlayerRace race;
     private final GamePlayer player;
+    private final double podsRate;
 
     private final SpecialEffects specials = new SpecialEffects();
 
     private Characteristics stuff;
 
     public PlayerCharacteristics(Dispatcher dispatcher, GamePlayer player, Player entity) {
+        this(dispatcher, player, entity, 1.0);
+    }
+
+    /**
+     * @param podsRate Multiplier applied on the computed maximum pods (see {@link #pods()})
+     */
+    public PlayerCharacteristics(Dispatcher dispatcher, GamePlayer player, Player entity, double podsRate) {
+        this.podsRate = podsRate;
         this.dispatcher = dispatcher;
         this.player = player;
         this.entity = entity;
@@ -145,10 +154,16 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
 
     @Override
     public int pods() {
-        return race.startPods()
+        final int pods = race.startPods()
             + specials.get(SpecialEffects.Type.PODS)
             + get(Characteristic.STRENGTH) * 5
         ;
+
+        if (podsRate == 1.0) {
+            return pods;
+        }
+
+        return (int) Math.min(Integer.MAX_VALUE, Math.floor(pods * podsRate));
     }
 
     /**

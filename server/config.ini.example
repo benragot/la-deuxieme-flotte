@@ -25,6 +25,8 @@ game.poolSize = 8
 
 [game]
 server.port = 5555
+; Pods max (mod La Deuxième Flotte, GameConfiguration.PlayerConfiguration#podsRate)
+player.rate.pods = ${RATE_PODS:-1.0}
 server.ip = 127.0.0.1
 server.timezone = Europe/Paris
 id = 1
@@ -33,9 +35,10 @@ activity.threadsCount = 1
 activity.monsters.respawnSpeedFactor = 1
 fight.threadsCount = 4
 
-; Multiplicateurs natifs Araknemu (vanilla = 1.0)
-fight.rate.xp = 1.0
-fight.rate.drop = 1.0
+; Multiplicateurs (vanilla = 1.0). Valeurs du mod chargées depuis mods/rates.env par scripts/start-server.sh
+; XP de combat et taux de drop : natifs Araknemu
+fight.rate.xp = ${RATE_XP:-1.0}
+fight.rate.drop = ${RATE_DROP:-1.0}
 
 fight.ai.scripts.path = scripts/ai
 

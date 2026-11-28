@@ -79,6 +79,31 @@ class GameConfigurationTest extends GameBaseCase {
         assertEquals(5, configuration.player().characteristicPointsOnLevelUp());
         assertEquals(1000, configuration.player().baseLifeRegeneration());
         assertTrue(configuration.player().restoreLifeOnLevelUp());
+        assertEquals(1.0, configuration.player().podsRate());
+    }
+
+    @Test
+    void playerPodsRate() {
+        setConfigValue("player.rate.pods", "20");
+        assertEquals(20.0, configuration.player().podsRate());
+
+        setConfigValue("player.rate.pods", "1.5");
+        assertEquals(1.5, configuration.player().podsRate());
+
+        setConfigValue("player.rate.pods", "0");
+        assertEquals(1.0, configuration.player().podsRate());
+
+        setConfigValue("player.rate.pods", "-3");
+        assertEquals(1.0, configuration.player().podsRate());
+    }
+
+    @Test
+    void fightRatesTimesTwenty() {
+        setConfigValue("fight.rate.xp", "20");
+        setConfigValue("fight.rate.drop", "20.0");
+
+        assertEquals(20.0, configuration.fight().xpRate());
+        assertEquals(20.0, configuration.fight().dropRate());
     }
 
     @Test

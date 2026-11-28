@@ -112,7 +112,8 @@ public final class PlayerService implements EventsSubscriber, Sender {
             this,
             inventoryService.load(player),
             spellBookService.load(session, player),
-            experienceService.load(session, player)
+            experienceService.load(session, player),
+            configuration.player().podsRate()
         );
 
         gamePlayer.dispatcher().add(Disconnected.class, e -> logout(gamePlayer));

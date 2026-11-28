@@ -78,7 +78,8 @@ configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
 # --- prérequis internes (construits seulement si absents) ---
 .PHONY: _jar _config _db
 _jar:
-	@test -n "$(JAR)" || ./scripts/build.sh -q
+	@if [ -z "$(JAR)" ] || [ -n "$$(find server/src/main server/pom.xml -newer "$(JAR)" -type f 2>/dev/null | head -1)" ]; then \
+	  echo "Compilation du serveur (sources modifiées)…"; ./scripts/build.sh -q >/dev/null && echo "JAR à jour."; fi
 
 _config:
 	@test -f server/config.ini || { cp server/config.ini.example server/config.ini; echo "server/config.ini créé depuis l'exemple"; }

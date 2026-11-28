@@ -18,5 +18,13 @@ if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:4444 -sTCP
     exit 1
 fi
 
+# Mod "rates" : multiplicateurs XP / drop / pods (surchargés par l'environnement s'ils sont déjà définis)
+if [[ -f "$ROOT/mods/rates.env" ]]; then
+    # shellcheck source=/dev/null
+    source "$ROOT/mods/rates.env"
+fi
+export RATE_XP="${RATE_XP:-1.0}" RATE_DROP="${RATE_DROP:-1.0}" RATE_PODS="${RATE_PODS:-1.0}"
+echo "Rates : XP x$RATE_XP | drop x$RATE_DROP | pods x$RATE_PODS"
+
 cd "$SERVER"   # config.ini, scripts/ai et logs/ sont résolus depuis ce dossier
 exec java ${JAVA_MEMORY:--Xms512m -Xmx1g} $LOG_CONF -jar "$JAR"

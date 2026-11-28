@@ -284,6 +284,18 @@ public final class GameConfiguration {
         public boolean restoreLifeOnLevelUp() {
             return pool.bool("player.restoreLifeOnLevelUp", true);
         }
+
+        /**
+         * Get the maximum pods multiplier (mod La Deuxième Flotte)
+         * The value is applied on the total computed pods (race base pods + strength + items)
+         * The value should be a positive decimal number. Invalid (zero or negative) values fallback to 1.0
+         * Default value : 1.0
+         */
+        public double podsRate() {
+            final double rate = pool.decimal("player.rate.pods", 1.0);
+
+            return rate > 0 ? rate : 1.0;
+        }
     }
 
     public final class ChatConfiguration {

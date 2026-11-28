@@ -9,6 +9,7 @@
 | `server/config.ini` | Config locale (identifiants DB) | **non** |
 | `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
+| `mods/rates.env` | Mod « rates ×20 » : `RATE_XP`, `RATE_DROP`, `RATE_PODS` (chargé par `start-server.sh`) | oui |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
 | `build/conversion-report.md` | Rapport chiffré de la dernière conversion | **non** |
 | `docs/` | Rapports versionnés (conversion, écarts connus) | oui |
@@ -32,6 +33,7 @@
 ./scripts/start-server.sh --debug      # idem + paquets Recv/Send dans server/logs/network-debug.log (scripts/log4j2-debug.xml)
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
+python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
 python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
@@ -64,7 +66,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.
 - **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`) et `Ag` (AskGift) sont normaux avec le client 1.29.1. Idem `QL` (quêtes), `CWJ`/`CWV` (carte du monde), `ScreenInfo` : non implémentés par Araknemu, sans impact. Ne pas masquer globalement `UndefinedPacketException`.
 - **Noms de monstres « undefined »** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
-- **Rates natifs** : `fight.rate.xp` et `fight.rate.drop` existent déjà dans Araknemu (`[game]`, `GameConfiguration.FightConfiguration`). Pas de rate pods natif.
+- **Rates (mod Jalon 3)** : `fight.rate.xp` / `fight.rate.drop` sont natifs Araknemu ; `player.rate.pods` est ajouté par le mod (`GameConfiguration.PlayerConfiguration#podsRate`, appliqué au total de pods dans `PlayerCharacteristics#pods`, défaut 1.0, valeur <= 0 -> 1.0). `config.ini` lit `${RATE_XP|RATE_DROP|RATE_PODS:-1.0}` ; `scripts/start-server.sh` source `mods/rates.env` (×20). Surcharge ponctuelle : `RATE_PODS=1 make start`. Tests : `GameConfigurationTest`, `PlayerCharacteristicsTest`, `PlayerServiceTest`, `PvmXpProviderTest`, `PvmItemDropProviderTest`.
+- **Recompilation** : `make start` recompile si une source Java ou `pom.xml` est plus récente que le JAR (sinon un changement de code n'est pas pris en compte).
 - **Conversion StarLoco (1.39.8) -> Araknemu (1.29.1)** : voir `scripts/convert_starloco.py` et `docs/conversion-report.md`.
   - Effets d'items/panoplies : seuls les IDs de `server/.../data/constant/Effect.java` sont acceptés (`Effect.byId` lève sinon, ex. `945`/`0x3b1`).
   - Sorts : 20 champs `|`, effets `;` (params `,`), `nb zones == nb effets + nb effets critiques`, portée `min <= max`.
