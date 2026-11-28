@@ -7,6 +7,7 @@ Entrées (lecture seule) :
   reference/starloco-game/src/.../Constant.java sorts de classe (départ + montée de niveau)
   server/src/main/java/.../data/constant/Effect.java     IDs d'effets supportés (items)
   server/src/main/java/.../game/fight/module/*.java      IDs d'effets gérés en combat (sorts)
+  client/data/maps/*.swf (optionnel)                      date + mapData de référence du client 1.29.1
   server/src/test/java/.../game/GameDataSet.java         données 1.29 officielles d'Araknemu :
                                                          PLAYER_XP, ITEM_TYPE, base PLAYER_RACE
 Sorties :
@@ -21,6 +22,7 @@ from __future__ import annotations
 import re
 import sys
 import urllib.parse
+import zlib
 from collections import Counter, OrderedDict, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +36,7 @@ CONSTANT_JAVA = REF / "src" / "org" / "starloco" / "locos" / "kernel" / "Constan
 EFFECT_JAVA = SERVER / "src/main/java/fr/quatrevieux/araknemu/data/constant/Effect.java"
 FIGHT_MODULES = SERVER / "src/main/java/fr/quatrevieux/araknemu/game/fight/module"
 DATASET_JAVA = SERVER / "src/test/java/fr/quatrevieux/araknemu/game/GameDataSet.java"
+CLIENT_MAPS = ROOT / "client" / "data" / "maps"
 OUT_DIR = ROOT / "build"
 OUT_SQL = OUT_DIR / "seed-araknemu.sql"
 OUT_REPORT = OUT_DIR / "conversion-report.md"
@@ -221,6 +224,34 @@ def decrypt_map_data(data: str, key_hex: str) -> str:
     for i in range(0, len(data) - 1, 2):
         out.append(chr(int(data[i:i + 2], 16) ^ ord(key[(i // 2 + offset) % len(key)])))
     return urllib.parse.unquote("".join(out))
+
+
+def load_client_maps() -> dict[int, tuple[str, Path]] | None:
+    """Index {map_id: (date, fichier swf)} de client/data/maps, ou None si le client est absent."""
+    if not CLIENT_MAPS.is_dir():
+        return None
+    index: dict[int, tuple[str, Path]] = {}
+    for f in sorted(CLIENT_MAPS.iterdir()):
+        m = re.fullmatch(r"(\d+)_(\d+)(X?)\.swf", f.name)
+        if m:
+            index[int(m.group(1))] = (m.group(2), f)
+    return index
+
+
+def swf_map_data(path: Path) -> str | None:
+    """Extrait la chaîne mapData du pool de constantes d'une carte swf 1.29 (CWS/FWS)."""
+    raw = path.read_bytes()
+    if raw[:3] == b"CWS":
+        raw = raw[:8] + zlib.decompress(raw[8:])
+    k = raw.find(b"mapData\x00")
+    if k < 0:
+        return None
+    k += len(b"mapData\x00")
+    end = raw.find(b"\x00", k)
+    try:
+        return raw[k:end].decode("ascii")
+    except UnicodeDecodeError:
+        return None
 
 
 def cell_count(width: int, height: int) -> int:
@@ -577,6 +608,13 @@ def main() -> int:
     item_ids = {r[0] for r in items}
 
     # ---------------- maps
+    client_maps = load_client_maps()
+    if client_maps is None:
+        rep.notes.append("Client absent (`client/data/maps`) : cartes NON recoupées avec le client 1.29.1.")
+    else:
+        rep.notes.append(f"Cartes recoupées avec le client 1.29.1 (`client/data/maps`, {len(client_maps)} cartes) : "
+                         "seules les cartes présentes dans le client et déchiffrables avec la clé StarLoco sont "
+                         "gardées, avec la date et la mapData du client.")
     s = rep.t("maps")
     maps_rows, map_infos, map_monsters = [], {}, {}
     for r in sorted(game["maps"], key=lambda x: x[0]):
@@ -588,6 +626,27 @@ def main() -> int:
         if width <= 0 or height <= 0:
             s.drop("dimensions invalides"); continue
         plain = data
+        if client_maps is not None:
+            # Le client 1.29.1 fait foi : il charge data/maps/{id}_{date}[X].swf et déchiffre sa mapData avec
+            # la clé envoyée par le serveur. On reprend donc date + mapData du client, déchiffrées avec la clé StarLoco.
+            if mid not in client_maps:
+                s.drop("carte absente du client 1.29.1"); continue
+            client_date, client_file = client_maps[mid]
+            client_data = swf_map_data(client_file)
+            if client_data is None:
+                s.drop("swf client illisible"); continue
+            if re.fullmatch(r"[0-9a-fA-F]+", client_data):
+                if not key:
+                    s.drop("carte chiffrée côté client, clé absente de StarLoco"); continue
+                try:
+                    client_data = decrypt_map_data(client_data, key)
+                except (ValueError, IndexError, ZeroDivisionError, UnicodeDecodeError):
+                    client_data = ""
+                if not client_data or len(client_data) % 10 or any(c not in B64_INDEX for c in client_data):
+                    s.drop("clé StarLoco incompatible avec la version client de la carte"); continue
+            if str(date) != client_date:
+                s.fix("date et mapData alignées sur la version client")
+            date, data, plain = client_date, client_data, client_data
         # mapData chiffrée = hexadécimal pur (les données en clair utilisent l'alphabet base64 complet)
         if key and re.fullmatch(r"[0-9a-fA-F]+", data):
             try:
@@ -992,9 +1051,6 @@ def main() -> int:
         "stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).",
         f"Toutes les races démarrent sur la statue d'Incarnam ({START_MAP}:{START_CELL}), point d'apparition validé par "
         f"Araknemu avec le client 1.29.1 ; Astrub = {ASTRUB_MAP}:{ASTRUB_CELL}.",
-        "Client 1.29.1 absent lors de la conversion : aucun croisement avec `client/data/lang` / `client/data/maps`. "
-        "Des cartes, monstres ou objets ajoutés après 1.29 (StarLoco = 1.39.8) peuvent subsister ; le client ne "
-        "les affichera pas (carte noire / sprite manquant). À recroiser quand le client sera fourni.",
         "Drops : StarLoco a un taux décimal par grade ; Araknemu un taux entier unique. On prend le max des grades, "
         "arrondi et borné à [1, 100] — les drops très rares (< 1 %) sont donc relevés à 1 %.",
         "Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.",

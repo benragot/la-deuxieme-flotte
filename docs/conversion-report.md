@@ -11,17 +11,17 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `SPELL` | 2036 | 2033 | 3 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 114, effet de sort à id invalide retiré: 3, effet de sort à paramètres invalides retiré: 6, liste d'états multi-champs normalisée: 784, portée max < min corrigée: 66, zones d'effet réalignées: 128 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 10039 | 310 | effet non supporté retiré: 911 |
-| `maps` | 9360 | 9335 | 25 | mapData déchiffrée: 3470, places invalides vidées: 4 |
-| `MAP_TRIGGER` | 23795 | 23613 | 182 | - |
+| `maps` | 9360 | 8856 | 504 | date et mapData alignées sur la version client: 42, places invalides vidées: 3 |
+| `MAP_TRIGGER` | 23795 | 22265 | 1530 | - |
 | `MONSTER_TEMPLATE` | 1388 | 1318 | 70 | niveau de sort de monstre borné: 8, sort de monstre inexistant retiré: 56 |
 | `MONSTER_REWARD` | 1388 | 1318 | 70 | - |
 | `MONSTER_REWARD_ITEM` | 4576 | 4277 | 299 | taux < 1% relevé à 1: 919, taux > 100% borné à 100: 1 |
-| `MONSTER_GROUP` | 5090 | 5054 | 36 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 7823, niveau sans grade correspondant retiré: 508 |
-| `MONSTER_GROUP_POSITION` | 5090 | 5054 | 36 | - |
+| `MONSTER_GROUP` | 4990 | 4940 | 50 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 7794, niveau sans grade correspondant retiré: 475 |
+| `MONSTER_GROUP_POSITION` | 4990 | 4940 | 50 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | - |
 | `NPC_RESPONSE_ACTION` | 5326 | 4918 | 408 | - |
 | `NPC_TEMPLATE` | 763 | 763 | 0 | doublons retirés des boutiques: 2 |
-| `NPC` | 805 | 803 | 2 | - |
+| `NPC` | 805 | 754 | 51 | - |
 | `PLAYER_RACE` | 12 | 12 | 0 | - |
 
 ## Motifs de filtrage
@@ -30,13 +30,16 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `SPELL` — niveau invalide (zone d'effet invalide '63') : 1
 - `SPELL` — niveau invalide (zone d'effet invalide 'ou') : 1
 - `ITEM_TEMPLATE` — type d'objet inconnu en 1.29 : 310
+- `maps` — clé StarLoco incompatible avec la version client de la carte : 205
+- `maps` — carte absente du client 1.29.1 : 151
+- `maps` — carte chiffrée côté client, clé absente de StarLoco : 124
 - `maps` — sous-zone inconnue : 21
 - `maps` — aucune cellule praticable : 2
-- `maps` — mapData corrompue (taille/charset) : 2
+- `maps` — mapData corrompue (taille/charset) : 1
+- `MAP_TRIGGER` — carte/cellule source invalide : 934
+- `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 475
 - `MAP_TRIGGER` — action non supportée par Araknemu (seul le téléport sur case est géré) : 106
-- `MAP_TRIGGER` — carte/cellule source invalide : 55
 - `MAP_TRIGGER` — arguments illisibles : 15
-- `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 6
 - `MONSTER_TEMPLATE` — aucun grade : 39
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: not enough values to unpack (expected 2,) : 20
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: niveau/vie <= 0) : 8
@@ -47,15 +50,16 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `MONSTER_REWARD_ITEM` — monstre absent : 71
 - `MONSTER_REWARD_ITEM` — drop global StarLoco (monstre 0) non géré par Araknemu : 13
 - `MONSTER_REWARD_ITEM` — objet absent : 5
-- `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 20
+- `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 31
 - `MONSTER_GROUP` — aucun monstre valide : 8
 - `MONSTER_GROUP` — groupe fixe : monstre absent/illisible : 6
-- `MONSTER_GROUP` — carte sans cases de placement praticables (spawn/combat impossible) : 2
-- `MONSTER_GROUP_POSITION` — groupe fixe écarté : 26
-- `MONSTER_GROUP_POSITION` — groupe écarté : 10
+- `MONSTER_GROUP` — carte sans cases de placement praticables (spawn/combat impossible) : 5
+- `MONSTER_GROUP_POSITION` — groupe fixe écarté : 37
+- `MONSTER_GROUP_POSITION` — groupe écarté : 13
 - `NPC_QUESTION` — id <= 0 : 1
 - `NPC_RESPONSE_ACTION` — type d'action StarLoco non supporté : 384
 - `NPC_RESPONSE_ACTION` — TELEPORT illisible : 24
+- `NPC` — carte/cellule invalide : 49
 - `NPC` — template absent : 2
 
 ## Assertions d'intégrité
@@ -84,19 +88,19 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] groupes de monstres : toutes leurs cartes ont des placements de combat praticables — 0
 - [x] sorts de monstres tous présents dans SPELL — 0
 - [x] PNJ : questions initiales toutes présentes — 0
-- [x] carte 1184 écartée ou valide — écartée
+- [x] carte 1184 écartée ou valide — présente (valide)
 - [x] carte 7787 écartée ou valide — écartée
 
 ## Notes / écarts connus
 
+- Cartes recoupées avec le client 1.29.1 (`client/data/maps`, 9209 cartes) : seules les cartes présentes dans le client et déchiffrables avec la clé StarLoco sont gardées, avec la date et la mapData du client.
 - Sources : `game.sql` (StarLoco-Game, export du 08/05/2023, inclut les mises à jour db-init 05→09) et `db-init/02-login.sql` (noms des zones/sous-zones).
 - `PLAYER_XP`, `ITEM_TYPE` et la base de `PLAYER_RACE` (caractéristiques, boosts, corps-à-corps, maîtrises) proviennent des données 1.29 officielles embarquées dans Araknemu (`GameDataSet.java`), StarLoco ne les stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).
 - Toutes les races démarrent sur la statue d'Incarnam (10300:320), point d'apparition validé par Araknemu avec le client 1.29.1 ; Astrub = 10340:250.
-- Client 1.29.1 absent lors de la conversion : aucun croisement avec `client/data/lang` / `client/data/maps`. Des cartes, monstres ou objets ajoutés après 1.29 (StarLoco = 1.39.8) peuvent subsister ; le client ne les affichera pas (carte noire / sprite manquant). À recroiser quand le client sera fourni.
 - Drops : StarLoco a un taux décimal par grade ; Araknemu un taux entier unique. On prend le max des grades, arrondi et borné à [1, 100] — les drops très rares (< 1 %) sont donc relevés à 1 %.
 - Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.
 - Groupes de monstres aléatoires : un groupe par carte (cellule -1 = aléatoire), taille max = `maxSize`, nombre de groupes = `numgroup`, respawn 60 s. Groupes fixes (`mobgroups_fix`) : composition exacte (MAX_SIZE 0).
 - IA StarLoco → Araknemu : 0→FIXED, 1→AGGRESSIVE, 2→RUNAWAY, 3→SUPPORT, 4→AGGRESSIVE.
 - Réponses PNJ : type 1 → NEXT/LEAVE (DV), 0 → TELEPORT, -1 → BANK ; les autres actions StarLoco sont ignorées (la réponse est alors masquée par Araknemu si elle n'a plus d'action).
-- Triggers : seules les téléportations sur case (ActionID 0 / EventID 1) sont reprises ; 144 téléportations arrivent sur une cellule non praticable (conservées, comportement StarLoco).
+- Triggers : seules les téléportations sur case (ActionID 0 / EventID 1) sont reprises ; 80 téléportations arrivent sur une cellule non praticable (conservées, comportement StarLoco).
 - Effets de sorts sans handler de combat Araknemu conservés : Araknemu les ignore au lancement (log), les retirer décalerait les cibles `SPELL_TARGET` indexées par position.
