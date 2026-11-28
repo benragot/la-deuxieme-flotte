@@ -9,10 +9,11 @@ Araknemu garde les personnages en mémoire et écraserait la base.
 Préréglage par défaut (« The Lynx ») :
   - Sacrieur niveau 200, 101 dans chaque caractéristique (parchemins), 995 points
     de caractéristique et 0 point de sort ;
-  - tous les Dofus + tous les équipements de niveau >= 185, en jets parfaits
+  - tous les Dofus + tous les équipements de niveau > 100 connus du client, en jets parfaits
     (même règle que ItemService#create(..., maximize=true) d'Araknemu), chacun
     avec +1 PA en bonus (+1 PM pour les amulettes) ;
-  - les 20 sorts de Sacrieur et les sorts spéciaux génériques au niveau 6.
+  - les 20 sorts de Sacrieur et les sorts spéciaux génériques au niveau 6 ;
+  - position de départ : temple Kanojedo d'Amakna (--map/--cell).
 
 Les objets sont dans l'inventaire (non équipés) : à l'humain de choisir.
 Araknemu n'implémente pas les montures : aucune dragodinde n'est créée.
@@ -54,6 +55,8 @@ SPECIAL_SPELLS = [
     421,                                     # Douleur Partagée (sort spécial Sacrieur)
 ]
 SPELL_LEVEL = 6
+# Temple Kanojedo d'Amakna : carte 534, case d'arrivée du trigger depuis la carte 32 (MAP_TRIGGER 32/312 -> 534,372).
+KANOJEDO_MAP, KANOJEDO_CELL = 534, 372
 DEFAULT_SPELL_POSITION = 63  # PlayerSpell.DEFAULT_POSITION (hors barre)
 
 
@@ -167,8 +170,10 @@ def main():
     parser.add_argument("--account", default="test")
     parser.add_argument("--server-id", type=int, default=1)
     parser.add_argument("--level", type=int, default=200)
-    parser.add_argument("--min-item-level", type=int, default=185)
+    parser.add_argument("--min-item-level", type=int, default=101)
     parser.add_argument("--sex", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--map", type=int, default=KANOJEDO_MAP, help="carte de départ (défaut : temple Kanojedo d'Amakna)")
+    parser.add_argument("--cell", type=int, default=KANOJEDO_CELL, help="case de départ")
     parser.add_argument("--dry-run", action="store_true", help="affiche le SQL sans l'exécuter")
     parser.add_argument("--delete", action="store_true", help="supprime seulement le personnage (et ses objets/sorts)")
     args = parser.parse_args()
@@ -240,7 +245,7 @@ def main():
         "PLAYER_STATS, MAP_ID, CELL_ID, CHANNELS, BOOST_POINTS, SPELL_POINTS, LIFE_POINTS, PLAYER_EXPERIENCE, "
         "SAVED_MAP_ID, SAVED_CELL_ID, PLAYER_KAMAS) VALUES "
         f"({account_id}, {args.server_id}, {name}, {RACE_SACRIEUR}, {args.sex}, -1, -1, -1, {args.level}, "
-        f"{sql_str(stats)}, {map_id}, {cell_id}, {sql_str('i*p#$%!?:')}, {boost_points}, 0, {life}, {xp}, "
+        f"{sql_str(stats)}, {args.map}, {args.cell}, {sql_str('i*p#$%!?:')}, {boost_points}, 0, {life}, {xp}, "
         f"{map_id}, {cell_id}, 0);",
         "SET @pid := LAST_INSERT_ID();",
     ]
