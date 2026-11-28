@@ -1,0 +1,51 @@
+; Configuration locale La Deuxième Flotte (modèle versionné)
+; Copier en server/config.ini (ignoré par Git) : cp server/config.ini.example server/config.ini
+; Référence complète des options : server/config.ini.dist
+
+[realm]
+server.port = 4444
+client.version = 1.29.1
+; plain en premier : accepte le compte de test en clair, re-hash argon2 dispo
+password.defaultHash = "argon2, plain"
+
+[database]
+realm.type = mysql
+realm.host = 127.0.0.1
+realm.user = araknemu_clean
+realm.password = araknemu_clean
+realm.dbname = araknemu_clean
+realm.poolSize = 8
+
+game.type = mysql
+game.host = 127.0.0.1
+game.user = araknemu_clean
+game.password = araknemu_clean
+game.dbname = araknemu_clean
+game.poolSize = 8
+
+[game]
+server.port = 5555
+server.ip = 127.0.0.1
+server.timezone = Europe/Paris
+id = 1
+
+activity.threadsCount = 1
+activity.monsters.respawnSpeedFactor = 1
+fight.threadsCount = 4
+
+; Multiplicateurs natifs Araknemu (vanilla = 1.0)
+fight.rate.xp = 1.0
+fight.rate.drop = 1.0
+
+fight.ai.scripts.path = "scripts/ai"
+
+; Préchargement (désactiver pour un démarrage plus rapide)
+preload.map = ${PRELOAD:-true}
+preload.monster = ${PRELOAD:-true}
+preload.npc = ${PRELOAD:-true}
+
+[admin]
+account.scripts.path = "scripts/commands/account"
+player.scripts.path = "scripts/commands/player"
+debug.scripts.path = "scripts/commands/debug"
+server.scripts.path = "scripts/commands/server"

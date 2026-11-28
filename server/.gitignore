@@ -1,0 +1,15 @@
+.idea
+/target/
+/logs
+araknemu.iml
+.vscode
+.settings
+.classpath
+.factorypath
+.project
+config.ini
+/scripts/commands
+hs_err_*
+replay_*
+hotspot_*
+.env

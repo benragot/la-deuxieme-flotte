@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Recrée intégralement la base locale araknemu_clean de façon reproductible :
+#   1. conversion StarLoco -> build/seed-araknemu.sql (sauf --no-convert)
+#   2. DROP/CREATE base + utilisateur dédié (n'affecte aucune autre base)
+#   3. schéma officiel Araknemu (server/resources/db/000-init_mysql.sql)
+#   4. seed converti
+#   5. mods/sql/*.sql (ordre lexical, idempotents, jamais ACCOUNT/PLAYER)
+#   6. compte de test local
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+SEED="$ROOT/build/seed-araknemu.sql"
+SCHEMA="$SERVER/resources/db/000-init_mysql.sql"
+TEST_USER="${TEST_USER:-test}"
+TEST_PASS="${TEST_PASS:-test}"
+
+if [[ "${1:-}" != "--no-convert" ]]; then
+    python3 -I "$ROOT/scripts/convert_starloco.py"
+fi
+[[ -f "$SEED" ]] || { echo "Seed absent : $SEED" >&2; exit 1; }
+
+echo "==> (Re)création de la base $DB_NAME et de l'utilisateur $DB_USER"
+mariadb <<SQL
+DROP DATABASE IF EXISTS \`$DB_NAME\`;
+CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE USER IF NOT EXISTS '$DB_USER'@'127.0.0.1' IDENTIFIED BY '$DB_PASSWORD';
+CREATE USER IF NOT EXISTS '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASSWORD';
+ALTER USER '$DB_USER'@'127.0.0.1' IDENTIFIED BY '$DB_PASSWORD';
+ALTER USER '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASSWORD';
+GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+
+echo "==> Schéma Araknemu"
+mariadb "$DB_NAME" < "$SCHEMA"
+
+echo "==> Seed StarLoco converti"
+mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$SEED"
+
+shopt -s nullglob
+for mod in "$ROOT"/mods/sql/*.sql; do
+    if grep -qiE '\b(ACCOUNT|PLAYER[A-Z_]*)\b' "$mod"; then
+        echo "REFUS: $mod touche ACCOUNT/PLAYER*" >&2; exit 1
+    fi
+    echo "==> Mod SQL $(basename "$mod")"
+    mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$mod"
+done
+
+echo "==> Compte de test '$TEST_USER'"
+mariadb "$DB_NAME" <<SQL
+INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
+VALUES ('$TEST_USER', '$TEST_PASS', 'Testeur', 0, 'DELETE?', 'DELETE');
+SQL
+
+echo "==> Comptage"
+mariadb -N "$DB_NAME" -e "
+SELECT table_name, table_rows FROM information_schema.tables
+WHERE table_schema='$DB_NAME' ORDER BY table_name;" | column -t
+echo "OK : base $DB_NAME prête (compte $TEST_USER / $TEST_PASS)"

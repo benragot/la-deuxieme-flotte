@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Profil debug : ./scripts/start-server.sh --debug
+     Trace tous les paquets Recv << / Send >> des serveurs realm (4444) et game (5555). -->
+<Configuration status="WARN" shutdownHook="disable">
+    <Properties>
+        <Property name="PATTERN">%d %p %c{1.} [%t] %m%n</Property>
+    </Properties>
+    <Appenders>
+        <Console name="STDOUT" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d %p %c{1} %m%n"/>
+        </Console>
+        <File name="network" fileName="logs/network-debug.log" append="true">
+            <PatternLayout pattern="${PATTERN}"/>
+        </File>
+        <File name="errors" fileName="logs/errors.log" append="true">
+            <PatternLayout pattern="${PATTERN}"/>
+        </File>
+    </Appenders>
+    <Loggers>
+        <Logger name="fr.quatrevieux.araknemu.game.GameService" level="TRACE" additivity="false">
+            <AppenderRef ref="network"/>
+            <AppenderRef ref="STDOUT" level="INFO"/>
+            <AppenderRef ref="errors" level="ERROR"/>
+        </Logger>
+        <Logger name="fr.quatrevieux.araknemu.realm.RealmService" level="TRACE" additivity="false">
+            <AppenderRef ref="network"/>
+            <AppenderRef ref="STDOUT" level="INFO"/>
+            <AppenderRef ref="errors" level="ERROR"/>
+        </Logger>
+        <Root level="INFO">
+            <AppenderRef ref="STDOUT"/>
+            <AppenderRef ref="errors" level="ERROR"/>
+        </Root>
+    </Loggers>
+</Configuration>
