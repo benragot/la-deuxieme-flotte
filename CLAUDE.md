@@ -42,6 +42,8 @@
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
+python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200, Dofus + items >=185 jets parfaits +1 PA/PM, sorts niv. 6) ; serveur ARRÊTÉ ; --dry-run, --name, --account
+                                       # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
 python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
