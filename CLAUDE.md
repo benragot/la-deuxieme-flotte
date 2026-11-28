@@ -51,7 +51,8 @@ pkill -f jar-with-dependencies         # arrêter le serveur
 ```
 
 Humain uniquement : `./scripts/install-flash.sh` (télécharge Flash Projector 32.0.0.403, retire la quarantaine) et
-`./scripts/start-client.sh`.
+`./scripts/start-client.sh` (vide d'abord le cache de langue Flash `ANKLANGSO.sol`/`ANKXTRASO*.sol` si le client est
+fermé ; `KEEP_FLASH_CACHE=1` pour le garder).
 
 Note config : le parseur INI d'Araknemu garde les guillemets littéralement → valeurs **sans guillemets** dans `config.ini`.
 

@@ -15,8 +15,8 @@ paths:
 - FlashPlayerTrust : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg`
   contient le chemin absolu de `client/`.
 - Textes « undefined » (noms de monstres, sorts…) : cache de langue Flash périmé
-  (`#SharedObjects/*/localhost/ANKLANGSO.sol`, `ANKXTRASO*.sol`). Correctif humain, client fermé : déplacer
-  ces fichiers dans un dossier de sauvegarde daté et relancer le client. Ce n'est **pas** un bug serveur :
+  (`#SharedObjects/*/localhost/ANKLANGSO.sol`, `ANKXTRASO*.sol`). `scripts/start-client.sh` le vide
+  désormais à chaque lancement (client fermé ; `KEEP_FLASH_CACHE=1` pour le garder). Ce n'est **pas** un bug serveur :
   vérifier d'abord la taille des `.sol` (un `ANKXTRASO_M.sol` de ~45 octets = cache vide).
 - Cartes noires en jeu : la `mapData` en base ne correspond pas au fichier client → problème de conversion
   (voir `.claude/rules/conversion-donnees.md`), pas du client.

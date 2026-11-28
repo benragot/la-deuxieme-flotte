@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Profil debug : ./scripts/start-server.sh --debug
+<!-- Profil debug : ./scripts/start-server.sh (option debug)
      Trace tous les paquets Recv << / Send >> des serveurs realm (4444) et game (5555). -->
 <Configuration status="WARN" shutdownHook="disable">
     <Properties>

@@ -170,10 +170,24 @@ def main():
     parser.add_argument("--min-item-level", type=int, default=185)
     parser.add_argument("--sex", type=int, choices=(0, 1), default=0)
     parser.add_argument("--dry-run", action="store_true", help="affiche le SQL sans l'exécuter")
+    parser.add_argument("--delete", action="store_true", help="supprime seulement le personnage (et ses objets/sorts)")
     args = parser.parse_args()
 
     if not args.dry_run and server_running():
         sys.exit("Le serveur de jeu tourne (port 5555) : make stop d'abord.")
+
+    if args.delete:
+        name = sql_str(args.name)
+        subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB], text=True, check=True, input=(
+            "START TRANSACTION;"
+            f"SET @old := (SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id});"
+            "DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = @old;"
+            "DELETE FROM PLAYER_SPELL WHERE PLAYER_ID = @old;"
+            "DELETE FROM PLAYER WHERE PLAYER_ID = @old;"
+            "COMMIT;"
+        ))
+        print(f"OK : {args.name} supprimé (s'il existait).")
+        return
 
     account = query(f"SELECT ACCOUNT_ID FROM ACCOUNT WHERE USERNAME = {sql_str(args.account)}")
     if not account:
