@@ -22,8 +22,10 @@ Usage : python3 -I scripts/create-character.py [--name "The Lynx"] [--account te
 import argparse
 import re
 import socket
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,6 +117,27 @@ def maximize_effects(template_effects, rules):
     return weapon, charac, special
 
 
+def client_item_ids():
+    """Prédicat « ITEM_TEMPLATE_ID connu du client » (data/lang/swf/items_fr_*.swf), ou None sans client.
+
+    Le client 1.29.1 coupe la connexion à l'entrée d'un personnage qui porte un objet dont il
+    ignore le modèle (objets StarLoco 1.39 postérieurs, ex. 11539+). Les ID apparaissent dans le
+    bytecode AS comme ActionPush entier (0x07 + int32 LE) ou double (0x06 + float64 LE).
+    """
+    files = sorted((ROOT / "client/data/lang/swf").glob("items_fr_*.swf"))
+    if not files:
+        return None
+    data = b""
+    for path in files:
+        raw = path.read_bytes()
+        data += zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
+
+    def known(template_id):
+        return (b"\x07" + struct.pack("<i", template_id)) in data or \
+               (b"\x06" + struct.pack("<d", float(template_id))) in data
+    return known
+
+
 def add_bonus(charac, effect_id):
     for entry in charac:
         if entry[0] == effect_id:
@@ -176,6 +199,15 @@ def main():
         f"OR (t.SUPER_TYPE IN {EQUIPMENT_SUPER_TYPES} AND i.ITEM_LEVEL >= {args.min_item_level}) "
         "ORDER BY t.SUPER_TYPE, i.ITEM_LEVEL, i.ITEM_TEMPLATE_ID"
     )
+    known = client_item_ids()
+    if known is not None:
+        skipped = [(tid, nm) for tid, _, _, nm in items if not known(int(tid))]
+        items = [row for row in items if known(int(row[0]))]
+        if skipped:
+            print(f"Écartés (absents du client 1.29.1) : {', '.join(f'{nm} ({tid})' for tid, nm in skipped)}",
+                  file=sys.stderr)
+    else:
+        print("Attention : client/ absent, objets non filtrés (risque de déconnexion du client).", file=sys.stderr)
 
     spells = query(
         "SELECT SPELL_ID, (SPELL_LVL_1<>'')+(SPELL_LVL_2<>'')+(SPELL_LVL_3<>'')+(SPELL_LVL_4<>'')+(SPELL_LVL_5<>'')+(SPELL_LVL_6<>'') "
