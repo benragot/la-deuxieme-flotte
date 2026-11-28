@@ -65,7 +65,7 @@ class InventorySlotsTest extends GameBaseCase {
         assertInstanceOf(BootsSlot.class, slots.get(5));
         assertInstanceOf(HelmetSlot.class, slots.get(6));
         assertInstanceOf(MantleSlot.class, slots.get(7));
-        assertInstanceOf(NullSlot.class, slots.get(8));
+        assertInstanceOf(PetSlot.class, slots.get(8));
         assertInstanceOf(DofusSlot.class, slots.get(9));
         assertInstanceOf(DofusSlot.class, slots.get(10));
         assertInstanceOf(DofusSlot.class, slots.get(11));

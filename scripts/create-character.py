@@ -9,7 +9,7 @@ Araknemu garde les personnages en mémoire et écraserait la base.
 Préréglage par défaut (« The Lynx ») :
   - Sacrieur niveau 200, 101 dans chaque caractéristique (parchemins), 995 points
     de caractéristique et 0 point de sort ;
-  - tous les Dofus + tous les équipements de niveau > 100 connus du client, en jets parfaits
+  - tous les Dofus, tous les familiers + tous les équipements de niveau > 100 connus du client, en jets parfaits
     (même règle que ItemService#create(..., maximize=true) d'Araknemu), chacun
     avec +1 PA en bonus (+1 PM pour les amulettes) ;
   - les 20 sorts de Sacrieur et les sorts spéciaux génériques au niveau 6 ;
@@ -41,6 +41,7 @@ BASE_STATS = [10, 11, 12, 13, 14, 15]
 # SUPER_TYPE (ITEM_TYPE) des équipements : amulette, arme, anneau, ceinture, botte, bouclier, coiffe, cape
 EQUIPMENT_SUPER_TYPES = (1, 2, 3, 4, 5, 7, 10, 11)
 DOFUS_SUPER_TYPE = 13
+PET_SUPER_TYPE = 12  # familiers : tous niveaux ; exigent PetSlot + WearableFactory(PET) côté serveur
 AMULET_TYPE = 1
 EFFECT_AP = 111  # ADD_ACTION_POINTS
 EFFECT_MP = 128  # ADD_MOVEMENT_POINTS
@@ -214,7 +215,7 @@ def main():
     items = query(
         "SELECT i.ITEM_TEMPLATE_ID, i.ITEM_TYPE, i.ITEM_EFFECTS, i.ITEM_NAME FROM ITEM_TEMPLATE i "
         "JOIN ITEM_TYPE t ON t.TYPE_ID = i.ITEM_TYPE "
-        f"WHERE t.SUPER_TYPE = {DOFUS_SUPER_TYPE} "
+        f"WHERE t.SUPER_TYPE IN ({DOFUS_SUPER_TYPE}, {PET_SUPER_TYPE}) "
         f"OR (t.SUPER_TYPE IN {EQUIPMENT_SUPER_TYPES} AND i.ITEM_LEVEL >= {args.min_item_level}) "
         "ORDER BY t.SUPER_TYPE, i.ITEM_LEVEL, i.ITEM_TEMPLATE_ID"
     )
