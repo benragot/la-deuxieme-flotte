@@ -8,6 +8,7 @@ Entrées (lecture seule) :
   server/src/main/java/.../data/constant/Effect.java     IDs d'effets supportés (items)
   server/src/main/java/.../game/fight/module/*.java      IDs d'effets gérés en combat (sorts)
   client/data/maps/*.swf (optionnel)                      date + mapData de référence du client 1.29.1
+  data/map-keys-recovered.csv (optionnel)                 clés retrouvées par scripts/recover_map_keys.py
   server/src/test/java/.../game/GameDataSet.java         données 1.29 officielles d'Araknemu :
                                                          PLAYER_XP, ITEM_TYPE, base PLAYER_RACE
 Sorties :
@@ -37,6 +38,7 @@ EFFECT_JAVA = SERVER / "src/main/java/fr/quatrevieux/araknemu/data/constant/Effe
 FIGHT_MODULES = SERVER / "src/main/java/fr/quatrevieux/araknemu/game/fight/module"
 DATASET_JAVA = SERVER / "src/test/java/fr/quatrevieux/araknemu/game/GameDataSet.java"
 CLIENT_MAPS = ROOT / "client" / "data" / "maps"
+RECOVERED_KEYS = ROOT / "data" / "map-keys-recovered.csv"
 OUT_DIR = ROOT / "build"
 OUT_SQL = OUT_DIR / "seed-araknemu.sql"
 OUT_REPORT = OUT_DIR / "conversion-report.md"
@@ -238,6 +240,33 @@ def load_client_maps() -> dict[int, tuple[str, Path]] | None:
     return index
 
 
+def is_hex(value: str) -> bool:
+    return bool(re.fullmatch(r"[0-9a-fA-F]+", value))
+
+
+def try_decrypt(data: str, key: str) -> str | None:
+    """Déchiffre une mapData ; None si la clé ne produit pas des cellules valides (base64, multiple de 10)."""
+    try:
+        plain = decrypt_map_data(data, key)
+    except (ValueError, IndexError, ZeroDivisionError, UnicodeDecodeError):
+        return None
+    if not plain or len(plain) % 10 or any(c not in B64_INDEX for c in plain):
+        return None
+    return plain
+
+
+def load_recovered_keys() -> dict[int, tuple[str, str]]:
+    """{map_id: (date client, clé)} depuis data/map-keys-recovered.csv (clés retrouvées par cryptanalyse)."""
+    if not RECOVERED_KEYS.exists():
+        return {}
+    out = {}
+    for line in RECOVERED_KEYS.read_text(encoding="utf-8").splitlines()[1:]:
+        if line.strip():
+            mid, date, key = line.split(",")[:3]
+            out[int(mid)] = (date, key)
+    return out
+
+
 def swf_map_data(path: Path) -> str | None:
     """Extrait la chaîne mapData du pool de constantes d'une carte swf 1.29 (CWS/FWS)."""
     raw = path.read_bytes()
@@ -264,6 +293,20 @@ class MapInfo:
     cells: int
     walkable: set[int]
     fightable: bool = False  # chaque équipe a au moins une case de placement praticable
+    width: int = 15
+
+    def coords(self, cell: int) -> tuple[int, int]:
+        """Coordonnées isométriques d'une cellule (cf. ArakneUtils CellCoordinate)."""
+        w = self.width
+        line = cell // (w * 2 - 1)
+        column = cell - line * (w * 2 - 1)
+        y = line - column % w
+        x = (cell - (w - 1) * y) // w
+        return x, y
+
+    def nearest_walkable(self, cell: int) -> int:
+        cx, cy = self.coords(cell)
+        return min(sorted(self.walkable), key=lambda c: abs(self.coords(c)[0] - cx) + abs(self.coords(c)[1] - cy))
 
 
 def decode_cells(map_data: str) -> tuple[int, set[int]]:
@@ -609,12 +652,14 @@ def main() -> int:
 
     # ---------------- maps
     client_maps = load_client_maps()
+    recovered_keys = load_recovered_keys()
     if client_maps is None:
         rep.notes.append("Client absent (`client/data/maps`) : cartes NON recoupées avec le client 1.29.1.")
     else:
         rep.notes.append(f"Cartes recoupées avec le client 1.29.1 (`client/data/maps`, {len(client_maps)} cartes) : "
-                         "seules les cartes présentes dans le client et déchiffrables avec la clé StarLoco sont "
-                         "gardées, avec la date et la mapData du client.")
+                         "seules les cartes présentes dans le client et déchiffrables (clé StarLoco, sinon clé "
+                         f"retrouvée par cryptanalyse dans `data/map-keys-recovered.csv`, {len(recovered_keys)} clés) "
+                         "sont gardées, avec la date et la mapData du client.")
     s = rep.t("maps")
     maps_rows, map_infos, map_monsters = [], {}, {}
     for r in sorted(game["maps"], key=lambda x: x[0]):
@@ -635,15 +680,19 @@ def main() -> int:
             client_data = swf_map_data(client_file)
             if client_data is None:
                 s.drop("swf client illisible"); continue
-            if re.fullmatch(r"[0-9a-fA-F]+", client_data):
-                if not key:
-                    s.drop("carte chiffrée côté client, clé absente de StarLoco"); continue
-                try:
-                    client_data = decrypt_map_data(client_data, key)
-                except (ValueError, IndexError, ZeroDivisionError, UnicodeDecodeError):
-                    client_data = ""
-                if not client_data or len(client_data) % 10 or any(c not in B64_INDEX for c in client_data):
-                    s.drop("clé StarLoco incompatible avec la version client de la carte"); continue
+            if is_hex(client_data):
+                decrypted = try_decrypt(client_data, key) if key else None
+                if decrypted is None:
+                    rec = recovered_keys.get(mid)
+                    if rec and rec[0] == client_date:
+                        decrypted = try_decrypt(client_data, rec[1])
+                        if decrypted is not None:
+                            key = rec[1]
+                            s.fix("clé retrouvée par cryptanalyse")
+                if decrypted is None:
+                    s.drop("carte chiffrée côté client, aucune clé valide" if not key
+                           else "clé StarLoco incompatible avec la version client, clé non retrouvée"); continue
+                client_data = decrypted
             if str(date) != client_date:
                 s.fix("date et mapData alignées sur la version client")
             date, data, plain = client_date, client_data, client_data
@@ -681,7 +730,7 @@ def main() -> int:
         team_cells = [{B64_INDEX[t[i]] * 64 + B64_INDEX[t[i + 1]] for i in range(0, len(t), 2)}
                       for t in places.split("|")] if places != "|" else [set(), set()]
         fightable = len(team_cells) == 2 and all(tc & walkable for tc in team_cells)
-        map_infos[mid] = MapInfo(mid, cells, walkable, fightable)
+        map_infos[mid] = MapInfo(mid, cells, walkable, fightable, width)
         map_monsters[mid] = (monsters or "", numgroup, maxsize)
         s.kept += 1
     w.table("maps", ["id", "date", "width", "height", "key", "mapData", "places", "MAP_X", "MAP_Y", "SUBAREA_ID",
@@ -707,7 +756,10 @@ def main() -> int:
         if (mid, cid) in triggers:
             s.drop("doublon (map, cellule)"); continue
         if tcell not in map_infos[tmap].walkable:
+            # arrivée sur une case bloquée (souvent géométrie 1.39 vs 1.29) : recalée sur la plus proche praticable
+            tcell = map_infos[tmap].nearest_walkable(tcell)
             unwalkable_targets += 1
+            s.fix("arrivée recalée sur la case praticable la plus proche")
         triggers[(mid, cid)] = (mid, cid, 0, f"{tmap},{tcell}", "" if cond in ("-1", None) else cond)
         s.kept += 1
     w.table("MAP_TRIGGER", ["MAP_ID", "CELL_ID", "ACTION", "ARGUMENTS", "CONDITIONS"], list(triggers.values()))
@@ -1023,6 +1075,9 @@ def main() -> int:
               f"{unknown_item_eff + unknown_set_eff}")
     bad_trig = sum(1 for t in triggers.values() if t[0] not in map_infos or int(t[3].split(",")[0]) not in map_infos)
     rep.check("triggers : cartes source et cible toutes présentes", bad_trig == 0, str(bad_trig))
+    bad_arrival = sum(1 for t in triggers.values()
+                      if int(t[3].split(",")[1]) not in map_infos[int(t[3].split(",")[0])].walkable)
+    rep.check("triggers : toutes les arrivées sont sur une case praticable", bad_arrival == 0, str(bad_arrival))
     rep.check("drops : taux entiers dans [1, 100]", all(1 <= d[4] <= 100 for d in drops.values()))
     bad_grp = 0
     for g in groups:
@@ -1060,7 +1115,8 @@ def main() -> int:
         "Réponses PNJ : type 1 → NEXT/LEAVE (DV), 0 → TELEPORT, -1 → BANK ; les autres actions StarLoco sont "
         "ignorées (la réponse est alors masquée par Araknemu si elle n'a plus d'action).",
         "Triggers : seules les téléportations sur case (ActionID 0 / EventID 1) sont reprises ; "
-        f"{unwalkable_targets} téléportations arrivent sur une cellule non praticable (conservées, comportement StarLoco).",
+        f"{unwalkable_targets} téléportations arrivaient sur une cellule non praticable de la carte cible : arrivée "
+        "recalée sur la cellule praticable la plus proche (distance isométrique).",
         "Effets de sorts sans handler de combat Araknemu conservés : Araknemu les ignore au lancement (log), "
         "les retirer décalerait les cibles `SPELL_TARGET` indexées par position.",
     ]

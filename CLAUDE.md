@@ -29,6 +29,7 @@
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
+python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
 pkill -f jar-with-dependencies         # arrêter le serveur
 ```
 
@@ -61,6 +62,6 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Conversion StarLoco (1.39.8) -> Araknemu (1.29.1)** : voir `scripts/convert_starloco.py` et `docs/conversion-report.md`.
   - Effets d'items/panoplies : seuls les IDs de `server/.../data/constant/Effect.java` sont acceptés (`Effect.byId` lève sinon, ex. `945`/`0x3b1`).
   - Sorts : 20 champs `|`, effets `;` (params `,`), `nb zones == nb effets + nb effets critiques`, portée `min <= max`.
-  - Cartes : si `client/data/maps` existe, le client fait foi : on garde uniquement les cartes présentes dans le client, avec sa date et sa `mapData` déchiffrée par la clé StarLoco (XOR + checksum, cf. ArakneUtils). Sinon la carte est écartée (sans quoi elle s'afficherait en noir). Lancer la conversion **après** avoir installé le client.
+  - Cartes : si `client/data/maps` existe, le client fait foi : on garde uniquement les cartes présentes dans le client, avec sa date et sa `mapData` déchiffrée par la clé StarLoco (XOR + checksum, cf. ArakneUtils), sinon par une clé retrouvée par cryptanalyse (`data/map-keys-recovered.csv`, versionné, produit par `scripts/recover_map_keys.py`, ~1-7 % de clés acceptées pouvant comporter quelques cellules fausses). Sinon la carte est écartée (sans quoi elle s'afficherait en noir). Lancer la conversion **après** avoir installé le client. Arrivées de téléport sur case bloquée recalées sur la plus proche praticable.
   - Drops : `MONSTER_REWARD_ITEM.RATE` est un entier (pourcentage) — borné dans `[1, 100]`.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
