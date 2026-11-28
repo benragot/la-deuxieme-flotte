@@ -1,0 +1,42 @@
+# Méthode de travail (toujours applicable)
+
+Leçons tirées de la première session (jalons 0 à 3). Elles complètent les garde-fous de `CLAUDE.md`.
+
+## Preuves avant action
+- Un bug signalé « en jeu » se diagnostique avec trois sources réelles : `logs/server.log` (ou `server/logs/`),
+  `server/logs/network-debug.log` (`make debug` / `start-server.sh --debug`), et le code Java du handler concerné.
+  Pas de correctif « au feeling ».
+- Avant d'annoncer un résultat chiffré (« 147 clés récupérables »), **valider sur un échantillon par la vraie
+  chaîne** (ex. déchiffrer avec `decrypt_map_data` + checksum, booter le serveur). Leçon : un test de jeu de
+  caractères base64 acceptait du texte hexadécimal → faux positif annoncé puis retiré.
+- Si une hypothèse s'avère fausse : le dire franchement, annuler les changements non commités, repartir.
+- Distinguer « vérifié par moi » (smoke, test JUnit, requête SQL) de « à vérifier par l'humain en jeu ».
+
+## Rien de graphique, jamais
+- Interdit : `Flash Player.app`, `scripts/start-client.sh`, `make run`, `make client`, `open …`, `osascript`,
+  automatisation clavier/souris, outils computer-use sur le client.
+- Pour vérifier un comportement en jeu sans client : scripts protocole (`scripts/smoke-login.py`,
+  `scripts/smoke-game.py`) ou tests JUnit. Sinon, donner à l'humain une **check-list de test manuel précise**.
+- Toute action sur les caches Flash (`~/Library/Preferences/Macromedia/...`) exige que Flash soit fermé :
+  vérifier avec `pgrep -f "Flash Player"` et demander à l'humain en cas de doute.
+
+## Données et base
+- Une modification de données = un changement dans un script versionné (`scripts/convert_starloco.py`,
+  `scripts/reset-db.sh`, `mods/sql/*.sql`), puis rejeu. Jamais de `UPDATE` manuel.
+- `make reset-db` **efface les personnages** de l'humain (ex. « Agygu ») : demander avant, serveur arrêté.
+- Ne jamais toucher la base `araknemu` (ancienne) ni d'autres bases ; seulement `araknemu_clean`.
+
+## Jalons et commits
+- Un jalon = livrable vérifié (build + tests ciblés + smoke) puis **un** commit Conventional Commits en anglais
+  (`feat(db): …`, `fix(mod): …`, `docs: …`), puis arrêt pour validation humaine avant tout mod gameplay.
+- Avant de commiter : `git status --short` et vérifier qu'aucun chemin ignoré (`client/`, `tools/`,
+  `reference/`, `build/`, `logs/`, `server/target/`, `server/config.ini`) n'apparaît.
+- Utiliser le skill `jalon` pour la check-list complète.
+
+## Outils et commandes
+- Écrire/modifier des fichiers avec les outils Write/Edit plutôt que des heredocs shell longs : les heredocs
+  complexes, `rm -rf` dans le Makefile et les `mv` sur variables sont bloqués par le contrôle de sécurité.
+- Python : `python3 -I` pour les scripts du dépôt, **sauf** `recover_map_keys.py` (numpy est dans le
+  site-packages utilisateur, invisible sous `-I`).
+- Les commandes longues (> 2 min : conversion, cryptanalyse, build complet) tournent en arrière-plan.
+- Répondre à l'humain en français.

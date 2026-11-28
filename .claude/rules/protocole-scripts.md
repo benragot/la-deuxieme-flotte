@@ -1,0 +1,26 @@
+---
+paths:
+  - "scripts/smoke-*.py"
+  - "scripts/*bot*.py"
+  - "scripts/log4j2-debug.xml"
+---
+
+# Scripts protocole (client « headless »)
+
+Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre seul moyen de tester
+« en jeu » sans client graphique.
+
+- Paquets terminés par `\0` côté serveur ; envoi `PAQUET\n\0`. Réutiliser `crypt()` et
+  `recv_packets(sock, until, timeout)` de `scripts/smoke-login.py` via `importlib.import_module("smoke-login")`
+  (tiret dans le nom → pas d'`import` direct).
+- Realm (4444) : `HC<clé>` → envoyer `1.29.1` → `utilisateur\n#1<crypt>` → `AH…` (serveurs) →
+  `AX<id>` → `AYK ip:port;ticket`.
+- Jeu (5555) : `HG` → `AT<ticket>` → `ATK0` → `AL` → `ALK…|nb|id;nom;…` → `AS<id>` → `ASK…` → `GC1`
+  (entrée en jeu ; le serveur envoie notamment `Ow<poids>|<max>` et les sprites de la carte).
+- Chiffrement du mot de passe : `HASH[(a//16 + b) % 64] + HASH[(a%16 + b) % 64]` avec la clé `HC`.
+- Compte de test : `test` / `test`. Ne pas modifier le personnage de l'humain (« Agygu ») dans un script
+  qui agit (déplacement, combat, achat) : créer/utiliser un personnage de test dédié.
+- `Ak0`, `Ag`, `QL`, `CWJ`, `CWV`, `ScreenInfo` non gérés = normal.
+- Pour voir ce que le vrai client envoie : `make debug` puis lire `server/logs/network-debug.log`
+  (Recv `<<` / Send `>>`). C'est la référence pour reproduire un flux.
+- Un script de smoke sort avec code 0/1 et une ligne `OK : …` / `ÉCHEC : …` lisible.

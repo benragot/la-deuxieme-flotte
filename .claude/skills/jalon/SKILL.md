@@ -1,0 +1,48 @@
+---
+name: jalon
+description: Clore un jalon de La Deuxième Flotte — vérifier (build, tests ciblés, smoke boot/login/jeu), contrôler que rien d'ignoré n'est commité, faire un commit Conventional Commits, mettre à jour CLAUDE.md, puis s'arrêter avec une check-list de test manuel pour l'humain. À utiliser quand un jalon, un mod ou un correctif est terminé et doit être commité.
+---
+
+# Clore un jalon
+
+Suivre les étapes dans l'ordre ; s'arrêter au premier échec et le diagnostiquer (preuves, pas d'hypothèse).
+
+## 1. Vérifier
+Selon ce qui a changé :
+
+| Changement | Vérification minimale |
+|---|---|
+| Java (`server/src/**`) | `./scripts/test.sh 'ClasseTest1,ClasseTest2'` des classes touchées, puis `./scripts/build.sh -q` |
+| Convertisseur / `mods/sql` | skill `reconstruire-donnees` (conversion + assertions + reset + boot) |
+| Scripts / Makefile | exécuter le script ou la cible (sauf `make run` / `make client`) |
+| Tout | `make restart` (ou `make smoke` serveur arrêté), puis `python3 -I scripts/smoke-login.py` et `python3 -I scripts/smoke-game.py` |
+
+`make start` refuse de démarrer si les logs contiennent `FATAL` ou `Exception in thread` : lire `logs/server.log`.
+
+## 2. Contrôler le contenu du commit
+```bash
+git status --short
+git diff --stat
+```
+- Aucun chemin sous `client/`, `tools/`, `reference/`, `build/`, `logs/`, `server/target/`, `server/logs/`,
+  ni `server/config.ini`, `*.db`, `*.zip`, `*.dmg`, `*.sol`. En cas de doute : `git check-ignore -v <chemin>`.
+- Pas de secret, pas de mot de passe réel. Le compte `test`/`test` est local et documenté.
+- `data/map-keys-recovered.csv` et `docs/conversion-report.md` **sont** versionnés : les inclure s'ils ont changé.
+
+## 3. Documenter
+- `CLAUDE.md` : nouvelles commandes, nouveaux pièges, nouvelles clés de config (section « Pièges connus »).
+- Si une règle durable a été apprise, l'ajouter dans `.claude/rules/` (fichier ciblé par `paths:`).
+
+## 4. Commiter
+Un seul commit par jalon, message en anglais, Conventional Commits :
+`feat(mod): …`, `feat(db): …`, `fix(db): …`, `docs: …`, `chore: …`. Corps : quoi + pourquoi + vérifications
+faites. Terminer par la ligne d'attribution demandée par l'environnement. Puis `git log -1 --stat`.
+Ne pas pousser sans demande explicite.
+
+## 5. S'arrêter et rendre la main
+Message à l'humain (en français) :
+- ce qui est fait et **comment c'est vérifié** (sortie des tests/smoke, chiffres) ;
+- ce qui **n'est pas** vérifiable sans client graphique ;
+- une check-list de test manuel concrète (`make run`, compte `test`/`test`, carte/PNJ/monstre précis à
+  tester, valeur attendue) ;
+- la question de validation avant le jalon suivant. **Aucun mod gameplay sans feu vert.**

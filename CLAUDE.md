@@ -18,6 +18,14 @@
 | `reference/starloco-game/` | Dump StarLoco-Game (`https://github.com/StarLoco/StarLoco-Game` @ `038dd961`) | **non** |
 | `logs/` | Logs serveur / build | **non** |
 
+## Règles et skills Claude
+
+- `.claude/rules/` : `00-methode.md` (toujours chargé) + règles ciblées par chemin (conversion de données,
+  serveur Java, scripts protocole, scripts shell/Makefile, client Flash).
+- `.claude/skills/` : `jalon` (vérifier + commiter + rendre la main), `reconstruire-donnees` (convertisseur,
+  reset DB), `mod-gameplay` (paramètre configurable testé), `diagnostic-jeu` (bug vu en jeu → preuves),
+  `client-protocole` (scripts/bots réseau headless).
+
 ## Makefile (raccourcis)
 
 `make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.

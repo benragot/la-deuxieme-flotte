@@ -1,0 +1,22 @@
+---
+paths:
+  - "scripts/configure-client.sh"
+  - "scripts/start-client.sh"
+  - "scripts/install-flash.sh"
+---
+
+# Client Dofus 1.29.1.2 et Flash Projector
+
+- Le client (`client/`) et Flash (`tools/Flash Player.app`) sont fournis par l'humain et jamais commités.
+  Ne pas chercher de miroir tiers pour le client Ankama.
+- `client/config.xml` : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ;
+  `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
+  Valider avec `xmllint --noout` après modification ; garder la sauvegarde `config.xml.bak` d'origine.
+- FlashPlayerTrust : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg`
+  contient le chemin absolu de `client/`.
+- Textes « undefined » (noms de monstres, sorts…) : cache de langue Flash périmé
+  (`#SharedObjects/*/localhost/ANKLANGSO.sol`, `ANKXTRASO*.sol`). Correctif humain, client fermé : déplacer
+  ces fichiers dans un dossier de sauvegarde daté et relancer le client. Ce n'est **pas** un bug serveur :
+  vérifier d'abord la taille des `.sol` (un `ANKXTRASO_M.sol` de ~45 octets = cache vide).
+- Cartes noires en jeu : la `mapData` en base ne correspond pas au fichier client → problème de conversion
+  (voir `.claude/rules/conversion-donnees.md`), pas du client.
