@@ -23,13 +23,19 @@
 ./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
-./scripts/start-server.sh              # démarre Araknemu (premier plan), logs dans logs/
-./scripts/start-server.sh --debug      # idem avec logs réseau DEBUG/TRACE (log4j2-debug.xml)
+./scripts/start-server.sh              # démarre Araknemu (premier plan) ; cwd = server/, logs dans server/logs/
+./scripts/start-server.sh --debug      # idem + paquets Recv/Send dans server/logs/network-debug.log (scripts/log4j2-debug.xml)
+./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
+python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
-python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + rapport
+python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
+pkill -f jar-with-dependencies         # arrêter le serveur
 ```
 
-Lancement du client (**humain uniquement**) : `./scripts/start-client.sh`.
+Humain uniquement : `./scripts/install-flash.sh` (télécharge Flash Projector 32.0.0.403, retire la quarantaine) et
+`./scripts/start-client.sh`.
+
+Note config : le parseur INI d'Araknemu garde les guillemets littéralement → valeurs **sans guillemets** dans `config.ini`.
 
 ## Base de données
 

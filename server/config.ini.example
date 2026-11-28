@@ -5,8 +5,8 @@
 [realm]
 server.port = 4444
 client.version = 1.29.1
-; plain en premier : accepte le compte de test en clair, re-hash argon2 dispo
-password.defaultHash = "argon2, plain"
+; argon2 = algorithme par défaut (re-hash à la connexion) ; plain accepte le compte de test en clair
+password.defaultHash = argon2, plain
 
 [database]
 realm.type = mysql
@@ -37,7 +37,7 @@ fight.threadsCount = 4
 fight.rate.xp = 1.0
 fight.rate.drop = 1.0
 
-fight.ai.scripts.path = "scripts/ai"
+fight.ai.scripts.path = scripts/ai
 
 ; Préchargement (désactiver pour un démarrage plus rapide)
 preload.map = ${PRELOAD:-true}
@@ -45,7 +45,7 @@ preload.monster = ${PRELOAD:-true}
 preload.npc = ${PRELOAD:-true}
 
 [admin]
-account.scripts.path = "scripts/commands/account"
-player.scripts.path = "scripts/commands/player"
-debug.scripts.path = "scripts/commands/debug"
-server.scripts.path = "scripts/commands/server"
+account.scripts.path = scripts/commands/account
+player.scripts.path = scripts/commands/player
+debug.scripts.path = scripts/commands/debug
+server.scripts.path = scripts/commands/server

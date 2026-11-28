@@ -53,8 +53,8 @@ INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
 VALUES ('$TEST_USER', '$TEST_PASS', 'Testeur', 0, 'DELETE?', 'DELETE');
 SQL
 
-echo "==> Comptage"
-mariadb -N "$DB_NAME" -e "
-SELECT table_name, table_rows FROM information_schema.tables
-WHERE table_schema='$DB_NAME' ORDER BY table_name;" | column -t
+echo "==> Comptage exact"
+for t in $(mariadb -N "$DB_NAME" -e "SHOW TABLES"); do
+    printf '%-24s %s\n' "$t" "$(mariadb -N "$DB_NAME" -e "SELECT COUNT(*) FROM \`$t\`")"
+done
 echo "OK : base $DB_NAME prête (compte $TEST_USER / $TEST_PASS)"
