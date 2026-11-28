@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.NoSuchElementException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -55,6 +57,22 @@ class TokenServiceTest {
         String token = service.generate(new Account(-1));
         service.get(token);
         assertThrows(NoSuchElementException.class, () -> service.get("not_found"));
+    }
+
+    @Test
+    void generatedTokenGivesZeroCharacterIdOffsetForClient() {
+        for (int i = 0; i < 1000; ++i) {
+            String token = service.generate(new Account(-1));
+
+            assertEquals(32, token.length());
+            assertTrue(token.matches("[a-z]{30}[g-z]0"), token);
+
+            // Client: id + parseInt(reverse(token), 16) % (2 * serverId + 1) ; parseInt reads the hex prefix
+            String reversed = new StringBuilder(token).reverse().toString();
+            java.util.regex.Matcher hexPrefix = java.util.regex.Pattern.compile("^[0-9a-f]+").matcher(reversed);
+            assertTrue(hexPrefix.find());
+            assertEquals(0, Integer.parseInt(hexPrefix.group(), 16));
+        }
     }
 
     @Test

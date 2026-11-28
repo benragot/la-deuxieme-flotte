@@ -36,6 +36,10 @@ public final class TokenService {
         new SecureRandom(),
         "abcdefghijklmnopqrstuvwxyz"
     );
+    private static final RandomStringUtil NON_HEX_SUFFIX = new RandomStringUtil(
+        new SecureRandom(),
+        "ghijklmnopqrstuvwxyz"
+    );
 
     /**
      * Register an account and get token
@@ -75,12 +79,18 @@ public final class TokenService {
 
     /**
      * Generate a random and unique token
+     *
+     * The 1.29.1 client (ChooseCharacterSprite, obfuscated "DCS" check) sends the selected character
+     * id as {@code id + parseInt(reverse(token), 16) % (2 * serverId + 1)}. The token therefore ends
+     * with a non-hexadecimal letter followed by "0": the reversed token starts with "0" then a
+     * non-hex char, so the offset is always 0 and the "AS" packet contains the real character id
+     * (a random letters-only token gives "ASNaN" or a shifted id most of the time).
      */
     private String generateToken() {
         String token;
 
         do {
-            token = randomStringUtil.generate(32);
+            token = randomStringUtil.generate(30) + NON_HEX_SUFFIX.generate(1) + "0";
         } while (accounts.containsKey(token));
 
         return token;
