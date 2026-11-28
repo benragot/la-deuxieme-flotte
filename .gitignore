@@ -1,0 +1,37 @@
+# --- Assets locaux non redistribuables (jamais versionnés) ---
+/client/
+/tools/Flash Player.app/
+/tools/*.deb
+/reference/
+
+# --- Artefacts générés ---
+/logs/
+/build/
+/server/target/
+/server/logs/
+*.log
+
+# --- Config locale (contient des identifiants) ---
+/server/config.ini
+
+# --- Bases / archives / dumps ---
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+*.dmg
+*.tar.gz
+*.dump
+dump-*.sql
+*-dump.sql
+seed-*.sql
+
+# --- Outils / OS / IDE ---
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json

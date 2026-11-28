@@ -1,0 +1,60 @@
+# La Deuxième Flotte — serveur Dofus 1.29.1 local & moddable (Araknemu)
+
+## Architecture du dépôt
+
+| Chemin | Rôle | Versionné ? |
+|---|---|---|
+| `server/` | Sources Araknemu (monorepo, `.git` supprimé) — source : `https://github.com/Arakne/Araknemu` @ `1fa31525f8976b81192a026390ac5b10cdcc8857` (2024-07-28) | oui |
+| `server/config.ini.example` | Modèle de configuration locale | oui |
+| `server/config.ini` | Config locale (identifiants DB) | **non** |
+| `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client | oui |
+| `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
+| `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
+| `build/conversion-report.md` | Rapport chiffré de la dernière conversion | **non** |
+| `docs/` | Rapports versionnés (conversion, écarts connus) | oui |
+| `client/` | Client Dofus 1.29.1.2 (fourni par l'humain) | **non** |
+| `tools/Flash Player.app` | Flash Player Projector 32.0.0.403 | **non** |
+| `reference/starloco-game/` | Dump StarLoco-Game (`https://github.com/StarLoco/StarLoco-Game` @ `038dd961`) | **non** |
+| `logs/` | Logs serveur / build | **non** |
+
+## Commandes exactes
+
+```bash
+./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
+./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
+./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
+./scripts/start-server.sh              # démarre Araknemu (premier plan), logs dans logs/
+./scripts/start-server.sh --debug      # idem avec logs réseau DEBUG/TRACE (log4j2-debug.xml)
+./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
+python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + rapport
+```
+
+Lancement du client (**humain uniquement**) : `./scripts/start-client.sh`.
+
+## Base de données
+
+- MariaDB Homebrew `127.0.0.1:3306`, admin via `unix_socket` (`mariadb -e "..."`, sans `-u root`).
+- Base dédiée : `araknemu_clean`, utilisateur dédié `araknemu_clean@127.0.0.1` / `localhost`. Ne jamais toucher aux autres bases (une ancienne `araknemu` existe).
+- Toute modification de la base passe par un script versionné (`scripts/reset-db.sh`, `mods/sql/*.sql`). Jamais de SQL manuel non rejouable.
+- Compte de test local : `test` / `test` (hash `plain`, Araknemu le re-hash en argon2 à la première connexion).
+
+## Garde-fous (non négociables)
+
+1. **Aucune interface graphique** : ne jamais lancer `Flash Player.app`, `scripts/start-client.sh`, `open ...`, `osascript`, ni automatisation clavier/souris. L'humain lance et teste le client.
+2. **Git** : rien de `client/`, `tools/`, `reference/`, `logs/`, `build/`, `server/target/`, `server/config.ini`, `*.db`, `*.zip`, `*.dmg` n'est commité. Un commit vérifié par jalon.
+3. **Jalons** : s'arrêter pour validation humaine en jeu avant tout mod gameplay.
+4. **Diagnostic par preuves** : lire le code Java et les logs réseau réels avant d'agir.
+
+## Pièges connus
+
+- **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
+- **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
+- **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.
+- **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`) et `Ag` (AskGift) sont normaux avec le client 1.29.1. Ne pas masquer globalement `UndefinedPacketException`.
+- **Rates natifs** : `fight.rate.xp` et `fight.rate.drop` existent déjà dans Araknemu (`[game]`, `GameConfiguration.FightConfiguration`). Pas de rate pods natif.
+- **Conversion StarLoco (1.39.8) -> Araknemu (1.29.1)** : voir `scripts/convert_starloco.py` et `docs/conversion-report.md`.
+  - Effets d'items/panoplies : seuls les IDs de `server/.../data/constant/Effect.java` sont acceptés (`Effect.byId` lève sinon, ex. `945`/`0x3b1`).
+  - Sorts : 20 champs `|`, effets `;` (params `,`), `nb zones == nb effets + nb effets critiques`, portée `min <= max`.
+  - Cartes : `mapData` chiffrée (hex) déchiffrée avec la clé (XOR + checksum, cf. ArakneUtils) ; cartes invalides écartées.
+  - Drops : `MONSTER_REWARD_ITEM.RATE` est un entier (pourcentage) — borné dans `[1, 100]`.
+- **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
