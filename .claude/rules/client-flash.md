@@ -62,6 +62,8 @@ Leçons :
 - Combat : le `GKK<id>` part du `sequencer` du joueur (`aks.GameActions.onActionsFinish` → `actionAck`)
   une fois les actions précédentes terminées : tout raccourci d'animation doit appeler le callback de fin.
 - Ne jamais modifier le FPS du header SWF (la largeur du RECT est modifiée par `MOD_WIDESCREEN`, rien d'autre).
-- 16/9 (`MOD_WIDESCREEN`) : le jeu natif est décalé de `WIDESCREEN_LEFT` px (`_root._x`) ; un élément ajouté
+- Écran large (`MOD_WIDESCREEN`) : scène `noScale`, `_root` mis à l'échelle (hauteur remplie) et décalé de la largeur
+  de colonne restante (variable selon la fenêtre) ; tout code natif qui place un clip dans `_root` avec `localToGlobal`
+  sans `globalToLocal` est décalé (corrigé : ComboBox ; restent : `Gapi#showFixedTooltip`, `TipsManager#point*`) ; un élément ajouté
   dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
   sort de 0-742 : le mod masque sa partie gauche.

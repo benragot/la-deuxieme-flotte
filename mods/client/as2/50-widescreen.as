@@ -1,7 +1,12 @@
 // @flag MOD_WIDESCREEN
-// Disposition 16/9 : la scène est élargie de WIDESCREEN_LEFT px à gauche (scripts/patch-client-stage.py,
-// en-tête de loader.swf) et tout le jeu natif glisse à droite (_root._x), intact. La colonne libre reçoit :
-//   - en haut : le journal de combat (messages "INFO_FIGHT_CHAT" de GameActions), hauteur WIDESCREEN_FIGHT_CHAT_H ;
+// Disposition large et ADAPTATIVE : la scène passe en "noScale" ; à chaque changement de taille de fenêtre,
+// le jeu natif (742x556) est mis à l'échelle pour remplir toute la hauteur (_root._xscale/_yscale) et la largeur
+// restante devient la colonne de gauche (_root._x). Plus de bandes noires, quel que soit le format d'écran
+// (16/9, 16/10 du MacBook…). Si la colonne est plus étroite que WIDESCREEN_LEFT, son contenu est réduit
+// (texte plus petit, au plus ×0,5) pour garder une largeur utile ; sous WIDESCREEN_MIN_LEFT, bandes en haut/bas.
+// L'en-tête de loader.swf (scripts/patch-client-stage.py, 742 + WIDESCREEN_LEFT) ne fixe que la fenêtre initiale.
+// La colonne reçoit :
+//   - en haut : le journal de combat (messages "INFO_FIGHT_CHAT" de GameActions), WIDESCREEN_FIGHT_CHAT_PCT % ;
 //   - en bas  : le chat natif (_cChat du Banner) redimensionné, filtres et saisie compris.
 // La place libérée dans le bandeau (ancien chat, x 0-350, y 432-556) reçoit, EN COMBAT seulement :
 //   - le panneau d'effets du combattant choisi (clic sur un portrait de la frise ; défaut : mon personnage),
@@ -10,18 +15,53 @@
 // Géométrie native relevée dans core.swf (symbole UI_Banner) : _cChat (0,432), _txtConsole (23,541),
 // _btnHelp (0,537), fond de saisie (-7.5,536) 430x21, cercle à partir de x=353. Le clip "MASK" du cœur
 // (cadre opaque autour de 0-742) est neutralisé à gauche, sinon il couvrirait la colonne.
+// dofus.aks.Infos#sendScreenInfo remet Stage.scaleMode à "showAll" : le ticker le repasse en "noScale".
 _global.LDDF.register("widescreen", function(loader)
 {
    var L = _global.LDDF;
    var W = new Object();
    L.ws = W;
-   W.left = L.cfgNumber("WIDESCREEN_LEFT", 246, 120, 600);
-   W.fightH = L.cfgNumber("WIDESCREEN_FIGHT_CHAT_H", 330, 80, 480);
+   W.refLeft = L.cfgNumber("WIDESCREEN_LEFT", 246, 120, 600);
+   W.minLeft = L.cfgNumber("WIDESCREEN_MIN_LEFT", 100, 0, 600);
+   W.fightPct = L.cfgNumber("WIDESCREEN_FIGHT_CHAT_PCT", 60, 15, 85);
+   W.left = W.refLeft;
+   W.k = 1;
+   W.sw = -1;
+   W.sh = -1;
    W.active = true;
    W.fight = false;
    W.pendingFight = false;
    W.fightMsgs = new Array();
    _root._x = W.left;
+
+   // --- Mise à l'échelle adaptative : hauteur remplie, largeur restante = colonne ---
+   W.fit = function()
+   {
+      if (Stage.scaleMode != "noScale")
+      {
+         Stage.scaleMode = "noScale";
+         Stage.align = "TL";
+         this.sw = -1;
+      }
+      var sw = Stage.width;
+      var sh = Stage.height;
+      if (sw == this.sw && sh == this.sh || sw <= 0 || sh <= 0)
+      {
+         return false;
+      }
+      this.sw = sw;
+      this.sh = sh;
+      var s = Math.min(sh / 556, sw / (742 + this.minLeft));
+      var left = Math.max(0, Math.min(600, Math.floor(sw / s - 742)));
+      _root._xscale = _root._yscale = s * 100;
+      _root._x = (sw - (742 + left) * s) / 2 + left * s;
+      _root._y = (sh - 556 * s) / 2;
+      var changed = left != this.left;
+      this.left = left;
+      this.k = Math.min(1, Math.max(0.5, left / this.refLeft));
+      _global.LDDF.log.push("widescreen: fenetre " + sw + "x" + sh + " echelle " + Math.round(s * 100) / 100 + " colonne " + left + " texte x" + Math.round(this.k * 100) / 100);
+      return changed;
+   };
 
    // --- Journal de combat : on marque les messages INFO_FIGHT_CHAT au passage dans Kernel.showMessage ---
    var K = _global.dofus.Kernel.prototype;
@@ -217,22 +257,28 @@ _global.LDDF.register("widescreen", function(loader)
    };
    W.layout = function(banner)
    {
+      // la colonne est dessinée en unités "virtuelles" (cw x H) puis réduite d'un facteur k (texte lisible
+      // même dans une colonne étroite) ; x0 = bord gauche dans le repère du bandeau
+      var k = this.k;
       var x0 = -this.left;
-      var cw = this.left;
+      var cw = this.left / k;
+      var H = 556 / k;
       var chat = banner._cChat;
       // fond opaque de la colonne, sous le chat (profondeur libre -16382 : d2 du symbole, entre fond et chat)
       var col = banner.createEmptyMovieClip("_lddfCol", -16382);
+      col._x = x0;
+      col._xscale = col._yscale = k * 100;
       col.beginFill(this.backColor(banner), 100);
-      col.moveTo(x0, 0);
+      col.moveTo(0, 0);
+      col.lineTo(cw, 0);
+      col.lineTo(cw, H);
+      col.lineTo(0, H);
       col.lineTo(0, 0);
-      col.lineTo(0, 556);
-      col.lineTo(x0, 556);
-      col.lineTo(x0, 0);
       col.endFill();
       // journal de combat (mêmes styles que le chat natif)
-      var fx = x0 + 3;
+      var fx = 3;
       var fw = cw - 6;
-      var fh = this.fightH;
+      var fh = Math.round((H - 24) * this.fightPct / 100);
       this.styleRect(col, "_bg1", 1, "WhiteChatStylizedRectangle", fx, 3, fw, fh);
       this.styleRect(col, "_bg2", 2, "BrownChatStylizedRectangle", fx, 3, fw, 16);
       this.styleRect(col, "_bg3", 3, "LightBrownChatStylizedRectangle", fx, 19, fw, fh - 16);
@@ -244,38 +290,68 @@ _global.LDDF.register("widescreen", function(loader)
       }
       this.fightChat = col.attachMovie("ChatArea", "_lddfFightChat", 5, {_x:fx + 3, _y:22, styleName:"ChatTextArea", scrollBarSide:"left", scrollBarMargin:5, hideScrollBar:false, selectable:false, wordWrap:true});
       this.fightChat.setSize(fw - 6, fh - 22);
-      // chat natif en bas de colonne
+      // chat natif en bas de colonne (positions/tailles d'origine mémorisées : la mise en page est rejouée
+      // à chaque changement de taille de fenêtre)
       var cy = fh + 8;
-      var ch = 532 - cy;
+      var ch = H - 24 - cy;
       var shift = 350 - fw;
-      chat._x = fx;
-      chat._y = cy;
+      chat._x = x0 + fx * k;
+      chat._y = cy * k;
+      chat._xscale = chat._yscale = k * 100;
       chat._txtChat.setSize(fw - 6, ch - 22);
       chat._btnOpenClose._visible = false;
-      var k;
-      for (k in chat)
+      var k2;
+      for (k2 in chat)
       {
-         var c = chat[k];
+         var c = chat[k2];
          if (c instanceof _global.ank.gapi.controls.StylizedRectangle)
          {
-            c.setSize(fw - Math.max(0, 420 - c.width), 556 - cy - c._y);
+            if (c.lddfW0 == undefined)
+            {
+               c.lddfW0 = c.width;
+            }
+            c.setSize(fw - Math.max(0, 420 - c.lddfW0), H - cy - c._y);
          }
-         else if (k.substr(0, 10) == "_btnFilter" && c._x >= 200)
+         else if (k2.substr(0, 10) == "_btnFilter")
          {
-            c._x -= shift;
+            if (c.lddfX0 == undefined)
+            {
+               c.lddfX0 = c._x;
+            }
+            if (c.lddfX0 >= 200)
+            {
+               c._x = c.lddfX0 - shift;
+            }
          }
       }
-      // saisie, bouton d'aide et leur fond
-      banner._txtConsole._x = x0 + 23;
-      banner._txtConsole._width = cw - 27;
-      banner._btnHelp._x = x0 + 1;
-      for (k in banner)
+      // saisie, bouton d'aide et leur fond : rangée du bas de la colonne, réduite de k
+      var con = banner._txtConsole;
+      if (con.lddfY0 == undefined)
       {
-         var b = banner[k];
-         if (typeof b == "movieclip" && b._name.substr(0, 8) == "instance" && Math.abs(b._y - 536) < 2 && b._x < 0)
+         con.lddfY0 = con._y;
+         banner._btnHelp.lddfY0 = banner._btnHelp._y;
+      }
+      con._xscale = con._yscale = k * 100;
+      con._x = x0 + 23 * k;
+      con._y = 556 - k * (556 - con.lddfY0);
+      con._width = (cw - 27) * k;
+      banner._btnHelp._xscale = banner._btnHelp._yscale = k * 100;
+      banner._btnHelp._x = x0 + k;
+      banner._btnHelp._y = 556 - k * (556 - banner._btnHelp.lddfY0);
+      for (k2 in banner)
+      {
+         var b = banner[k2];
+         if (typeof b == "movieclip" && b._name.substr(0, 8) == "instance" && (b.lddfY0 != undefined || Math.abs(b._y - 536) < 2 && b._x < 0))
          {
+            if (b.lddfY0 == undefined)
+            {
+               b.lddfY0 = b._y;
+               b.lddfYS0 = b._yscale;
+            }
+            b._yscale = b.lddfYS0 * k;
             b._x = x0;
-            b._width = cw;
+            b._width = this.left;
+            b._y = 556 - k * (556 - b.lddfY0);
          }
       }
       // panneau d'effets du combattant, dans l'ancien emplacement du chat
@@ -329,6 +405,10 @@ _global.LDDF.register("widescreen", function(loader)
    L.addTicker("widescreen", function()
    {
       var W = _global.LDDF.ws;
+      if (W.fit() && W.banner != undefined && W.banner._parent != undefined)
+      {
+         W.layout(W.banner);
+      }
       if (!W.maskDone)
       {
          var mask = _global.dofus.DofusCore.getClip().MASK;

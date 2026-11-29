@@ -31,7 +31,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_TACTICAL` | 1 | damier neutre + décors masqués, **systématique** en combat (aucune touche de bascule) |
 | `MOD_FAST_RESULT` / `FIGHT_RESULT_AUTOCLOSE_S` | 1 / 0 | Entrée/Espace ferment l'écran de fin de combat ; fermeture auto après N s (0 = jamais) |
 | `MOD_KEYS` | 1 | raccourcis ci-dessous |
-| `MOD_WIDESCREEN` / `WIDESCREEN_LEFT` / `WIDESCREEN_FIGHT_CHAT_H` | 1 / 246 / 330 | 16/9 : scène élargie à gauche (988×556), jeu décalé à droite ; colonne de chat : journal de combat en haut, chat général + saisie en bas ; en combat, dans l'ancien emplacement du chat : effets du combattant choisi (clic sur un portrait de la frise, défaut : mon perso) et 9 raccourcis en plus (grille 3×3, positions 15-23) |
+| `MOD_WIDESCREEN` / `WIDESCREEN_LEFT` / `WIDESCREEN_MIN_LEFT` / `WIDESCREEN_FIGHT_CHAT_PCT` | 1 / 246 / 100 / 60 | Écran large **adaptatif** : scène en `noScale`, le jeu (742×556) remplit la hauteur de la fenêtre, la largeur restante devient une colonne à gauche (texte réduit jusqu'à ×0,5 si elle est plus étroite que `WIDESCREEN_LEFT` ; bandes en haut/bas seulement sous `WIDESCREEN_MIN_LEFT`) ; journal de combat en haut, chat général + saisie en bas ; en combat, dans l'ancien emplacement du chat : effets du combattant choisi (clic sur un portrait de la frise, défaut : mon perso) et 9 raccourcis en plus (grille 3×3, positions 15-23) ; listes déroulantes (ComboBox) recalées (`55-widescreen-combo.as`) |
 
 ## Touches (inactives quand un champ texte a le focus : chat, login, recherche, popups)
 
@@ -74,7 +74,7 @@ ces coordonnées (`GoToGeolocation`, même cellule ou la plus proche praticable)
    - mode tactique : calques d'`ExternalContainer` (sol/Object1/tuiles Object2 masqués, damier à la profondeur 250),
      ticker par frame qui restaure tout en sortie de combat ou au changement de carte ;
    - 16/9 (`50-widescreen.as` + `scripts/patch-client-stage.py`, seul changement d'en-tête : la largeur du RECT,
-     jamais le FPS) : `_root._x = WIDESCREEN_LEFT` ; le cadre `MASK` du cœur (rectangles opaques autour de 0-742) est
+     jamais le FPS ; fenêtre initiale seulement) ; au runtime `Stage.scaleMode = "noScale"` et `_root` mis à l'échelle/décalé à chaque redimensionnement (`Infos#sendScreenInfo` remet `showAll` : le ticker corrige) ; `ComboBox#drawList` dessine sa liste à des coordonnées globales dans `_root` : converties par `globalToLocal` ; le cadre `MASK` du cœur (rectangles opaques autour de 0-742) est
      masqué à gauche ; `Kernel.showMessage` marque les `INFO_FIGHT_CHAT`, `ChatManager.refresh` les sort de
      l'historique général vers le journal du haut (`ChatArea` ajoutée dans le bandeau) ; `TimelineItem.onRelease`
      choisit le combattant du panneau d'effets (liste `UI_PlayerInfosEffectsItem`, rafraîchie par ticker) au lieu
