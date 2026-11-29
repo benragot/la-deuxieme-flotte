@@ -9,7 +9,7 @@
    each original frame, so animations keep their duration (without it a running character takes k
    strides per step):
      * hold: the k-1 extra frames repeat the image (same 20 distinct images per second);
-     * interpolation (--interpolate 110,111 = sprite file names): the extra frames are NEW images
+     * interpolation (--interpolate 10,11,...,120,121 = sprite file names; patch-client.sh passes the 12 classes): the extra frames are NEW images
        for every part that is only moved/rotated/scaled/recoloured between two frames (PlaceObject2
        move tags): translation, axis lengths and angles, colour transform are interpolated, by default
        on a Catmull-Rom curve through the neighbouring frames (--mode linear: straight lines). Parts that

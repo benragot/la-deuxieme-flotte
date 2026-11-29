@@ -75,9 +75,9 @@ python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mod
 python3 -I scripts/patch-client-stage.py [--left 246] [--check]  # MOD_WIDESCREEN : scène 742 -> 988 px (appelé par patch-client.sh)
 ./scripts/set-account-permissions.sh [compte] [masque]  # make gm : compte MJ (défaut test 1) -> téléportation par double-clic sur la carte (natif client + Araknemu BaM)
 ./scripts/install-ffdec.sh             # make install-ffdec : ffdec 26.5.0 dans tools/ffdec (SHA-256 du JAR vérifié)
-python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]
+python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 10,11,…,120,121 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]
                                        # 60 FPS (pas dans configure-client.sh ; validé en jeu le 29/11) : en-tête loader/core/soma + clips/sprites
-                                       # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
+                                       # re-timés ×3 (images répétées), interpolées pour les fichiers listés (patch-client.sh : les 24 sprites des 12 classes, gfx = classe×10 + sexe) ;
                                        # --points : chiffres de dégâts recalés (×1,5 plus lents, taille 22 ; sauvegarde *.points.orig)
                                        # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames non re-timés ;
                                        # sorts/gfx/UI laissés tels quels à 60 FPS (plus rapides : jugés « parfaits » par l'humain)
