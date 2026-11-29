@@ -80,7 +80,9 @@ python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 10,
                                        # re-timés ×3 (images répétées), interpolées pour les fichiers listés (patch-client.sh : les 24 sprites des 12 classes, gfx = classe×10 + sexe) ;
                                        # --points : chiffres de dégâts recalés (×1,5 plus lents, taille 22 ; sauvegarde *.points.orig)
                                        # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames non re-timés ;
-                                       # sorts/gfx/UI laissés tels quels à 60 FPS (plus rapides : jugés « parfaits » par l'humain)
+                                       # sorts : --spell-speed 0.85 (SPELL_ANIM_SPEED de mods.env, 29/11 : 15 % plus lents, images
+                                       # interpolées, facteur non entier ; particules onEnterFrame et 32 sorts à scripts inchangés) ;
+                                       # gfx/UI laissés tels quels à 60 FPS (plus rapides)
 python3 -I scripts/patch-client-fight-move-speed.py [--factor 0.75] [--check] [--restore]  # déplacements en combat ×0,75 (Sprite#moveToCell)
 python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)

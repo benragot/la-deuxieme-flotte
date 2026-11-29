@@ -21,12 +21,18 @@
    are left untouched and reported.
    Originals are kept in client/clips.fps-orig/ (output is always regenerated from them: idempotent).
 
-Not handled yet (still fps/20 times faster): spell/gfx/map clips, UI timelines, per-frame onEnterFrame
-code (damage numbers...).
+3. Spells (--spell-speed 0.85): clips/spells/*.swf are not re-timed by --retime (they play fps/20 times
+   faster than at 20 FPS, judged fine); --spell-speed S slows them down by 1/S on top of that: every
+   DefineSprite AND the main timeline of each file get 1/S frames per original frame on average (frame i
+   gets frame_start(i+1) - frame_start(i) frames: 1 or 2 for 0.85), extra frames interpolated as above.
+   Per-frame code (onEnterFrame particles, ~1 file in 4) keeps its speed.
+
+Not handled yet (still fps/20 times faster): gfx/map clips, UI timelines, per-frame onEnterFrame
+code (damage numbers: --points).
 
 Usage:
     python3 -I scripts/patch-client-framerate.py [--fps 60] [--check] [--restore] [--client client]
-    python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111
+    python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--spell-speed 0.85]
 """
 import argparse
 import math
@@ -40,6 +46,7 @@ ORIGINAL_FPS = 20.0
 TARGET_FILES = ("loader.swf", "modules/core.swf", "modules/soma.swf")
 RETIME_DIR = "clips/sprites"
 BACKUP_DIR = "clips.fps-orig"
+SPELL_DIR = "clips/spells"  # spell animations (icons/ excluded)
 SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay")
 
 # --------------------------------------------------------------------------------------------- SWF
@@ -304,6 +311,12 @@ def push_number(v):
     return encode_action(0x96, b"\x07" + struct.pack("<i", v))  # Push integer
 
 
+def frame_start(i, k):
+    """0-based index of the first new frame of original frame i (k frames per original, k may be
+    fractional: frame i then gets frame_start(i+1) - frame_start(i) >= 1 frames)."""
+    return k * i if isinstance(k, int) else math.floor(i * k + 0.5)
+
+
 def remap_actions(code, k):
     """Remap frame numbers in a frame script; None if it can't be done safely."""
     acts = parse_actions(code)
@@ -312,7 +325,12 @@ def remap_actions(code, k):
     if any(op in (0x9B, 0x8E, 0x94, 0x8F) for _, op, _ in acts):
         return None  # nested blocks: jump fix-up not implemented
     # GotoFrame2 prologue: if (typeof top == "number") top = k*top - (k-1)
-    skip = push_number(k) + b"\x0c" + push_number(k - 1) + b"\x0b"
+    if isinstance(k, int):
+        skip = push_number(k) + b"\x0c" + push_number(k - 1) + b"\x0b"
+    else:  # top = int((top - 1) * k + 0.5) + 1   (same rounding as frame_start)
+        skip = (push_number(1) + b"\x0b" + encode_action(0x96, b"\x06" + struct.pack("<d", k)[4:]
+                + struct.pack("<d", k)[:4]) + b"\x0c" + encode_action(0x96, b"\x06" + struct.pack("<d", 0.5)[4:]
+                + struct.pack("<d", 0.5)[:4]) + b"\x0a\x18" + push_number(1) + b"\x0a")
     prologue = (b"\x4c\x44" + encode_action(0x96, b"\x00number\x00") + b"\x66\x12"
                 + encode_action(0x9D, struct.pack("<h", len(skip))) + skip)
     pieces, new_off = [], {}
@@ -324,9 +342,9 @@ def remap_actions(code, k):
             pieces.append((None, prologue)); pos += len(prologue)
         new_off[off] = pos
         if op == 0x81:
-            payload = struct.pack("<H", k * struct.unpack("<H", payload[:2])[0])
+            payload = struct.pack("<H", frame_start(struct.unpack("<H", payload[:2])[0], k))
         elif op == 0x8A:
-            payload = struct.pack("<H", k * struct.unpack("<H", payload[:2])[0]) + payload[2:]
+            payload = struct.pack("<H", frame_start(struct.unpack("<H", payload[:2])[0], k)) + payload[2:]
         enc = encode_action(op, payload)
         pieces.append((off, enc)); pos += len(enc)
     new_off[len(code)] = pos
@@ -354,7 +372,8 @@ class Stats:
 
 
 def retime_sprite(body, k, interpolate, stats):
-    """DefineSprite body -> new body with k frames per original frame, or None if unsafe."""
+    """DefineSprite body -> new body with k frames per original frame (k int, or float: see
+    frame_start), or None if unsafe."""
     sid, count = struct.unpack("<HH", body[:4])
     frames, cur = [], []
     for code, hs, bs, ln in iter_tags(body, 4, len(body)):
@@ -366,7 +385,7 @@ def retime_sprite(body, k, interpolate, stats):
             frames.append(cur); cur = []
             continue
         cur.append((code, body[hs:bs + ln], body[bs:bs + ln]))
-    if len(frames) < 2 or len(frames) * k > 0xFFFF:
+    if len(frames) < 2 or frame_start(len(frames), k) > 0xFFFF:
         return None
 
     # display-list state after each frame: depth -> (char, matrix, cxform); and depths replaced per frame
@@ -396,12 +415,12 @@ def retime_sprite(body, k, interpolate, stats):
             return None
         return s[depth][1]
 
-    def extra_frames(s0, s1, rep, sp=None, rep0=(), sn=None, rep2=()):
+    def extra_frames(n, s0, s1, rep, sp=None, rep0=(), sn=None, rep2=()):
         """k-1 frames between keyframes s0 -> s1 (rep: depths replaced in s1); sp/sn: keyframes
         before s0 / after s1 for curves (rep0/rep2: depths replaced in s0 / sn)."""
         out = []
-        for j in range(1, k):
-            t = j / k
+        for j in range(1, n):
+            t = j / n
             tags = b""
             if interpolate:
                 for depth in sorted(s1):
@@ -428,10 +447,11 @@ def retime_sprite(body, k, interpolate, stats):
             out.append(tags + tag(1, b""))
         return b"".join(out)
 
-    out = bytearray(body[:2] + struct.pack("<H", len(frames) * k))
+    out = bytearray(body[:2] + struct.pack("<H", frame_start(len(frames), k)))
     last = len(frames) - 1
     loops = not any(code == 12 for code, _, _ in frames[last])
     for i, fr in enumerate(frames):
+        n = frame_start(i + 1, k) - frame_start(i, k)
         for code, raw, tb in fr:
             if code == 12:
                 new = remap_actions(tb, k)
@@ -450,22 +470,22 @@ def retime_sprite(body, k, interpolate, stats):
                 sn, rep2 = states[i + 2], replaced[i + 2]
             else:
                 sn, rep2 = (states[0], ()) if loops else (None, ())
-            out += extra_frames(states[i], states[i + 1], replaced[i + 1], sp, rep0, sn, rep2)
+            out += extra_frames(n, states[i], states[i + 1], replaced[i + 1], sp, rep0, sn, rep2)
         else:
             if loops and interpolate:
                 # wrap to frame 1: parts present in both with the same character are interpolated
                 sp, rep0 = (states[i - 1], replaced[i]) if i > 0 else (None, ())
                 sn, rep2 = (states[1], replaced[1]) if last >= 1 else (None, ())
-                out += extra_frames(states[i], states[0], set(), sp, rep0, sn, rep2)
+                out += extra_frames(n, states[i], states[0], set(), sp, rep0, sn, rep2)
             else:
-                out += extra_frames(states[i], states[i], set())
+                out += extra_frames(n, states[i], states[i], set())
     out += tag(0, b"")
     stats.sprites += 1
     stats.frames += len(frames)
     return bytes(out)
 
 
-def retime_swf(raw, k, interpolate, stats, name):
+def retime_swf(raw, k, interpolate, stats, name, root=False):
     sig, version, body = read_swf(raw)
     if any(m in body for m in SKIP_MARKERS):
         stats.skipped.append(f"{name}: frame numbers used by scripts")
@@ -480,7 +500,22 @@ def retime_swf(raw, k, interpolate, stats, name):
                 out += tag(39, new, force_long=True)
                 changed = True
                 continue
+            if root and sum(1 for c, *_ in iter_tags(body, bs + 4, bs + ln) if c == 1) > 1:
+                # all or nothing (spells): a part left at the old speed would end out of step
+                stats.skipped.append(f"{name}: an animation can't be re-timed (script)")
+                return None
         out += body[hs:bs + ln]
+    if root:  # main timeline of the file too (spells): same treatment as a DefineSprite body
+        count = struct.unpack("<H", body[start - 2:start])[0]
+        tags = bytes(out[start:])
+        if count > 1:
+            new = retime_sprite(b"\0\0" + struct.pack("<H", count) + tags, k, interpolate, stats)
+            if new is None:
+                stats.skipped.append(f"{name}: main timeline can't be re-timed")
+                return None
+            else:
+                out = bytearray(out[:start - 2] + new[2:4] + new[4:])
+                changed = True
     return write_swf(sig, version, bytes(out)) if changed else None
 
 
@@ -497,27 +532,33 @@ def frame_counts(raw):
 # ------------------------------------------------------------------------------------------ main
 
 
-def retime_all(client, k, interpolate_names, check, mode="curve"):
+def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_DIR, recursive=True,
+               root=False):
+    """Re-time folder/**.swf (k frames per original frame). interpolate_names: file stems to interpolate
+    (files directly in folder), or "*" for all of them."""
     backup_root = client / BACKUP_DIR
     stats = Stats()
-    files = sorted((client / RETIME_DIR).rglob("*.swf"))
+    files = sorted((client / folder).rglob("*.swf") if recursive else (client / folder).glob("*.swf"))
     done = bad = 0
     for path in files:
         rel = path.relative_to(client)
         backup = backup_root / rel
         source = backup.read_bytes() if backup.exists() else path.read_bytes()
-        interp = mode if path.stem in interpolate_names and path.parent == client / RETIME_DIR else None
+        interp = (mode if (interpolate_names == "*" or path.stem in interpolate_names)
+                  and path.parent == client / folder else None)
         if check:
-            if not backup.exists():
-                continue
-            ok = all(n == k * o and s == n for (n, s), (o, _) in
+            if not backup.exists() or path.read_bytes() == source:
+                continue  # never re-timed, or left untouched on purpose (reported when patching)
+            ok = all(n == frame_start(o, k) and s == n for (n, s), (o, _) in
                      zip(frame_counts(path.read_bytes()), frame_counts(source)) if o > 1)
             bad += not ok
             if not ok:
                 print(f"{rel}: frame counts are not x{k}")
             continue
-        new = retime_swf(source, k, interp, stats, str(rel))
+        new = retime_swf(source, k, interp, stats, str(rel), root)
         if new is None:
+            if backup.exists() and path.read_bytes() != source:
+                path.write_bytes(source)  # left untouched now: back to the original
             continue
         if not backup.exists():
             backup.parent.mkdir(parents=True, exist_ok=True)
@@ -525,11 +566,11 @@ def retime_all(client, k, interpolate_names, check, mode="curve"):
         path.write_bytes(new)
         done += 1
     if check:
-        print(f"{RETIME_DIR}: {'OK' if not bad else f'{bad} files wrong'}")
+        print(f"{folder}: {'OK' if not bad else f'{bad} files wrong'}")
         return bad
-    print(f"{RETIME_DIR}: {done} files re-timed x{k}, {stats.sprites} animations, "
+    print(f"{folder}: {done} files re-timed x{k:g}, {stats.sprites} animations, "
           f"{stats.interpolated_parts} interpolated part moves "
-          f"({mode}: {', '.join(sorted(interpolate_names)) or 'none'})")
+          f"({mode}: {'all' if interpolate_names == '*' else ', '.join(sorted(interpolate_names)) or 'none'})")
     for s in stats.skipped:
         print(f"  left untouched: {s}")
     return 0
@@ -647,6 +688,9 @@ def main():
     ap.add_argument("--restore", action="store_true", help="put the original 20 FPS and sprites back")
     ap.add_argument("--retime", action="store_true", help=f"re-time {RETIME_DIR} (k = fps/20 frames each)")
     ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111")
+    ap.add_argument("--spell-speed", type=float, default=1.0,
+                    help=f"spell animations ({SPELL_DIR}/*.swf, played at --fps, i.e. fps/20 times faster than "
+                         "original): 0.85 = 15 %% slower; frames interpolated (1.0 = untouched)")
     ap.add_argument("--mode", choices=("curve", "linear"), default="curve",
                     help="interpolation: curve (Catmull-Rom through neighbouring frames, default) or linear")
     ap.add_argument("--points", action="store_true", help="re-time the damage numbers (ank.battlefield.mc.Points)")
@@ -688,6 +732,20 @@ def main():
     if args.retime:
         names = {n.strip() for n in args.interpolate.split(",") if n.strip()}
         wrong += retime_all(client, int(k), names, args.check, args.mode)
+    if args.spell_speed == 1.0 and not args.check:
+        spell_backup = client / BACKUP_DIR / SPELL_DIR
+        restored = 0
+        for backup in sorted(spell_backup.glob("*.swf")) if spell_backup.exists() else ():
+            path = client / SPELL_DIR / backup.name
+            if path.read_bytes() != backup.read_bytes():
+                shutil.copy2(backup, path); restored += 1
+        if restored:
+            print(f"{SPELL_DIR}: {restored} files back to their original speed")
+    if args.spell_speed != 1.0:
+        if not 0.3 <= args.spell_speed < 1.0:
+            ap.error("--spell-speed must be between 0.3 and 1 (slower only)")
+        wrong += retime_all(client, 1 / args.spell_speed, "*", args.check, args.mode,
+                            folder=SPELL_DIR, recursive=False, root=True)
     return 1 if wrong else 0
 
 
