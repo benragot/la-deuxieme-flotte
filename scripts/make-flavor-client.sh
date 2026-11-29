@@ -12,6 +12,8 @@ source "$(dirname "$0")/env.sh"
 BASE_CLIENT="${BASE_CLIENT:-$ROOT/client}"
 [[ -n "${CLIENT_DIR:-}" ]] || { echo "ERREUR : CLIENT_DIR absent de flavors/$FLAVOR/flavor.env" >&2; exit 1; }
 echo "==> Jeu $FLAVOR ($FLAVOR_TITLE) : client $CLIENT_DIR"
+[[ -f "$BASE_CLIENT/loader.swf" || -f "$CLIENT_DIR/loader.swf" ]] || {
+    echo "ERREUR : client source introuvable : $BASE_CLIENT (lancer depuis le dossier du projet, où se trouve client/)" >&2; exit 1; }
 
 if [[ "$(cd "$BASE_CLIENT" 2>/dev/null && pwd -P)" != "$(cd "$CLIENT_DIR" 2>/dev/null && pwd -P)" ]]; then
     if [[ -f "$CLIENT_DIR/loader.swf" ]]; then
