@@ -41,6 +41,7 @@
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
 ./scripts/reset-db.sh --keep-players   # recharge seulement les données de jeu (seed + mods/sql), comptes/persos conservés (make reload-data, serveur arrêté)
+# start-server.sh appelle scripts/sync-config.sh : toute clé de config.ini.example absente de config.ini y est ajoutée (jamais écrasée)
 ./scripts/start-server.sh              # démarre Araknemu (premier plan) ; cwd = server/, logs dans server/logs/
 ./scripts/start-server.sh --debug      # idem + paquets Recv/Send dans server/logs/network-debug.log (scripts/log4j2-debug.xml)
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
