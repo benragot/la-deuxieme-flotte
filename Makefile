@@ -6,7 +6,7 @@ JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependenci
 LOG_FILE  := logs/server.log
 DB_NAME   ?= araknemu_clean
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client
+.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client patch-client unpatch-client install-ffdec
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
@@ -74,6 +74,15 @@ login: ## Teste le login realm test/test sans client (serveur lancé)
 
 configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
 	./scripts/configure-client.sh
+
+patch-client: ## Applique correctifs + mods client de mods/client/mods.env (repart des originaux, idempotent)
+	./scripts/patch-client.sh
+
+unpatch-client: ## Restaure les SWF d'origine du client (SHA-256 vérifiés)
+	./scripts/unpatch-client.sh
+
+install-ffdec: ## Installe ffdec 26.5.0 (compilateur AS2) dans tools/ffdec/
+	./scripts/install-ffdec.sh
 
 # --- prérequis internes (construits seulement si absents) ---
 .PHONY: _jar _config _db

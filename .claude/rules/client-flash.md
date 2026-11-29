@@ -22,7 +22,8 @@ paths:
 
 ## Bugs du client 1.29.1 corrigés par patch (29/11/2026, validés en jeu par l'humain)
 
-Tous appliqués par `scripts/configure-client.sh` (idempotents, sauvegarde `*.orig` à côté du fichier).
+Tous appliqués par `scripts/configure-client.sh` (idempotents, sauvegarde `*.orig` à côté du fichier) et par
+`make patch-client` (flags `FIX_*` de `mods/client/mods.env`, à partir des originaux de `build/client-orig/`).
 Après une réinstallation du client : relancer `./scripts/configure-client.sh`. Contrôle : `--check`.
 
 | Symptôme | Cause (code client) | Patch |
@@ -52,3 +53,12 @@ Leçons :
    (recalcule If/Jump, tailles DefineFunction2, longueur du tag et de l'en-tête SWF). Vérifier sur une **copie**
    que chaque saut/fin de fonction pointe la même instruction qu'avant, puis demander le test en jeu.
 5. Les fichiers SWF peuvent être patchés pendant que Flash tourne : pris en compte au prochain lancement.
+
+## Mods client (AS2 injecté, `make patch-client` / `make unpatch-client`)
+
+- Code des mods = AS2 lisible dans `mods/client/as2/`, compilé par ffdec ; installation au runtime via le hook
+  `DofusLoader.initCore` (`00-core.as`). Préférer le monkey-patching de prototypes au patch de bytecode.
+- Un mod doit être neutre quand son flag est à 0 et ne jamais casser le client s'il lève (try/catch du noyau).
+- Combat : le `GKK<id>` part du `sequencer` du joueur (`aks.GameActions.onActionsFinish` → `actionAck`)
+  une fois les actions précédentes terminées : tout raccourci d'animation doit appeler le callback de fin.
+- Ne jamais modifier le FPS du header SWF.

@@ -2,6 +2,8 @@
 /client/
 /tools/Flash Player.app/
 /tools/*.deb
+/tools/ffdec/
+/tools/*.zip
 /reference/
 
 # --- Artefacts générés ---

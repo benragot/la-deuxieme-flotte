@@ -13,6 +13,9 @@
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
 | `build/conversion-report.md` | Rapport chiffré de la dernière conversion | **non** |
 | `docs/` | Rapports versionnés (conversion, écarts connus) | oui |
+| `mods/client/` | Mods client Flash : `mods.env` (flags), `as2/*.as` (code AS2 injecté), `originals.sha256` (SWF d'origine) | oui |
+| `build/client-orig/` | Sauvegarde intacte des 3 SWF patchés (créée une fois par `patch-client.sh`) | **non** |
+| `tools/ffdec/` | JPEXS ffdec 26.5.0, compilateur AS2 CLI (`scripts/install-ffdec.sh`) | **non** |
 | `client/` | Client Dofus 1.29.1.2 (fourni par l'humain) | **non** |
 | `tools/Flash Player.app` | Flash Player Projector 32.0.0.403 | **non** |
 | `reference/starloco-game/` | Dump StarLoco-Game (`https://github.com/StarLoco/StarLoco-Game` @ `038dd961`) | **non** |
@@ -47,6 +50,10 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
+./scripts/patch-client.sh              # make patch-client : originaux (build/client-orig) -> correctifs FIX_* -> mods MOD_* (mods/client/mods.env) ; idempotent
+./scripts/unpatch-client.sh            # make unpatch-client : remet les 3 SWF d'origine, SHA-256 vérifiés (retire aussi les correctifs)
+python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mods/client/as2 (ffdec) + injecte un DoAction dans loader.swf
+./scripts/install-ffdec.sh             # make install-ffdec : ffdec 26.5.0 dans tools/ffdec (SHA-256 du JAR vérifié)
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
@@ -86,6 +93,15 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   (déclaré en premier) n'est jamais chargé : ni `ANKXTRASO_M/MR/MSR.sol`, ni `monsters` dans les VERSIONS d'`ANKXTRASO.sol`.
   Corrigé par `scripts/patch-client-lang-versions.py` (appelé par `configure-client.sh`) : entrée factice
   `zzLastSkipped` énumérée en dernier ; sauvegarde `versions.swf.orig`. Vider le cache ne corrige pas ce bug.
+- **Mods client (pipeline)** : `patch-client.sh` repart toujours des originaux de `build/client-orig/` (remplie depuis
+  `*.orig` ou le fichier en place, seulement si le SHA-256 = `mods/client/originals.sha256`, jamais écrasée), applique
+  les correctifs `FIX_*` puis `patch-client-mods.py`. Ce dernier compile `mods/client/as2/*.as` (1re ligne `// @always`
+  ou `// @flag MOD_X`, prélude `_global.LDDF_CFG` = valeurs de `mods.env`) avec `ffdec -importScript` dans un SWF
+  minimal, puis insère le DoAction obtenu dans `loader.swf` **avant** `dofus.DofusLoader.main(this)` (ajout de tag,
+  aucun bytecode existant modifié, FPS inchangé). Le noyau `00-core.as` emballe `DofusLoader.prototype.initCore` :
+  les mods s'installent (monkey-patching des prototypes, try/catch par mod, journal `_global.LDDF.log`) après le
+  chargement de `core.swf`. Tous MOD_* à 0 → sortie identique au client « correctifs seuls ». Variables :
+  `CLIENT_DIR`, `CLIENT_BACKUP_DIR`, `FFDEC_JAR` (depuis un worktree, pointer vers le checkout principal).
 - **Chat qui remonte en haut** : `ank.gapi.controls.ChatArea` (défini dans `loader.swf` **et** `modules/core.swf`)
   réécrit tout l'historique à chaque ligne ; avec Flash Player 32 `scroll` revient à 1 avant le test « lecteur près du
   bas ? ». `scripts/patch-client-chat-scroll.py` sauve/restaure `scroll` autour de la réécriture (insertion de bytecode
