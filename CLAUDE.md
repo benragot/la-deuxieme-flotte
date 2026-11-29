@@ -60,8 +60,10 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
-python3 -I scripts/patch-client-framerate.py [--fps 60|40] [--check] [--restore]  # FPS du client (en-tête SWF seul, ÉTAPE 1 :
-                                       # animations fps/20 fois trop rapides tant que le re-timing n'est pas fait ; pas dans configure-client.sh)
+python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--check] [--restore]
+                                       # PROTOTYPE 60 FPS (pas dans configure-client.sh) : en-tête loader/core/soma + clips/sprites
+                                       # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
+                                       # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames et sorts/gfx/UI non re-timés (×3 trop rapides)
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
