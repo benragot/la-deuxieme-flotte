@@ -60,7 +60,7 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
-python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--check] [--restore]
+python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--check] [--restore]
                                        # PROTOTYPE 60 FPS (pas dans configure-client.sh) : en-tête loader/core/soma + clips/sprites
                                        # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
                                        # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames et sorts/gfx/UI non re-timés (×3 trop rapides)

@@ -11,7 +11,8 @@
      * hold: the k-1 extra frames repeat the image (same 20 distinct images per second);
      * interpolation (--interpolate 110,111 = sprite file names): the extra frames are NEW images
        for every part that is only moved/rotated/scaled/recoloured between two frames (PlaceObject2
-       move tags): translation, axis lengths and angles, colour transform are interpolated. Parts that
+       move tags): translation, axis lengths and angles, colour transform are interpolated, by default
+       on a Catmull-Rom curve through the neighbouring frames (--mode linear: straight lines). Parts that
        are swapped, added or removed, or mirrored, stay discrete. The last frame of a looping clip
        (no script on it) is interpolated towards the first one.
    Frame scripts stay on the first copy of their frame; frame labels stay valid; ActionGotoFrame
@@ -237,6 +238,43 @@ def lerp_cx(c0, c1, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(c0, c1))
 
 
+def decompose(m):
+    """matrix -> (det, [x-axis length, y-axis length, x-axis angle, y-axis angle, tx, ty])."""
+    a, b, c, d = (v / 65536 for v in m[:4])
+    return a * d - b * c, [math.hypot(a, b), math.hypot(c, d), math.atan2(b, a), math.atan2(d, c), m[4], m[5]]
+
+
+def wrap(da):
+    return (da + math.pi) % (2 * math.pi) - math.pi
+
+
+def catmull_rom(p0, p1, p2, p3, t):
+    return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                  + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
+
+
+def curve_matrix(mp, m0, m1, mn, t):
+    """Catmull-Rom through the previous/next keyframes (mp/mn may be None: endpoint repeated).
+    Passes exactly through m0 (t=0) and m1 (t=1), continuous speed across keyframes. None if mirrored."""
+    det0, q0 = decompose(m0)
+    det1, q1 = decompose(m1)
+    if det0 * det1 <= 0:
+        return None
+    qp = decompose(mp)[1] if mp is not None and decompose(mp)[0] * det0 > 0 else None
+    qn = decompose(mn)[1] if mn is not None and decompose(mn)[0] * det1 > 0 else None
+    for i in (2, 3):  # unwrap angles around m0 -> m1
+        q1[i] = q0[i] + wrap(q1[i] - q0[i])
+        if qp is not None:
+            qp[i] = q0[i] - wrap(q0[i] - qp[i])
+        if qn is not None:
+            qn[i] = q1[i] + wrap(qn[i] - q1[i])
+    qp, qn = qp or q0, qn or q1
+    sx, sy, rx, ry, tx, ty = (catmull_rom(qp[i], q0[i], q1[i], qn[i], t) for i in range(6))
+    sx, sy = max(sx, 0.0), max(sy, 0.0)
+    a, b, c, d = sx * math.cos(rx), sx * math.sin(rx), sy * math.cos(ry), sy * math.sin(ry)
+    return (round(a * 65536), round(b * 65536), round(c * 65536), round(d * 65536), round(tx), round(ty))
+
+
 # ---------------------------------------------------------------------------- frame scripts
 
 
@@ -352,7 +390,15 @@ def retime_sprite(body, k, interpolate, stats):
                 rep.add(depth); state.pop(depth, None)
         states.append(dict(state)); replaced.append(rep)
 
-    def extra_frames(s0, s1, rep):
+    def neighbour(s, rep, depth, char):
+        """Matrix of the same part instance in a neighbouring keyframe, or None."""
+        if s is None or depth in rep or depth not in s or s[depth][0] != char:
+            return None
+        return s[depth][1]
+
+    def extra_frames(s0, s1, rep, sp=None, rep0=(), sn=None, rep2=()):
+        """k-1 frames between keyframes s0 -> s1 (rep: depths replaced in s1); sp/sn: keyframes
+        before s0 / after s1 for curves (rep0/rep2: depths replaced in s0 / sn)."""
         out = []
         for j in range(1, k):
             t = j / k
@@ -364,7 +410,13 @@ def retime_sprite(body, k, interpolate, stats):
                     (c0, m0, x0), (c1, m1, x1) = s0[depth], s1[depth]
                     if c0 is None or c0 != c1 or m0 is None or m1 is None:
                         continue
-                    m = lerp_matrix(m0, m1, t) if m0 != m1 else None
+                    if m0 == m1:
+                        m = None
+                    elif interpolate == "curve":
+                        m = curve_matrix(neighbour(sp, rep0, depth, c0), m0, m1,
+                                         neighbour(sn, rep2, depth, c0), t)
+                    else:
+                        m = lerp_matrix(m0, m1, t)
                     if m0 != m1 and m is None:
                         continue  # mirrored: stays discrete
                     cx = lerp_cx(x0, x1, t) if x0 != x1 else None
@@ -378,6 +430,7 @@ def retime_sprite(body, k, interpolate, stats):
 
     out = bytearray(body[:2] + struct.pack("<H", len(frames) * k))
     last = len(frames) - 1
+    loops = not any(code == 12 for code, _, _ in frames[last])
     for i, fr in enumerate(frames):
         for code, raw, tb in fr:
             if code == 12:
@@ -388,12 +441,22 @@ def retime_sprite(body, k, interpolate, stats):
             out += raw
         out += tag(1, b"")
         if i < last:
-            out += extra_frames(states[i], states[i + 1], replaced[i + 1])
+            # previous keyframe (wraps to the last one for a looping clip: same character is enough)
+            if i > 0:
+                sp, rep0 = states[i - 1], replaced[i]
+            else:
+                sp, rep0 = (states[last], ()) if loops else (None, ())
+            if i + 2 <= last:
+                sn, rep2 = states[i + 2], replaced[i + 2]
+            else:
+                sn, rep2 = (states[0], ()) if loops else (None, ())
+            out += extra_frames(states[i], states[i + 1], replaced[i + 1], sp, rep0, sn, rep2)
         else:
-            loops = not any(code == 12 for code, _, _ in fr)
             if loops and interpolate:
                 # wrap to frame 1: parts present in both with the same character are interpolated
-                out += extra_frames(states[i], states[0], set())
+                sp, rep0 = (states[i - 1], replaced[i]) if i > 0 else (None, ())
+                sn, rep2 = (states[1], replaced[1]) if last >= 1 else (None, ())
+                out += extra_frames(states[i], states[0], set(), sp, rep0, sn, rep2)
             else:
                 out += extra_frames(states[i], states[i], set())
     out += tag(0, b"")
@@ -434,7 +497,7 @@ def frame_counts(raw):
 # ------------------------------------------------------------------------------------------ main
 
 
-def retime_all(client, k, interpolate_names, check):
+def retime_all(client, k, interpolate_names, check, mode="curve"):
     backup_root = client / BACKUP_DIR
     stats = Stats()
     files = sorted((client / RETIME_DIR).rglob("*.swf"))
@@ -443,7 +506,7 @@ def retime_all(client, k, interpolate_names, check):
         rel = path.relative_to(client)
         backup = backup_root / rel
         source = backup.read_bytes() if backup.exists() else path.read_bytes()
-        interp = path.stem in interpolate_names and path.parent == client / RETIME_DIR
+        interp = mode if path.stem in interpolate_names and path.parent == client / RETIME_DIR else None
         if check:
             if not backup.exists():
                 continue
@@ -466,7 +529,7 @@ def retime_all(client, k, interpolate_names, check):
         return bad
     print(f"{RETIME_DIR}: {done} files re-timed x{k}, {stats.sprites} animations, "
           f"{stats.interpolated_parts} interpolated part moves "
-          f"({', '.join(sorted(interpolate_names)) or 'none'})")
+          f"({mode}: {', '.join(sorted(interpolate_names)) or 'none'})")
     for s in stats.skipped:
         print(f"  left untouched: {s}")
     return 0
@@ -490,6 +553,8 @@ def main():
     ap.add_argument("--restore", action="store_true", help="put the original 20 FPS and sprites back")
     ap.add_argument("--retime", action="store_true", help=f"re-time {RETIME_DIR} (k = fps/20 frames each)")
     ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111")
+    ap.add_argument("--mode", choices=("curve", "linear"), default="curve",
+                    help="interpolation: curve (Catmull-Rom through neighbouring frames, default) or linear")
     args = ap.parse_args()
     client = Path(args.client)
     target = ORIGINAL_FPS if args.restore else args.fps
@@ -520,7 +585,7 @@ def main():
         restore_all(client)
     elif args.retime:
         names = {n.strip() for n in args.interpolate.split(",") if n.strip()}
-        wrong += retime_all(client, int(k), names, args.check)
+        wrong += retime_all(client, int(k), names, args.check, args.mode)
     return 1 if wrong else 0
 
 
