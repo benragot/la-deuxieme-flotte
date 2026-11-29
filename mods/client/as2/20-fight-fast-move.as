@@ -7,7 +7,7 @@
 _global.LDDF.register("fight-fast-move", function(loader)
 {
    var L = _global.LDDF;
-   var k = L.cfgNumber("FIGHT_MOVE_SPEED", 3, 1, 5);
+   var k = L.cfgNumber("FIGHT_MOVE_SPEED", 2, 1, 5);
    var S = _global.ank.battlefield.mc.Sprite;
    var m = new Object();
    m.walk = S.WALK_SPEEDS;

@@ -13,6 +13,7 @@ SEED="$ROOT/build/seed-araknemu.sql"
 SCHEMA="$SERVER/resources/db/000-init_mysql.sql"
 TEST_USER="${TEST_USER:-test}"
 TEST_PASS="${TEST_PASS:-test}"
+TEST_PERMISSIONS="${TEST_PERMISSIONS:-1}"   # 1 = ACCESS : maître de jeu (téléportation par la carte, console)
 
 if [[ "${1:-}" != "--no-convert" ]]; then
     python3 -I "$ROOT/scripts/convert_starloco.py"
@@ -50,7 +51,7 @@ done
 echo "==> Compte de test '$TEST_USER'"
 mariadb "$DB_NAME" <<SQL
 INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
-VALUES ('$TEST_USER', '$TEST_PASS', 'Testeur', 0, 'DELETE?', 'DELETE');
+VALUES ('$TEST_USER', '$TEST_PASS', 'Testeur', $TEST_PERMISSIONS, 'DELETE?', 'DELETE');
 SQL
 
 echo "==> Comptage exact"

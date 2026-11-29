@@ -25,7 +25,8 @@ Depuis un worktree, pointer vers le checkout principal :
 | `FIX_LANG_VERSIONS` | 1 | correctif des noms de monstres « undefined » |
 | `FIX_CHAT_SCROLL` | 1 | correctif du chat qui remonte en haut |
 | `MOD_POC_BADGE` | 1 | petit texte gris « [Modded] LDDF … » en haut à gauche (liste des mods actifs) |
-| `MOD_FIGHT_FAST_MOVE` / `FIGHT_MOVE_SPEED` | 1 / 3 | déplacements ×N **en combat seulement** (1 à 5) ; poussées inchangées |
+| `MOD_DEBUG` / `KEY_DEBUG` | 1 / 123 (F12) | écrit un diagnostic dans le chat : 12 dernières touches (focus, traitée par LDDF ou le client), état de la file d'actions du joueur, journal des mods |
+| `MOD_FIGHT_FAST_MOVE` / `FIGHT_MOVE_SPEED` | 1 / 2 | déplacements ×N **en combat seulement** (1 à 5, décimales permises) ; poussées inchangées |
 | `MOD_FIGHT_FAST_ANIM` / `FIGHT_ANIM_MAX_MS` | 1 / 400 | la file d'actions de combat n'attend pas plus de N ms par animation (sort, attaque, mort) |
 | `MOD_TACTICAL` / `TACTICAL_AUTO` | 1 / 1 | damier neutre + décors masqués en combat ; `TACTICAL_AUTO=0` : seulement via la touche |
 | `MOD_FAST_RESULT` / `FIGHT_RESULT_AUTOCLOSE_S` | 1 / 0 | Entrée/Espace ferment l'écran de fin de combat ; fermeture auto après N s (0 = jamais) |
@@ -41,9 +42,21 @@ Depuis un worktree, pointer vers le checkout principal :
 | Entrée, Espace | `MOD_FAST_RESULT` | ferment l'écran de fin de combat |
 | Échap | natif | ferme aussi l'écran de fin de combat |
 | Ctrl+Fin | natif | fin de tour (raccourci d'origine, conservé) |
+| F12 (123) | `KEY_DEBUG` | diagnostic dans le chat |
 
 Une touche déjà liée à un raccourci natif sans modificateur (y compris un raccourci personnalisé) reste au client
 (sauf Espace en combat). Codes = `Key.getCode()` (ex. F1 = 112, F2 = 113).
+
+## Téléportation par la carte du monde (natif, compte maître de jeu)
+
+Le client 1.29 et Araknemu la gèrent déjà : pour un compte MJ, un double-clic sur la carte du monde envoie
+`BaM<x>,<y>` (`MapExplorer.doubleClick` -> `Basics.autorisedMoveCommand`) et le serveur téléporte sur la carte de
+ces coordonnées (`GoToGeolocation`, même cellule ou la plus proche praticable). Hors combat et hors donjon.
+
+- `make gm` (= `./scripts/set-account-permissions.sh test 1`) donne la permission `ACCESS` au compte `test` ;
+  `make reset-db` crée désormais `test` avec cette permission (`TEST_PERMISSIONS=0` pour l'éviter).
+- Effet à la prochaine connexion. Effets de bord du statut MJ : console admin du client (Ctrl+²), canal admin.
+- Retirer : `make gm P=0`.
 
 ## Fonctionnement technique
 

@@ -6,7 +6,7 @@ JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependenci
 LOG_FILE  := logs/server.log
 DB_NAME   ?= araknemu_clean
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client patch-client unpatch-client install-ffdec
+.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client patch-client unpatch-client install-ffdec gm
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
@@ -80,6 +80,9 @@ patch-client: ## Applique correctifs + mods client de mods/client/mods.env (repa
 
 unpatch-client: ## Restaure les SWF d'origine du client (SHA-256 vérifiés)
 	./scripts/unpatch-client.sh
+
+gm: ## Compte maître de jeu (téléportation par double-clic sur la carte) : make gm [U=test] [P=1]
+	./scripts/set-account-permissions.sh $(or $(U),test) $(or $(P),1)
 
 install-ffdec: ## Installe ffdec 26.5.0 (compilateur AS2) dans tools/ffdec/
 	./scripts/install-ffdec.sh

@@ -14,6 +14,7 @@ if (_global.LDDF == undefined)
    _global.LDDF.log = new Array();
    _global.LDDF.tickers = new Array();
    _global.LDDF.keys = new Array();
+   _global.LDDF.keyLog = new Array();
    _global.LDDF.installed = false;
    _global.LDDF.keysInstalled = false;
    _global.LDDF.register = function(name, fn)
@@ -131,10 +132,18 @@ if (_global.LDDF == undefined)
       {
          var L = _global.LDDF;
          var code = Key.getCode();
-         if (this._bPressedKeys[code] == undefined && Selection.getFocus() == undefined && !Key.isDown(Key.CONTROL) && !Key.isDown(Key.SHIFT))
+         var focus = Selection.getFocus();
+         var entry = {c:code, a:Key.getAscii(), f:focus, r:this._bPressedKeys[code] != undefined, u:false};
+         L.keyLog.push(entry);
+         if (L.keyLog.length > 12)
+         {
+            L.keyLog.shift();
+         }
+         if (!entry.r && focus == undefined && !Key.isDown(Key.CONTROL) && !Key.isDown(Key.SHIFT))
          {
             if (L.handleKey(this, code))
             {
+               entry.u = true;
                this._bPressedKeys[code] = true;
                return undefined;
             }

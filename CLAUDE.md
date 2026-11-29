@@ -53,6 +53,7 @@ python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte e
 ./scripts/patch-client.sh              # make patch-client : originaux (build/client-orig) -> correctifs FIX_* -> mods MOD_* (mods/client/mods.env) ; idempotent
 ./scripts/unpatch-client.sh            # make unpatch-client : remet les 3 SWF d'origine, SHA-256 vérifiés (retire aussi les correctifs)
 python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mods/client/as2 (ffdec) + injecte un DoAction dans loader.swf
+./scripts/set-account-permissions.sh [compte] [masque]  # make gm : compte MJ (défaut test 1) -> téléportation par double-clic sur la carte (natif client + Araknemu BaM)
 ./scripts/install-ffdec.sh             # make install-ffdec : ffdec 26.5.0 dans tools/ffdec (SHA-256 du JAR vérifié)
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
@@ -102,8 +103,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   les mods s'installent (monkey-patching des prototypes, try/catch par mod, journal `_global.LDDF.log`) après le
   chargement de `core.swf`. Tous MOD_* à 0 → sortie identique au client « correctifs seuls ». Variables :
   `CLIENT_DIR`, `CLIENT_BACKUP_DIR`, `FFDEC_JAR` (depuis un worktree, pointer vers le checkout principal).
-  Mods QoL (doc : `docs/client-mods.md`) : déplacements ×3 et animations plafonnées à 400 ms **en combat**, mode
-  tactique (damier, touche T), Espace = fin de tour / Prêt, X = mode créature, Entrée/Espace ferment la fin de combat.
+  Mods QoL (doc : `docs/client-mods.md`) : déplacements ×2 et animations plafonnées à 400 ms **en combat**, mode
+  tactique (damier, touche T), Espace = fin de tour / Prêt, X = mode créature, Entrée/Espace ferment la fin de combat, F12 = diagnostic clavier/file d'actions dans le chat.
   `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure)
   sur des variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
   GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;
@@ -126,4 +127,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Sélection de personnage (`ASNaN` / mauvais ID)** : le client 1.29.1 (code obfusqué « DCS » dans `ChooseCharacterSprite`) envoie `id + parseInt(reverse(ticket), 16) % (2*serverId+1)`. Avec un ticket de lettres aléatoires, ça donne `ASNaN` ou un ID décalé presque toujours (sélection qui « marche par chance »). Corrigé dans `TokenService` : ticket = 30 lettres + `[g-z]0` → décalage toujours 0 (`TokenServiceTest`). Les scripts protocole n'appliquent pas cette transformation : ils ne voient pas ce bug.
 - **Objets inconnus du client** : le seed StarLoco (1.39) contient des modèles d'objets absents de `client/data/lang/swf/items_fr_*.swf` (ex. 11539-11761, panoplies Qu'Tan/Ilyzaelle). Un personnage qui en possède un est **déconnecté par le client** à l'entrée en jeu (« Connexion interrompue avec le serveur », aucune erreur serveur). `create-character.py` les écarte ; le convertisseur ne les filtre pas encore (drops/PNJ possibles).
 - **Familiers (mod)** : Araknemu ne les gérait pas (aucune fabrique `PET` → `NoSuchElementException` au chargement de l'inventaire, emplacement 8 = `NullSlot`). Ajout de `PetSlot` (8) + `WearableFactory(SuperType.PET)` : un familier équipé applique ses caractéristiques ; ni nourriture, ni perte de vie, ni évolution. Tests : `PetSlotTest`, `InventorySlotsTest`.
+- **Téléportation par la carte** : native pour un compte MJ (permissions non nulles) : `MapExplorer` envoie `BaMx,y`,
+  Araknemu `GoToGeolocation`. Compte `test` créé avec `PERMISSIONS=1` par `reset-db.sh` ; `make gm` sinon.
+- **Raccourcis perso du client** : stockés dans le SO `undefinedSHARED_OBJECT_SHORTCUTS` (login inconnu à l'init du
+  KeyManager) ; l'humain a `NEXTTURN` = Espace et `SH0..SH4` = ` 1 2 3 4.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
