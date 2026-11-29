@@ -11,6 +11,19 @@ restore_originals
 
 if flag FIX_LANG_VERSIONS; then python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT_DIR"; fi
 if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scroll.py"   --client "$CLIENT_DIR"; fi
+if flag MOD_FPS60; then
+    python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate 110,111 \
+        --points --points-slowdown 1.5 --points-size 22
+fi
+if flag MOD_FIGHT_SLOW_MOVE; then
+    if flag MOD_FIGHT_FAST_MOVE; then
+        echo "ERREUR : MOD_FIGHT_SLOW_MOVE et MOD_FIGHT_FAST_MOVE sont incompatibles (vitesse des déplacements en combat)." >&2
+        exit 1
+    fi
+    FACTOR="$(sed -n -E 's/^FIGHT_MOVE_FACTOR=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
+    python3 -I "$ROOT/scripts/patch-client-fight-move-speed.py" --client "$CLIENT_DIR" --factor "${FIGHT_MOVE_FACTOR:-${FACTOR:-0.75}}"
+fi
+if flag MOD_DEBUG_CONSOLE; then python3 -I "$ROOT/scripts/patch-client-debug-console.py" --client "$CLIENT_DIR"; fi
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV"
 
 echo "Client patché :"

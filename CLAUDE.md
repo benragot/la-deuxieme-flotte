@@ -66,6 +66,8 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
+# make patch-client rejoue AUSSI le 60 FPS (MOD_FPS60), les déplacements ×0,75 (MOD_FIGHT_SLOW_MOVE, incompatible avec
+# MOD_FIGHT_FAST_MOVE) et /console (MOD_DEBUG_CONSOLE) : activés par défaut dans mods/client/mods.env, comme l'état actuel du client.
 ./scripts/patch-client.sh              # make patch-client : originaux (build/client-orig) -> correctifs FIX_* -> mods MOD_* (mods/client/mods.env) ; idempotent
 ./scripts/unpatch-client.sh            # make unpatch-client : remet les 3 SWF d'origine, SHA-256 vérifiés (retire aussi les correctifs)
 python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mods/client/as2 (ffdec) + injecte un DoAction dans loader.swf
