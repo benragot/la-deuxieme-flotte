@@ -48,6 +48,9 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # bot autonome (compte bot/bot créé si absent, Cra « Bot-Cra » créé par AA) : ville d'Astrub
                                        # niv. 1-39 puis Tainéla (Berceau) dès 40, Flèche Enflammée sinon Magique, sorts montés, banque à 90 % pods
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
+python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
+                                       # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
+                                       # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
 python3 -I scripts/test-spell.py [--spell 370] [--level N] [--errors-log …/server/logs/errors.log] [-v]
                                        # testeur de sort en combat (serveur lancé) : Cra « Bug-Testeur » (compte bot) reçoit le sort,
                                        # va à Astrub, engage un groupe et lance le sort ; vérifie l'invocation attendue (GA;181) et
