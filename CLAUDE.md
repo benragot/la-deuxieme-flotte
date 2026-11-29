@@ -60,9 +60,10 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
-python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--check] [--restore]
+python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]
                                        # PROTOTYPE 60 FPS (pas dans configure-client.sh) : en-tête loader/core/soma + clips/sprites
                                        # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
+                                       # --points : chiffres de dégâts recalés (×1,5 plus lents, taille 22 ; sauvegarde *.points.orig)
                                        # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames et sorts/gfx/UI non re-timés (×3 trop rapides)
 python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)

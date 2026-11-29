@@ -545,6 +545,97 @@ def restore_all(client):
     print(f"{RETIME_DIR}: {n} files restored from {BACKUP_DIR}/")
 
 
+# ------------------------------------------------------------------------------ damage numbers
+#
+# ank.battlefield.mc.Points (loader.swf and modules/core.swf) animates the damage/heal numbers once per
+# frame:   initialize: _nI = 0; _nSz = 100; _nVy = -20;
+#          onEnterFrame: _xscale = _yscale = _nT; _nT = 100 + _nSz * sin(_nI += 1.2); _nSz *= 0.85;
+#                        _nY += (_nVy *= 0.7); removed once it has risen SPRITE_POINTS_OFFSET (46) px
+# i.e. 12 frames = 0.6 s at 20 FPS. For n = k x slowdown frames per original frame the same curve is
+# obtained with 1.2/n, 0.85^(1/n), r = 0.7^(1/n) and _nVy0 = -20*0.7/0.3 * (1-r)/r (same total rise).
+# Font size: ank.battlefield.Constants.SPRITE_POINTS_TEXTFORMAT = new TextFormat(FONT2_NAME, 18).
+# The literals are replaced in place (same sizes: the int -20 becomes a float32), at positions found
+# in <file>.points.orig, which also holds the original values for --restore.
+
+POINTS_CLASS = b"__Packages.ank.battlefield.mc.Points\x00"
+CONSTANTS_CLASS = b"__Packages.ank.battlefield.Constants\x00"
+
+
+def as2_double(v):
+    b = struct.pack("<d", v)
+    return b"\x06" + b[4:] + b[:4]
+
+
+def points_sites(body):
+    """Offsets (of the push type byte) of 1.2, 0.85, 0.7, -20 in Points and of 18 in Constants."""
+    m = body.find(POINTS_CLASS)
+    sites = []
+    p = m
+    for v in (1.2, 0.85, 0.7):
+        p = body.find(as2_double(v), p + 1)
+        if p < 0 or p - m > 8000:
+            raise ValueError(f"literal {v} not found in Points")
+        sites.append(p)
+    p = body.find(b"\x07" + struct.pack("<i", -20), m)
+    if p < 0 or p - m > 8000:
+        raise ValueError("literal -20 not found in Points")
+    sites.append(p)
+    c = body.find(CONSTANTS_CLASS)
+    cp = body.find(b"\x88", c)
+    ln, n = struct.unpack("<HH", body[cp + 1:cp + 5])
+    pool = body[cp + 5:cp + 3 + ln].split(b"\x00")[:n]
+    idx = pool.index(b"SPRITE_POINTS_TEXTFORMAT")
+    ref = bytes([8, idx]) if idx < 256 else b"\x09" + struct.pack("<H", idx)
+    p = body.find(ref + b"\x07" + struct.pack("<i", 18), cp)
+    if p < 0 or p - cp > 60000:
+        raise ValueError("SPRITE_POINTS_TEXTFORMAT size not found")
+    sites.append(p + len(ref))
+    return sites
+
+
+def points_values(k, slowdown, size):
+    n = k * slowdown
+    r = 0.7 ** (1 / n)
+    v0 = -(20 * 0.7 / 0.3) * (1 - r) / r
+    return [as2_double(1.2 / n), as2_double(0.85 ** (1 / n)), as2_double(r),
+            b"\x01" + struct.pack("<f", v0), b"\x07" + struct.pack("<i", round(size))]
+
+
+def patch_points(client, k, slowdown, size, check=False, restore=False):
+    wrong = 0
+    for rel in ("loader.swf", "modules/core.swf"):
+        path = client / rel
+        backup = path.with_name(path.name + ".points.orig")
+        raw = path.read_bytes()
+        body = read_swf(raw)[2]
+        if not backup.exists():
+            if restore or check:
+                print(f"{path}: damage numbers not patched")
+                wrong += check
+                continue
+            shutil.copy2(path, backup)
+        orig = read_swf(backup.read_bytes())[2]
+        sites = points_sites(orig)
+        values = ([orig[p:p + len(v)] for p, v in zip(sites, points_values(1, 1, 18))] if restore
+                  else points_values(k, slowdown, size))
+        # same layout as the backup around every site (other patches only change other bytes)
+        for p, v in zip(sites, values):
+            if body[p - 8:p] != orig[p - 8:p] or len(body) != len(orig):
+                sys.exit(f"{path}: damage numbers code differs from {backup.name}, not patched")
+        if check:
+            ok = all(body[p:p + len(v)] == v for p, v in zip(sites, values))
+            print(f"{path}: damage numbers {'ok' if ok else 'NOT as asked'}")
+            wrong += not ok
+            continue
+        for p, v in zip(sites, values):
+            body = body[:p] + v + body[p + len(v):]
+        sig, version, _ = read_swf(raw)
+        path.write_bytes(write_swf(sig, version, body))
+        print(f"{path}: damage numbers " + ("restored" if restore else
+              f"x{k * slowdown:g} frames per step ({slowdown:g}x slower than original), size {size:g}"))
+    return wrong
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--client", default=str(Path(__file__).resolve().parent.parent / "client"))
@@ -555,6 +646,9 @@ def main():
     ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111")
     ap.add_argument("--mode", choices=("curve", "linear"), default="curve",
                     help="interpolation: curve (Catmull-Rom through neighbouring frames, default) or linear")
+    ap.add_argument("--points", action="store_true", help="re-time the damage numbers (ank.battlefield.mc.Points)")
+    ap.add_argument("--points-slowdown", type=float, default=1.5, help="damage numbers: x slower than original (1.5)")
+    ap.add_argument("--points-size", type=float, default=22, help="damage numbers font size (original 18)")
     args = ap.parse_args()
     client = Path(args.client)
     target = ORIGINAL_FPS if args.restore else args.fps
@@ -582,8 +676,13 @@ def main():
         path.write_bytes(new)
         print(f"{path}: {current:g} -> {target:g} FPS")
     if args.restore:
+        patch_points(client, 1, 1, 18, restore=True)
         restore_all(client)
-    elif args.retime:
+        return 0
+    if args.points:
+        wrong += patch_points(client, int(k) if k == int(k) else k, args.points_slowdown, args.points_size,
+                              check=args.check)
+    if args.retime:
         names = {n.strip() for n in args.interpolate.split(",") if n.strip()}
         wrong += retime_all(client, int(k), names, args.check, args.mode)
     return 1 if wrong else 0
