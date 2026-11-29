@@ -50,6 +50,7 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
 python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
                                        # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
+python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C]  # place un perso (serveur ARRÊTÉ)
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
@@ -148,10 +149,16 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   quelle). Assertion : les invocations des sorts de classe et de parchemin visent un monstre/grade existant.
   Les ~160 invocations restantes vers des monstres absents sont des sorts WIP StarLoco ou 3 sorts de monstres
   (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé) dont la cible est corrompue dans le dump. Test : `scripts/test-spell.py`.
-- **Entrées de donjon (PNJ « Donner la clef et rentrer »)** : l'action StarLoco 15 (`map,cellule,clef,carte du PNJ`)
-  n'était pas convertie → réponse réduite à `LEAVE`, rien ne se passait (ex. Meulou = Donjon des Canidés, Halda
-  Moccione, réponse 2801, clef 8156). Convertie en `REM_OBJECT clef,1,1` (réponse visible seulement avec la clef) +
-  `TELEPORT` + `LEAVE` (38 réponses). Les actions d'une réponse s'appliquent dans l'ordre de la clé primaire
-  (`LEAVE` < `REM_OBJECT` < `TELEPORT`). ~345 actions StarLoco d'autres types restent non converties.
+- **Entrées de donjon (PNJ « Donner la clef et rentrer »)** : l'action StarLoco 15 (`map,cellule,clef,carte exigée`)
+  est convertie en `REM_OBJECT clef,1,1` (réponse visible seulement avec la clef) + `TELEPORT` + `LEAVE`, appliqués
+  dans l'ordre de la clé primaire (`LEAVE` < `REM_OBJECT` < `TELEPORT`). Araknemu ne sait pas vérifier la « carte
+  exigée » (4e argument) : le convertisseur s'en sert pour réparer le dump. Exemple : chez Ernesto Rouste (Fungus,
+  carte 11927), le dump proposait la réponse 4580 des Blops, d'où une entrée chez les Blops. Règle : réponse d'un
+  autre donjon, ou unique réponse sans action (DV / « trousseau de clefs » 1.39), remplacée par l'entrée orpheline
+  de la carte (Fungus 766, Kitsounes 2577, Abraknyde 2927). Copies du PNJ hors de l'entrée (labyrinthes) rendues
+  muettes. Questions initiales StarLoco `carte,question|…` (un modèle sur plusieurs cartes) lues par carte
+  (PNJ des Blops). Assertion : chaque entrée n'est proposée que depuis sa carte. Restent cassés dans le dump :
+  Donjon Ensablé (2944, dialogue qui n'y mène pas), Forgerons (carte 2085 absente du client), labyrinthes
+  (actions StarLoco 16/981 non converties). Outils : `test-npc-response.py`, `move-character.py`, `give-items.py`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

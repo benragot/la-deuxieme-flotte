@@ -1030,9 +1030,12 @@ def main() -> int:
     sq = rep.t("NPC_QUESTION"); sa = rep.t("NPC_RESPONSE_ACTION")
     question_ids = {r[0] for r in game["npc_questions"] if r[0] > 0}
     actions = {}
+    dungeon_need: dict[int, int] = {}  # réponse « donjon » (15) -> carte où doit se trouver le joueur (0 = aucune)
+    starloco_types: dict[int, set] = {}  # réponse -> types d'actions StarLoco (pour ne déplacer que des entrées pures)
     for r in sorted(game["npc_reponses_actions"], key=lambda x: (x[0], x[1], x[2])):
         sa.source += 1
         rid, typ, args = r[0], r[1], (r[2] or "").strip()
+        starloco_types.setdefault(rid, set()).add(typ)
         if typ == 1:
             if args.upper() == "DV":
                 act = ("LEAVE", "")
@@ -1073,6 +1076,8 @@ def main() -> int:
                 if (rid, a[0]) not in actions:
                     actions[(rid, a[0])] = (rid, a[0], a[1])
             act = ("TELEPORT", f"{tm},{tc}")
+            need = args.split(",")[3] if len(args.split(",")) > 3 else "0"
+            dungeon_need[rid] = int(need) if need.lstrip("-").isdigit() and int(need) > 0 else 0
             sa.fix("donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE")
         else:
             sa.drop(f"type d'action StarLoco non supporté"); continue
@@ -1080,7 +1085,6 @@ def main() -> int:
             sa.drop("doublon (réponse, action)"); continue
         actions[(rid, act[0])] = (rid, act[0], act[1])
         sa.kept += 1
-    w.table("NPC_RESPONSE_ACTION", ["RESPONSE_ID", "ACTION", "ARGUMENTS"], list(actions.values()))
 
     questions = []
     for r in sorted(game["npc_questions"], key=lambda x: x[0]):
@@ -1092,8 +1096,7 @@ def main() -> int:
         prm = [x for x in re.split(r"[;,]", params) if x.strip()]
         questions.append((qid, ";".join(rids)[:100], ";".join(prm)[:100], "" if cond == "-1" else cond[:256]))
         sq.kept += 1
-    w.table("NPC_QUESTION", ["QUESTION_ID", "RESPONSE_IDS", "PARAMETERS", "CONDITIONS"], questions)
-    qids = {q[0] for q in questions}
+    qids = {q[0] for q in questions}  # NPC_QUESTION est écrit après NPC (réparation des entrées de donjon)
 
     st = rep.t("NPC_TEMPLATE")
     templates, tpl_question = [], {}
@@ -1106,9 +1109,18 @@ def main() -> int:
             st.fix("doublons retirés des boutiques")
         store = ",".join(dict.fromkeys(store_ids))
         templates.append((tid, gfx, sx, sy, 1 if sex == 1 else 0, c1, c2, c3, acc, extra, art, store or None))
-        q = str(initq or "").split("|")[0].split(";")[0]
-        if q.isdigit() and int(q) in qids:
-            tpl_question[tid] = q
+        # StarLoco (NpcTemplate.LegacyData) : « question » ou « carte,question|carte,question… » (modèle placé sur
+        # plusieurs cartes ; carte inconnue -> première entrée). Clé None = toutes cartes.
+        per_map: dict = {}
+        for part in [x for x in str(initq or "").split("|") if x]:
+            m_, _, q_ = part.rpartition(",")
+            q_ = q_.split(";")[0]
+            if q_.isdigit() and int(q_) in qids and (not m_ or m_.isdigit()):
+                per_map.setdefault(int(m_) if m_ else None, q_)
+        if per_map:
+            if len(per_map) > 1 or None not in per_map:
+                st.fix("question initiale par carte (carte,question|…)")
+            tpl_question[tid] = per_map
         st.kept += 1
     w.table("NPC_TEMPLATE", ["NPC_TEMPLATE_ID", "GFXID", "SCALE_X", "SCALE_Y", "SEX", "COLOR1", "COLOR2", "COLOR3",
                              "ACCESSORIES", "EXTRA_CLIP", "CUSTOM_ARTWORK", "STORE_ITEMS"], templates)
@@ -1127,9 +1139,93 @@ def main() -> int:
         if (mid, cid) in seen:
             sn.drop("doublon (carte, cellule)"); continue
         seen.add((mid, cid))
-        npcs.append((len(npcs) + 1, tid, mid, cid, orient if 0 <= orient <= 7 else 1, tpl_question.get(tid, "")))
+        pm = tpl_question.get(tid, {})
+        npcs.append((len(npcs) + 1, tid, mid, cid, orient if 0 <= orient <= 7 else 1,
+                     pm.get(mid) or pm.get(None) or next(iter(pm.values()), "")))
         sn.kept += 1
+
+    # Entrées de donjon : StarLoco ne téléporte que si le joueur est sur la carte exigée (4e argument), ce
+    # qu'Araknemu ne sait pas vérifier. Dans le dump, certaines questions proposent la réponse d'un AUTRE donjon
+    # (ex. Fungus, carte 11927 : réponse 4580 des Blops, carte 11878 -> entrée chez les Blops). Réparation :
+    # si la question n'est posée que sur une carte et qu'une seule réponse donjon orpheline exige cette carte,
+    # elle la remplace (Fungus : 766) ; sinon le téléport et le retrait de clef sont retirés (comportement StarLoco).
+    q_index = {q[0]: i for i, q in enumerate(questions)}
+    next_q = {rid: int(a[2]) for (rid, kind), a in actions.items() if kind == "NEXT"}
+
+    def question_maps() -> dict[int, set[int]]:
+        out: dict[int, set[int]] = {}
+        for n in npcs:
+            todo = [int(n[5])] if n[5] else []
+            while todo:
+                qq = todo.pop()
+                if qq in out and n[2] in out[qq] or qq not in q_index:
+                    continue
+                out.setdefault(qq, set()).add(n[2])
+                todo += [next_q[int(r_)] for r_ in questions[q_index[qq]][1].split(";") if r_ and int(r_) in next_q]
+        return out
+
+    def offered_maps(qmaps) -> dict[int, set[int]]:
+        out: dict[int, set[int]] = {}
+        for qq, maps in qmaps.items():
+            for r_ in questions[q_index[qq]][1].split(";"):
+                if r_:
+                    out.setdefault(int(r_), set()).update(maps)
+        return out
+
+    qmaps = question_maps()
+    offered = offered_maps(qmaps)
+    leave_only = {rid for (rid, _k) in actions if {k for (r2, k) in actions if r2 == rid} == {"LEAVE"}}
+    for qq in sorted(qmaps):
+        if len(qmaps[qq]) != 1:
+            continue
+        here = next(iter(qmaps[qq]))
+        rids = questions[q_index[qq]][1].split(";")
+        missing = [o for o, nd in sorted(dungeon_need.items()) if nd == here and here not in offered.get(o, set())
+                   and (o, "TELEPORT") in actions and str(o) not in rids and starloco_types[o] <= {1, 15}]
+        if len(missing) != 1:
+            continue
+        wrong = [i for i, r_ in enumerate(rids) if r_ and dungeon_need.get(int(r_)) not in (None, 0, here)]
+        leaves = [i for i, r_ in enumerate(rids) if r_ and int(r_) in leave_only]
+        slot = wrong[0] if wrong else (leaves[0] if len(leaves) == 1 else None)
+        if slot is None:
+            continue
+        sq.fix("donjon : " + ("réponse d'un autre donjon" if wrong else "réponse sans action (DV/trousseau)")
+               + " remplacée par l'entrée de cette carte")
+        rids[slot] = str(missing[0])
+        offered.setdefault(missing[0], set()).add(here)
+        questions[q_index[qq]] = (qq, ";".join(rids), *questions[q_index[qq]][2:])
+        qmaps = question_maps()
+        offered = offered_maps(qmaps)
+    # Même PNJ placé à l'entrée ET dans les salles du donjon (labyrinthes) : hors de la carte d'entrée, StarLoco
+    # refuse (« pas sur la bonne carte ») ; Araknemu renverrait au début en prenant une clef -> PNJ muet là.
+    offered = offered_maps(qmaps)
+
+    def reachable_questions(start: str) -> set[int]:
+        seen_q, todo = set(), [int(start)] if start else []
+        while todo:
+            qq = todo.pop()
+            if qq in seen_q or qq not in q_index:
+                continue
+            seen_q.add(qq)
+            todo += [next_q[int(r_)] for r_ in questions[q_index[qq]][1].split(";") if r_ and int(r_) in next_q]
+        return seen_q
+
+    for i, n in enumerate(npcs):
+        rids = {int(r_) for qq in reachable_questions(n[5]) for r_ in questions[q_index[qq]][1].split(";") if r_}
+        if any(dungeon_need.get(r_) and dungeon_need[r_] != n[2] and dungeon_need[r_] in offered.get(r_, set())
+               for r_ in rids):
+            npcs[i] = (*n[:5], "")
+            sn.fix("PNJ d'entrée de donjon placé hors de l'entrée : rendu muet")
     w.table("NPC", ["NPC_ID", "NPC_TEMPLATE_ID", "MAP_ID", "CELL_ID", "ORIENTATION", "QUESTIONS"], npcs)
+    qmaps = question_maps()
+    offered = offered_maps(qmaps)
+    for r_, need in sorted(dungeon_need.items()):
+        if need and r_ in offered and need not in offered[r_]:
+            for kind in ("TELEPORT", "REM_OBJECT"):
+                actions.pop((r_, kind), None)
+            sa.fix("donjon proposé hors de sa carte : téléport retiré (StarLoco refuse aussi)")
+    w.table("NPC_QUESTION", ["QUESTION_ID", "RESPONSE_IDS", "PARAMETERS", "CONDITIONS"], questions)
+    w.table("NPC_RESPONSE_ACTION", ["RESPONSE_ID", "ACTION", "ARGUMENTS"], list(actions.values()))
 
     # ---------------- PLAYER_RACE
     s = rep.t("PLAYER_RACE")
@@ -1223,6 +1319,9 @@ def main() -> int:
               ", ".join(f"sort {a}→{b}@{c}" for a, b, c in bad_invoc[:10]) or "0")
     bad_rem = sum(1 for a in actions.values() if a[1] == "REM_OBJECT" and int(a[2].split(",")[0]) not in item_ids)
     rep.check("PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents", bad_rem == 0, str(bad_rem))
+    bad_dj = sorted(r_ for r_, need in dungeon_need.items() if need and (r_, "TELEPORT") in actions
+                    and r_ in offered and offered[r_] != {need})
+    rep.check("PNJ : entrées de donjon proposées seulement depuis leur carte", not bad_dj, str(bad_dj[:10]) if bad_dj else "0")
     bad_npc_q = sum(1 for n in npcs if n[5] and int(n[5]) not in qids)
     rep.check("PNJ : questions initiales toutes présentes", bad_npc_q == 0, str(bad_npc_q))
     for excluded in (1184, 7787):
