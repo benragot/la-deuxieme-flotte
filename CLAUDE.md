@@ -102,6 +102,13 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   les mods s'installent (monkey-patching des prototypes, try/catch par mod, journal `_global.LDDF.log`) après le
   chargement de `core.swf`. Tous MOD_* à 0 → sortie identique au client « correctifs seuls ». Variables :
   `CLIENT_DIR`, `CLIENT_BACKUP_DIR`, `FFDEC_JAR` (depuis un worktree, pointer vers le checkout principal).
+  Mods QoL (doc : `docs/client-mods.md`) : déplacements ×3 et animations plafonnées à 400 ms **en combat**, mode
+  tactique (damier, touche T), Espace = fin de tour / Prêt, X = mode créature, Entrée/Espace ferment la fin de combat.
+  `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure)
+  sur des variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
+  GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;
+  écourter une attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action
+  au GKK ou à sa durée (`Move` 300 ms/case, `Cast` 500 ms) : pas de blocage possible par le client.
 - **Chat qui remonte en haut** : `ank.gapi.controls.ChatArea` (défini dans `loader.swf` **et** `modules/core.swf`)
   réécrit tout l'historique à chaque ligne ; avec Flash Player 32 `scroll` revient à 1 avant le test « lecteur près du
   bas ? ». `scripts/patch-client-chat-scroll.py` sauve/restaure `scroll` autour de la réécriture (insertion de bytecode
