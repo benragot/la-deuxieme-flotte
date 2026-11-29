@@ -3,6 +3,7 @@ paths:
   - "scripts/configure-client.sh"
   - "scripts/start-client.sh"
   - "scripts/install-flash.sh"
+  - "scripts/patch-client-lang-versions.py"
 ---
 
 # Client Dofus 1.29.1.2 et Flash Projector
@@ -14,6 +15,8 @@ paths:
   Valider avec `xmllint --noout` après modification ; garder la sauvegarde `config.xml.bak` d'origine.
 - FlashPlayerTrust : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg`
   contient le chemin absolu de `client/`.
+- Noms de monstres « undefined » : d'abord `python3 -I scripts/patch-client-lang-versions.py --check` (le client
+  saute le dernier fichier de la liste locale, `monsters` ; voir `CLAUDE.md`). Sinon :
 - Textes « undefined » (noms de monstres, sorts…) : cache de langue Flash périmé
   (`#SharedObjects/*/localhost/ANKLANGSO.sol`, `ANKXTRASO*.sol`). `scripts/start-client.sh` le vide
   désormais à chaque lancement (client fermé ; `KEEP_FLASH_CACHE=1` pour le garder). Ce n'est **pas** un bug serveur :

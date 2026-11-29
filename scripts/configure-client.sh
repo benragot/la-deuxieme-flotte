@@ -57,3 +57,6 @@ if ! grep -qxF "$CLIENT/" "$TRUST_FILE" 2>/dev/null; then
     printf '%s/\n' "$CLIENT" > "$TRUST_FILE"
 fi
 echo "FlashPlayerTrust : $(cat "$TRUST_FILE")"
+
+# 5. versions.swf : le client saute le dernier fichier de langue de la liste locale (monstres)
+python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT"

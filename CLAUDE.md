@@ -44,7 +44,8 @@ python3 scripts/smoke-login.py         # handshake realm + login test/test sans 
 python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
 python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200, Dofus + items >100 jets parfaits +1 PA/PM, sorts niv. 6, au Kanojedo) ; serveur ARRÊTÉ ; --dry-run, --name, --map/--cell, --min-item-level, --delete
                                        # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
-./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust
+./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
+python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
 python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
 pkill -f jar-with-dependencies         # arrêter le serveur
@@ -76,7 +77,13 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.
 - **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`) et `Ag` (AskGift) sont normaux avec le client 1.29.1. Idem `QL` (quêtes), `CWJ`/`CWV` (carte du monde), `ScreenInfo` : non implémentés par Araknemu, sans impact. Ne pas masquer globalement `UndefinedPacketException`.
-- **Noms de monstres « undefined »** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
+- **Noms de monstres « undefined » (cause réelle, 29/11)** : bug du client 1.29.1 (`DofusLoader#updateNextXtra`,
+  `if (!(_aXtraList.length > 0 && cur[2])) continue;`) qui saute toujours le **dernier** fichier de la liste. En local,
+  la liste vient de `for (k in VERSIONS.fr)` de `client/data/lang/versions.swf` (ordre inverse d'insertion) → `monsters`
+  (déclaré en premier) n'est jamais chargé : ni `ANKXTRASO_M/MR/MSR.sol`, ni `monsters` dans les VERSIONS d'`ANKXTRASO.sol`.
+  Corrigé par `scripts/patch-client-lang-versions.py` (appelé par `configure-client.sh`) : entrée factice
+  `zzLastSkipped` énumérée en dernier ; sauvegarde `versions.swf.orig`. Vider le cache ne corrige pas ce bug.
+- **Cache de langue périmé** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
 - **Rates (mod Jalon 3)** : `fight.rate.xp` / `fight.rate.drop` sont natifs Araknemu ; `player.rate.pods` est ajouté par le mod (`GameConfiguration.PlayerConfiguration#podsRate`, appliqué au total de pods dans `PlayerCharacteristics#pods`, défaut 1.0, valeur <= 0 -> 1.0). `config.ini` lit `${RATE_XP|RATE_DROP|RATE_PODS:-1.0}` ; `scripts/start-server.sh` source `mods/rates.env` (XP/drop ×20, pods ×67). Surcharge ponctuelle : `RATE_PODS=1 make start`. Tests : `GameConfigurationTest`, `PlayerCharacteristicsTest`, `PlayerServiceTest`, `PvmXpProviderTest`, `PvmItemDropProviderTest`.
 - **Recompilation** : `make start` recompile si une source Java ou `pom.xml` est plus récente que le JAR (sinon un changement de code n'est pas pris en compte).
 - **Conversion StarLoco (1.39.8) -> Araknemu (1.29.1)** : voir `scripts/convert_starloco.py` et `docs/conversion-report.md`.
