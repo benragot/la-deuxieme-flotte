@@ -10,7 +10,9 @@ Jamais de client graphique : c'est l'humain qui reproduit. Nous lisons les preuv
 ## 1. Classer le symptôme (premières pistes, à confirmer)
 | Symptôme | Piste prioritaire |
 |---|---|
-| Noms « undefined » (monstres, sorts, objets) | Cache de langue Flash périmé (`.claude/rules/client-flash.md`) — vérifier la taille des `ANKXTRASO*.sol` |
+| Noms « undefined » (monstres, sorts, objets) | `patch-client-lang-versions.py --check`, puis fichier absent des `VERSIONS` d'`ANKXTRASO.sol` = bug de chargement client ; cache périmé en dernier (`.claude/rules/client-flash.md`) |
+| Comportement d'interface bizarre (chat, fenêtres) | Bug du client 1.29.1 sous Flash Player 32 → `scripts/as2-dis.py` + méthode de `.claude/rules/client-flash.md` |
+| « Vous ne possédez pas ce sort » | Sort affiché par le client mais absent de `PLAYER_SPELL` (`Im1169`) → `create-character.py --spells-only` |
 | Carte noire / pas de chargement | Carte absente ou `mapData` incompatible → `docs/conversion-report.md`, skill `reconstruire-donnees` |
 | Action sans effet, PNJ muet | Paquet non géré (`UndefinedPacketException`) ou réponse PNJ sans action |
 | Déconnexion | Exception côté serveur dans `logs/server.log` |

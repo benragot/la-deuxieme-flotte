@@ -3,8 +3,9 @@ paths:
   - "scripts/configure-client.sh"
   - "scripts/start-client.sh"
   - "scripts/install-flash.sh"
-  - "scripts/patch-client-lang-versions.py"
-  - "scripts/patch-client-chat-scroll.py"
+  - "scripts/patch-client-*.py"
+  - "scripts/as2-dis.py"
+  - "client/**"
 ---
 
 # Client Dofus 1.29.1.2 et Flash Projector
@@ -16,11 +17,38 @@ paths:
   Valider avec `xmllint --noout` après modification ; garder la sauvegarde `config.xml.bak` d'origine.
 - FlashPlayerTrust : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg`
   contient le chemin absolu de `client/`.
-- Noms de monstres « undefined » : d'abord `python3 -I scripts/patch-client-lang-versions.py --check` (le client
-  saute le dernier fichier de la liste locale, `monsters` ; voir `CLAUDE.md`). Sinon :
-- Textes « undefined » (noms de monstres, sorts…) : cache de langue Flash périmé
-  (`#SharedObjects/*/localhost/ANKLANGSO.sol`, `ANKXTRASO*.sol`). `scripts/start-client.sh` le vide
-  désormais à chaque lancement (client fermé ; `KEEP_FLASH_CACHE=1` pour le garder). Ce n'est **pas** un bug serveur :
-  vérifier d'abord la taille des `.sol` (un `ANKXTRASO_M.sol` de ~45 octets = cache vide).
 - Cartes noires en jeu : la `mapData` en base ne correspond pas au fichier client → problème de conversion
   (voir `.claude/rules/conversion-donnees.md`), pas du client.
+
+## Bugs du client 1.29.1 corrigés par patch (29/11/2026, validés en jeu par l'humain)
+
+Tous appliqués par `scripts/configure-client.sh` (idempotents, sauvegarde `*.orig` à côté du fichier).
+Après une réinstallation du client : relancer `./scripts/configure-client.sh`. Contrôle : `--check`.
+
+| Symptôme | Cause (code client) | Patch |
+|---|---|---|
+| Noms de monstres « undefined » | `DofusLoader#updateNextXtra` : `if (!(_aXtraList.length > 0 && cur[2])) continue;` saute toujours le **dernier** fichier. En local la liste = `for (k in VERSIONS.fr)` de `data/lang/versions.swf` (ordre inverse d'insertion) → `monsters` jamais chargé | `patch-client-lang-versions.py` : entrée factice `zzLastSkipped` énumérée en dernier |
+| Chat qui remonte tout en haut à chaque message | `ank.gapi.controls.ChatArea#setTextFieldProperties` réécrit tout l'historique ; Flash Player 32 remet `scroll` à 1 avant le test « lecteur près du bas » d'`addScrollBar` | `patch-client-chat-scroll.py` : sauve/restaure `scroll` autour de la réécriture, dans `loader.swf` **et** `modules/core.swf` |
+| ASNaN / mauvais personnage à la sélection | Code « DCS » de `ChooseCharacterSprite` : id envoyé = `id + parseInt(reverse(ticket),16) % (2*serverId+1)` | Côté **serveur** : `TokenService` (ticket finissant par `[g-z]0`) |
+
+Leçons :
+- **Vider le cache Flash ne corrige aucun de ces bugs** (on l'a cru pour les noms « undefined » : faux).
+  Avant d'accuser le cache, comparer les clés de `ANKXTRASO.sol` (`VERSIONS`) aux fichiers de `versions.swf` :
+  un fichier absent des VERSIONS = jamais chargé (bug de chargement), pas un cache périmé.
+- Cache de langue Flash : `#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol` (un SO par clé de
+  données : `M`, `MR`, `MSR` pour les monstres…). `scripts/start-client.sh` les vide à chaque lancement
+  (client fermé ; `KEEP_FLASH_CACHE=1` pour garder) : inoffensif, mais pas un correctif.
+- Un écran du client qui affiche un sort/objet ne prouve pas que le serveur le connaît : le grimoire montre tous
+  les sorts de la classe (ex. Dopeul Sacrieur 1911 → `Im1169` « vous ne le possédez pas » au lancement).
+
+## Méthode pour un bug côté client (sans lancer Flash)
+
+1. Prouver que le serveur est correct (`network-debug.log`, scripts protocole). Sinon ce n'est pas le client.
+2. Trouver la classe : `python3 -I scripts/as2-dis.py client/loader.swf --find <nom>` (chercher aussi dans
+   `client/modules/core.swf` ; une classe définie dans les deux → celle de `loader.swf` gagne, patcher les deux).
+3. Lister/désassembler : `as2-dis.py <swf> <Classe>` puis `as2-dis.py <swf> <Classe> <méthode>`.
+4. Patch = script versionné idempotent `scripts/patch-client-*.py` (marqueur, sauvegarde `.orig`), appelé par
+   `configure-client.sh`. Insertion de bytecode : réutiliser `insert_code()` de `patch-client-chat-scroll.py`
+   (recalcule If/Jump, tailles DefineFunction2, longueur du tag et de l'en-tête SWF). Vérifier sur une **copie**
+   que chaque saut/fin de fonction pointe la même instruction qu'avant, puis demander le test en jeu.
+5. Les fichiers SWF peuvent être patchés pendant que Flash tourne : pris en compte au prochain lancement.
