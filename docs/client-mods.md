@@ -31,6 +31,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_TACTICAL` | 1 | damier neutre + décors masqués, **systématique** en combat (aucune touche de bascule) |
 | `MOD_FAST_RESULT` / `FIGHT_RESULT_AUTOCLOSE_S` | 1 / 0 | Entrée/Espace ferment l'écran de fin de combat ; fermeture auto après N s (0 = jamais) |
 | `MOD_KEYS` | 1 | raccourcis ci-dessous |
+| `MOD_WIDESCREEN` / `WIDESCREEN_LEFT` / `WIDESCREEN_FIGHT_CHAT_H` | 1 / 246 / 330 | 16/9 : scène élargie à gauche (988×556), jeu décalé à droite ; colonne de chat : journal de combat en haut, chat général + saisie en bas ; en combat, dans l'ancien emplacement du chat : effets du combattant choisi (clic sur un portrait de la frise, défaut : mon perso) et 9 raccourcis en plus (grille 3×3, positions 15-23) |
 
 ## Touches (inactives quand un champ texte a le focus : chat, login, recherche, popups)
 
@@ -72,6 +73,13 @@ ces coordonnées (`GoToGeolocation`, même cellule ou la plus proche praticable)
      `addEffect`), `Sequencer.onActionTimeOut`, `MovieClip.prototype.end`, `GlobalSpriteHandler.applyEnd` ;
    - mode tactique : calques d'`ExternalContainer` (sol/Object1/tuiles Object2 masqués, damier à la profondeur 250),
      ticker par frame qui restaure tout en sortie de combat ou au changement de carte ;
+   - 16/9 (`50-widescreen.as` + `scripts/patch-client-stage.py`, seul changement d'en-tête : la largeur du RECT,
+     jamais le FPS) : `_root._x = WIDESCREEN_LEFT` ; le cadre `MASK` du cœur (rectangles opaques autour de 0-742) est
+     masqué à gauche ; `Kernel.showMessage` marque les `INFO_FIGHT_CHAT`, `ChatManager.refresh` les sort de
+     l'historique général vers le journal du haut (`ChatArea` ajoutée dans le bandeau) ; `TimelineItem.onRelease`
+     choisit le combattant du panneau d'effets (liste `UI_PlayerInfosEffectsItem`, rafraîchie par ticker) au lieu
+     d'ouvrir la fenêtre `PlayerInfos` (inchangé pendant une visée de sort) ; `Banner.displayMovableBar` suit l'état
+     combat et `MovableContainerBar.drawBar/move` dessinent la barre `MovableBar` en grille fixe ;
    - clavier : `dofus.managers.KeyManager.onKeyDown` (avant le traitement natif, si `Selection.getFocus()` est vide) ;
    - mode créature : `dofus.aks.Game.onSpriteMovement` ; fin de combat : UI `GameResult.callClose()`.
 

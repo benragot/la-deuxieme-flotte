@@ -61,4 +61,7 @@ Leçons :
 - Un mod doit être neutre quand son flag est à 0 et ne jamais casser le client s'il lève (try/catch du noyau).
 - Combat : le `GKK<id>` part du `sequencer` du joueur (`aks.GameActions.onActionsFinish` → `actionAck`)
   une fois les actions précédentes terminées : tout raccourci d'animation doit appeler le callback de fin.
-- Ne jamais modifier le FPS du header SWF.
+- Ne jamais modifier le FPS du header SWF (la largeur du RECT est modifiée par `MOD_WIDESCREEN`, rien d'autre).
+- 16/9 (`MOD_WIDESCREEN`) : le jeu natif est décalé de `WIDESCREEN_LEFT` px (`_root._x`) ; un élément ajouté
+  dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
+  sort de 0-742 : le mod masque sa partie gauche.

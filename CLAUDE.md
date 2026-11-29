@@ -72,6 +72,7 @@ python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte e
 ./scripts/patch-client.sh              # make patch-client : originaux (build/client-orig) -> correctifs FIX_* -> mods MOD_* (mods/client/mods.env) ; idempotent
 ./scripts/unpatch-client.sh            # make unpatch-client : remet les 3 SWF d'origine, SHA-256 vérifiés (retire aussi les correctifs)
 python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mods/client/as2 (ffdec) + injecte un DoAction dans loader.swf
+python3 -I scripts/patch-client-stage.py [--left 246] [--check]  # MOD_WIDESCREEN : scène 742 -> 988 px (appelé par patch-client.sh)
 ./scripts/set-account-permissions.sh [compte] [masque]  # make gm : compte MJ (défaut test 1) -> téléportation par double-clic sur la carte (natif client + Araknemu BaM)
 ./scripts/install-ffdec.sh             # make install-ffdec : ffdec 26.5.0 dans tools/ffdec (SHA-256 du JAR vérifié)
 python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]

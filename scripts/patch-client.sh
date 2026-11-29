@@ -24,6 +24,10 @@ if flag MOD_FIGHT_SLOW_MOVE; then
     python3 -I "$ROOT/scripts/patch-client-fight-move-speed.py" --client "$CLIENT_DIR" --factor "${FIGHT_MOVE_FACTOR:-${FACTOR:-0.75}}"
 fi
 if flag MOD_DEBUG_CONSOLE; then python3 -I "$ROOT/scripts/patch-client-debug-console.py" --client "$CLIENT_DIR"; fi
+if flag MOD_WIDESCREEN; then
+    LEFT="$(sed -n -E 's/^WIDESCREEN_LEFT=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
+    python3 -I "$ROOT/scripts/patch-client-stage.py" --client "$CLIENT_DIR" --left "${WIDESCREEN_LEFT:-${LEFT:-246}}"
+fi
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV"
 
 echo "Client patché :"
