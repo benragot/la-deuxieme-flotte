@@ -19,7 +19,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `MONSTER_GROUP` | 5091 | 5053 | 38 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 5927, niveau sans grade correspondant retiré: 508 |
 | `MONSTER_GROUP_POSITION` | 5091 | 5053 | 38 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | - |
-| `NPC_RESPONSE_ACTION` | 5326 | 4919 | 407 | - |
+| `NPC_RESPONSE_ACTION` | 5326 | 4957 | 369 | donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE: 38 |
 | `NPC_TEMPLATE` | 763 | 763 | 0 | doublons retirés des boutiques: 2 |
 | `NPC` | 805 | 802 | 3 | - |
 | `PLAYER_RACE` | 12 | 12 | 0 | - |
@@ -57,8 +57,9 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `MONSTER_GROUP_POSITION` — groupe fixe écarté : 26
 - `MONSTER_GROUP_POSITION` — groupe écarté : 12
 - `NPC_QUESTION` — id <= 0 : 1
-- `NPC_RESPONSE_ACTION` — type d'action StarLoco non supporté : 383
+- `NPC_RESPONSE_ACTION` — type d'action StarLoco non supporté : 344
 - `NPC_RESPONSE_ACTION` — TELEPORT illisible : 24
+- `NPC_RESPONSE_ACTION` — donjon (15) vers carte absente : 1
 - `NPC` — template absent : 2
 - `NPC` — carte/cellule invalide : 1
 
@@ -102,6 +103,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] groupes de monstres : toutes leurs cartes ont des placements de combat praticables — 0
 - [x] sorts de monstres tous présents dans SPELL — 0
 - [x] sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents — 0
+- [x] PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents — 0
 - [x] PNJ : questions initiales toutes présentes — 0
 - [x] carte 1184 écartée ou valide — présente (valide)
 - [x] carte 7787 écartée ou valide — écartée

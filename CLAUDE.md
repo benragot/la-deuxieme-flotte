@@ -48,6 +48,8 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # bot autonome (compte bot/bot créé si absent, Cra « Bot-Cra » créé par AA) : ville d'Astrub
                                        # niv. 1-39 puis Tainéla (Berceau) dès 40, Flèche Enflammée sinon Magique, sorts montés, banque à 90 % pods
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
+python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
+                                       # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
@@ -146,5 +148,10 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   quelle). Assertion : les invocations des sorts de classe et de parchemin visent un monstre/grade existant.
   Les ~160 invocations restantes vers des monstres absents sont des sorts WIP StarLoco ou 3 sorts de monstres
   (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé) dont la cible est corrompue dans le dump. Test : `scripts/test-spell.py`.
+- **Entrées de donjon (PNJ « Donner la clef et rentrer »)** : l'action StarLoco 15 (`map,cellule,clef,carte du PNJ`)
+  n'était pas convertie → réponse réduite à `LEAVE`, rien ne se passait (ex. Meulou = Donjon des Canidés, Halda
+  Moccione, réponse 2801, clef 8156). Convertie en `REM_OBJECT clef,1,1` (réponse visible seulement avec la clef) +
+  `TELEPORT` + `LEAVE` (38 réponses). Les actions d'une réponse s'appliquent dans l'ordre de la clé primaire
+  (`LEAVE` < `REM_OBJECT` < `TELEPORT`). ~345 actions StarLoco d'autres types restent non converties.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

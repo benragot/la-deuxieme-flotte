@@ -1055,6 +1055,25 @@ def main() -> int:
             # (ASTRUB_STATUES) et sauve la position = action native GOTO_ASTRUB d'Araknemu.
             # (229 sert aussi au bateau, réponse 2358 : non géré.)
             act = ("GOTO_ASTRUB", "")
+        elif typ == 15:
+            # Téléportation donjon StarLoco (Action.java case 15) : « map,cellule,clef,carte du PNJ ».
+            # Avec clef : téléporte puis retire 1 clef. Araknemu : REM_OBJECT clef,1,1 (réponse affichée seulement si
+            # le joueur a la clef) + TELEPORT + LEAVE (actions appliquées dans l'ordre de la clé primaire :
+            # LEAVE < REM_OBJECT < TELEPORT, le dialogue est fermé avant le téléport).
+            try:
+                tm, tc, key = (int(v) for v in args.split(",")[:3])
+            except ValueError:
+                sa.drop("donjon (15) illisible"); continue
+            if tm not in map_infos or not 0 <= tc < map_infos[tm].cells:
+                sa.drop("donjon (15) vers carte absente"); continue
+            if key > 0 and key not in item_ids:
+                sa.drop("donjon (15) : clef absente des objets"); continue
+            extra = [("LEAVE", "")] + ([("REM_OBJECT", f"{key},1,1")] if key > 0 else [])
+            for a in extra:
+                if (rid, a[0]) not in actions:
+                    actions[(rid, a[0])] = (rid, a[0], a[1])
+            act = ("TELEPORT", f"{tm},{tc}")
+            sa.fix("donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE")
         else:
             sa.drop(f"type d'action StarLoco non supporté"); continue
         if (rid, act[0]) in actions:
@@ -1202,6 +1221,8 @@ def main() -> int:
                         and (int(p[1]) not in grade_levels or not 1 <= int(p[2]) <= len(grade_levels[int(p[1])]))})
     rep.check("sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents", not bad_invoc,
               ", ".join(f"sort {a}→{b}@{c}" for a, b, c in bad_invoc[:10]) or "0")
+    bad_rem = sum(1 for a in actions.values() if a[1] == "REM_OBJECT" and int(a[2].split(",")[0]) not in item_ids)
+    rep.check("PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents", bad_rem == 0, str(bad_rem))
     bad_npc_q = sum(1 for n in npcs if n[5] and int(n[5]) not in qids)
     rep.check("PNJ : questions initiales toutes présentes", bad_npc_q == 0, str(bad_npc_q))
     for excluded in (1184, 7787):
