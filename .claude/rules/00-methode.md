@@ -40,3 +40,7 @@ Leçons tirées de la première session (jalons 0 à 3). Elles complètent les g
   site-packages utilisateur, invisible sous `-I`).
 - Les commandes longues (> 2 min : conversion, cryptanalyse, build complet) tournent en arrière-plan.
 - Répondre à l'humain en français.
+- Vocabulaire pour l'humain : dire « le client » (« ferme le client », « relance le client », « la fenêtre du jeu »),
+  jamais « Flash », « Flash Player » ou « Projector », qu'il ne comprend pas. Donner le geste concret si utile :
+  fermer = cliquer sur la fenêtre du jeu puis ⌘ Cmd + Q. « Flash » reste réservé aux docs, scripts et commits.
+- Clavier de l'humain : MacBook Air QWERTY ANSI, sans touches F ni pavé numérique → raccourcis en lettres.
