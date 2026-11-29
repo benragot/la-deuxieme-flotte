@@ -49,7 +49,9 @@ DOC_REPORT = ROOT / "docs" / "conversion-report.md"
 # Positions de départ validées par Araknemu avec le client 1.29.1 (GameDataSet.pushRaces) :
 # statue d'Incarnam et Astrub. Vérifiées ci-dessous contre les cartes converties.
 START_MAP, START_CELL = 10300, 320
-ASTRUB_MAP, ASTRUB_CELL = 10340, 250
+# Statues d'Astrub par classe (StarLoco scripts/data/Breed.lua, ASTRUB_STATUES) : (carte, cellule)
+ASTRUB_STATUES = {1: (7398, 299), 2: (7545, 311), 3: (7442, 255), 4: (7392, 282), 5: (7332, 337), 6: (7446, 299),
+                  7: (7361, 192), 8: (7427, 267), 9: (7378, 338), 10: (7395, 357), 11: (7336, 198), 12: (8035, 384)}
 RACE_IDS = list(range(1, 13))
 MAX_SPELL_LEARN_LEVEL = 100  # au-delà : sorts "Dopeul" (niveau 200) absents de 1.29
 
@@ -1048,6 +1050,11 @@ def main() -> int:
             act = ("TELEPORT", f"{tm},{tc}")
         elif typ == -1:
             act = ("BANK", "")
+        elif typ == 229 and rid == 3373:
+            # Ganymède Ylfot (Incarnam) : le script Lua téléporte à la statue d'Astrub de la classe
+            # (ASTRUB_STATUES) et sauve la position = action native GOTO_ASTRUB d'Araknemu.
+            # (229 sert aussi au bateau, réponse 2358 : non géré.)
+            act = ("GOTO_ASTRUB", "")
         else:
             sa.drop(f"type d'action StarLoco non supporté"); continue
         if (rid, act[0]) in actions:
@@ -1119,7 +1126,7 @@ def main() -> int:
             s.fix(f"sorts de classe absents retirés", len(missing))
         races.append((rid, b["RACE_NAME"], b["RACE_STATS"], b["START_DISCERNMENT"], b["START_PODS"], b["START_LIFE"],
                       b["PER_LEVEL_LIFE"], b["STATS_BOOST"], "|".join(map(str, sp)), START_MAP, START_CELL,
-                      ASTRUB_MAP, ASTRUB_CELL, b["DEFAULT_CLOSE_COMBAT"], b["DEFAULT_WEAPON_ABILITY"],
+                      *ASTRUB_STATUES[rid], b["DEFAULT_CLOSE_COMBAT"], b["DEFAULT_WEAPON_ABILITY"],
                       b["WEAPONS_ABILITIES"]))
         s.kept += 1
     w.table("PLAYER_RACE", ["RACE_ID", "RACE_NAME", "RACE_STATS", "START_DISCERNMENT", "START_PODS", "START_LIFE",
@@ -1129,7 +1136,9 @@ def main() -> int:
 
     # ---------------- Assertions d'intégrité
     rep.check("12 races présentes", len(races) == 12 and [r[0] for r in races] == RACE_IDS)
-    for label, (m, c) in (("départ Incarnam", (START_MAP, START_CELL)), ("Astrub", (ASTRUB_MAP, ASTRUB_CELL))):
+    checks = [("départ Incarnam", (START_MAP, START_CELL))]
+    checks += [(f"statue d'Astrub race {rid}", mc) for rid, mc in sorted(ASTRUB_STATUES.items())]
+    for label, (m, c) in checks:
         ok = m in map_infos and c in map_infos[m].walkable
         rep.check(f"carte {label} {m} cellule {c} présente et praticable", ok)
     for r in races:
@@ -1206,7 +1215,7 @@ def main() -> int:
         "proviennent des données 1.29 officielles embarquées dans Araknemu (`GameDataSet.java`), StarLoco ne les "
         "stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).",
         f"Toutes les races démarrent sur la statue d'Incarnam ({START_MAP}:{START_CELL}), point d'apparition validé par "
-        f"Araknemu avec le client 1.29.1 ; Astrub = {ASTRUB_MAP}:{ASTRUB_CELL}.",
+        f"Araknemu avec le client 1.29.1 ; statues d'Astrub par classe (`ASTRUB_STATUES` StarLoco).",
         "Drops : StarLoco a un taux décimal par grade ; Araknemu un taux entier unique. On prend le max des grades, "
         "arrondi et borné à [1, 100] — les drops très rares (< 1 %) sont donc relevés à 1 %.",
         "Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.",
