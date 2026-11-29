@@ -14,7 +14,7 @@ Puis le combat continue normalement (Flèches) jusqu'à la fin : l'IA de l'invoc
 
 Usage (serveur lancé) :
   python3 -I scripts/test-spell.py [--spell 370] [--level 6] [--name Bug-Testeur] [--minutes 10] [-v]
-                                   [--errors-log server/logs/errors.log]
+                                   [--errors-log server/logs/errors.log] [--far]
 """
 from __future__ import annotations
 
@@ -80,8 +80,9 @@ def grant_spell(player_id: int, spell: int, level: int) -> None:
 
 
 class SpellTester(Bot):
-    def __init__(self, *a, spell: int, spell_raw: str, expected: dict[int, int], **kw):
+    def __init__(self, *a, spell: int, spell_raw: str, expected: dict[int, int], far: bool = False, **kw):
         super().__init__(*a, **kw)
+        self.far = far
         self.test_spell = spell
         self.test_level = parse_level(spell_raw)
         self.expected = expected
@@ -102,6 +103,8 @@ class SpellTester(Bot):
                  and lvl.range_min <= self.map.distance(me.cell, c) <= max(lvl.range_max, lvl.range_min)]
         if lvl.line_only:
             cells = [c for c in cells if self.map.aligned(me.cell, c)]
+        if self.far:  # portée maximale d'abord (contrôle des portées du client 1.29.1)
+            return sorted(cells, key=lambda c: (-self.map.distance(me.cell, c), c))
         return sorted(cells, key=lambda c: (self.map.distance(me.cell, c), c))
 
     def test_cast(self) -> None:
@@ -121,6 +124,7 @@ class SpellTester(Bot):
                 res["refused"].append(cell)
                 continue
             res["cast"], res["cell"] = True, cell
+            res["distance"] = self.map.distance(me.cell, cell)
             for p in packets:
                 head = p[2:].split(";")
                 if len(head) >= 4 and head[1] in INVOCATION_EFFECTS:
@@ -177,6 +181,7 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--errors-log", default=os.path.join(ROOT, "server", "logs", "errors.log"))
     ap.add_argument("--seed", type=int)
+    ap.add_argument("--far", action="store_true", help="vise les cases à portée maximale d'abord")
     ap.add_argument("-v", "--verbose", action="store_true", help="affiche tous les paquets")
     args = ap.parse_args()
     t0 = time.monotonic()
@@ -206,7 +211,7 @@ def main() -> int:
         conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
         player_id, ask = net.select_or_create(conn, args.name)
         bot = SpellTester(conn, player_id, World(), log=log, seed=args.seed, max_group_ratio=3.0,
-                          spell=args.spell, spell_raw=raw, expected=expected)
+                          spell=args.spell, spell_raw=raw, expected=expected, far=args.far)
         bot.on_packet(ask)
         bot.enter_game()
         log(f"en jeu : {args.name} niveau {bot.level}, carte {bot.map.id}, sort {args.spell} "
@@ -256,7 +261,8 @@ def main() -> int:
         print("ÉCHEC : " + " ; ".join(problems))
         return 1
     what = ", ".join(f"monstre {i['monster']} grade {i['grade']} (id {i['id']})" for i in res["invocations"])
-    print(f"OK : sort {args.spell} lancé case {res['cell']}" + (f", invocation : {what}" if what else ""))
+    print(f"OK : sort {args.spell} niveau {args.level} (PA {bot.test_level.ap}, portée {bot.test_level.range_min}-"
+          f"{bot.test_level.range_max}) lancé case {res['cell']} à {res['distance']} cases" + (f", invocation : {what}" if what else ""))
     return 0
 
 

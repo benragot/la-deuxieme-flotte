@@ -14,7 +14,7 @@ paths:
 - **Pur et déterministe** : mêmes entrées → même `build/seed-araknemu.sql` octet pour octet (tri explicite,
   pas de `set` itéré sans `sorted`, pas d'horodatage dans le SQL). Vérifier avec `shasum` sur deux runs.
 - Chaque règle de nettoyage **compte** ce qu'elle écarte/corrige (`stats.drop(...)`, `stats.fix(...)`) et
-  apparaît dans le rapport. Toute nouvelle règle ajoute une **assertion** d'intégrité (43 à ce jour) ;
+  apparaît dans le rapport. Toute nouvelle règle ajoute une **assertion** d'intégrité (45 à ce jour) ;
   la conversion échoue si une assertion échoue.
 - Les listes d'IDs valides viennent **du code Araknemu**, jamais d'une liste recopiée :
   `data/constant/Effect.java` (effets d'items), `game/fight/module/*.java` (`.register(N,` effets de combat),
@@ -43,6 +43,13 @@ paths:
   est assignée ; conditions non évaluées par Araknemu.
 - Déclencheurs de cartes : seule l'action 0 (téléport `map,cellule`) est convertie.
 - Le parseur des dumps gère les deux styles de guillemets (`'` et `"`) et les échappements MySQL.
+
+## Sorts (le client fait foi)
+- Niveaux et noms de sorts viennent de `client/data/lang/swf/spells_fr_<version max>.swf` (mêmes 20 champs
+  qu'Araknemu ; effet client `[id, min, max, spécial, durée, proba, dés]`), sorts de classe de `classes_fr`.
+  StarLoco (1.39) ne sert que pour le sprite, `SPELL_TARGET` (si mêmes effets) et les sorts absents du client.
+- Fichiers de langue : `swf_lang_globals()` évalue les DoAction (Push/InitArray/InitObject/SetMember) ; à
+  réutiliser pour toute autre donnée du client (monstres, objets, PNJ…) plutôt que ffdec.
 
 ## Cartes (le client fait foi)
 - Une carte n'est gardée que si `client/data/maps/{id}_{date}X.swf` existe ; date et `mapData` viennent du

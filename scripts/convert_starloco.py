@@ -260,6 +260,146 @@ def load_client_item_ids(candidates) -> set[int] | None:
             if b"\x07" + struct.pack("<i", i) in data or b"\x06" + struct.pack("<d", float(i)) in data}
 
 
+def swf_lang_globals(path: Path) -> dict:
+    """Évalue les DoAction d'un fichier de langue 1.29 (`S = new Object(); S[165] = {n:…, l1:[…]}; …`).
+
+    Les fichiers de langue ne contiennent que des littéraux : Push, InitArray, InitObject, Get/SetVariable,
+    SetMember (+ `System.security.allowDomain(...)` ignoré). Renvoie les variables globales affectées.
+    """
+    raw = path.read_bytes()
+    d = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
+    pos = (5 + 4 * (d[0] >> 3) + 7) // 8 + 4  # RECT + FrameRate + FrameCount (en-tête de 8 octets déjà retiré)
+    env: dict = {}
+    while pos < len(d):
+        h, = struct.unpack("<H", d[pos:pos + 2]); pos += 2
+        code, ln = h >> 6, h & 63
+        if ln == 63:
+            ln, = struct.unpack("<I", d[pos:pos + 4]); pos += 4
+        if code == 12:  # DoAction
+            pool, stack, i, end = [], [], pos, pos + ln
+            while i < end and d[i]:
+                op = d[i]
+                a = b""
+                if op >= 0x80:
+                    n, = struct.unpack("<H", d[i + 1:i + 3]); a = d[i + 3:i + 3 + n]; i += 3 + n
+                else:
+                    i += 1
+                if op == 0x88:  # ConstPool
+                    pool = [s.decode("utf-8") for s in a[2:].split(b"\0")[:struct.unpack("<H", a[:2])[0]]]
+                elif op == 0x96:  # Push
+                    j = 0
+                    while j < len(a):
+                        t = a[j]; j += 1
+                        if t == 0:
+                            k = a.index(b"\0", j); stack.append(a[j:k].decode("utf-8")); j = k + 1
+                        elif t == 1:
+                            stack.append(struct.unpack("<f", a[j:j + 4])[0]); j += 4
+                        elif t in (2, 3):
+                            stack.append(None)
+                        elif t == 4:
+                            raise ValueError("registre inattendu dans un fichier de langue")
+                        elif t == 5:
+                            stack.append(bool(a[j])); j += 1
+                        elif t == 6:
+                            hi, lo = struct.unpack("<II", a[j:j + 8])
+                            v = struct.unpack("<d", struct.pack("<II", lo, hi))[0]
+                            stack.append(int(v) if v.is_integer() else v); j += 8
+                        elif t == 7:
+                            stack.append(struct.unpack("<i", a[j:j + 4])[0]); j += 4
+                        elif t == 8:
+                            stack.append(pool[a[j]]); j += 1
+                        elif t == 9:
+                            stack.append(pool[struct.unpack("<H", a[j:j + 2])[0]]); j += 2
+                        else:
+                            raise ValueError(f"type Push {t} inconnu")
+                elif op == 0x42:  # InitArray : n puis n valeurs (la première dépilée = élément 0)
+                    n = int(stack.pop()); stack.append([stack.pop() for _ in range(n)])
+                elif op == 0x43:  # InitObject : n puis n couples (valeur, nom)
+                    n = int(stack.pop()); o = {}
+                    for _ in range(n):
+                        v = stack.pop(); o[stack.pop()] = v
+                    stack.append(dict(reversed(list(o.items()))))
+                elif op == 0x1C:  # GetVariable
+                    name = stack.pop(); stack.append(env.setdefault(name, {}) if name not in env else env[name])
+                elif op == 0x1D:  # SetVariable
+                    v = stack.pop(); env[stack.pop()] = v
+                elif op == 0x4E:  # GetMember
+                    k = stack.pop(); o = stack.pop(); stack.append(o.get(k) if isinstance(o, dict) else None)
+                elif op == 0x4F:  # SetMember
+                    v = stack.pop(); k = stack.pop(); o = stack.pop()
+                    if isinstance(o, dict):
+                        o[int(k) if isinstance(k, float) and k.is_integer() else k] = v
+                elif op == 0x40:  # new Object()
+                    stack.pop(); n = int(stack.pop()); [stack.pop() for _ in range(n)]; stack.append({})
+                elif op == 0x52:  # CallMethod (allowDomain) : résultat ignoré
+                    stack.pop(); stack.pop(); n = int(stack.pop()); [stack.pop() for _ in range(n)]
+                    stack.append(None)
+                elif op == 0x17:  # Pop
+                    stack.pop()
+                else:
+                    raise ValueError(f"opcode AS2 {op:#x} inattendu dans {path.name}")
+        pos += ln
+    return env
+
+
+def load_client_spells() -> dict[int, dict] | None:
+    """Sorts du client 1.29.1 (`spells_fr_*.swf`, version la plus récente), ou None si le client est absent.
+
+    `S[id] = {n: nom, l1..l6: [effets, effets critiques, PA, PO min, PO max, taux CC, taux EC, ligne de vue,
+    case libre, en ligne, PO modifiable, lancers/tour, lancers/cible, relance, ?, zones, états requis,
+    états interdits, niveau requis, EC = fin de tour]}` : les mêmes 20 champs que les niveaux Araknemu.
+    """
+    files = sorted(CLIENT_LANG.glob("spells_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1])) \
+        if CLIENT_LANG.is_dir() else []
+    if not files:
+        return None
+    return swf_lang_globals(files[-1]).get("S", {})
+
+
+def load_client_class_spells() -> dict[int, list[int]] | None:
+    """Sorts de classe du client (`classes_fr_*.swf`, `G[classe].s`, ordre d'apprentissage), Dopeul (19xx) exclu."""
+    files = sorted(CLIENT_LANG.glob("classes_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1])) \
+        if CLIENT_LANG.is_dir() else []
+    if not files:
+        return None
+    g = swf_lang_globals(files[-1]).get("G", {})
+    return {cid: [int(x) for x in g[cid]["s"] if int(x) < 1900] for cid in RACE_IDS if cid in g}
+
+
+def client_spell_level(lvl: list | None) -> str | None:
+    """Niveau de sort du client (liste de 20 champs) -> format Araknemu (20 champs `|`, effets `;`, params `,`).
+
+    Effet client `[id, min, max, spécial, durée, probabilité, dés]` = effet Araknemu `id,min,max,spécial,durée,
+    probabilité,dés` (null -> vide ; une durée -1 = infinie est gardée telle quelle).
+    """
+    if not isinstance(lvl, list) or len(lvl) != 20:
+        return None
+
+    def effects(lst) -> str:
+        out = []
+        for e in lst or []:
+            p = (list(e) + [None] * 7)[:7]
+            out.append(",".join("" if v is None else str(v) for v in p))
+        return ";".join(out)
+
+    def num(v) -> str:
+        return str(int(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else "0"
+
+    def boolean(v) -> str:
+        return "true" if v is True else "false"
+
+    def states(v) -> str:
+        return ";".join(str(int(x)) for x in v) if isinstance(v, list) else ""
+
+    return "|".join([
+        effects(lvl[0]), effects(lvl[1]), num(lvl[2]), num(lvl[3]), num(lvl[4]), num(lvl[5]), num(lvl[6]),
+        boolean(lvl[7]), boolean(lvl[8]), boolean(lvl[9]), boolean(lvl[10]),
+        num(lvl[11]), num(lvl[12]), num(lvl[13]), num(lvl[14]),
+        lvl[15] if isinstance(lvl[15], str) else "", states(lvl[16]), states(lvl[17]), num(lvl[18]),
+        boolean(lvl[19]),
+    ])
+
+
 def load_client_maps() -> dict[int, tuple[str, Path]] | None:
     """Index {map_id: (date, fichier swf)} de client/data/maps, ou None si le client est absent."""
     if not CLIENT_MAPS.is_dir():
@@ -606,17 +746,57 @@ def main() -> int:
     s = rep.t("SPELL")
     spells = []
     spell_levels: dict[int, int] = {}
+    # Le client 1.29.1 fait foi pour les sorts (StarLoco a les valeurs 1.39 : Flèche Enflammée 4 PA portée 1-3
+    # au lieu de 6 PA 1-5, niveaux d'apprentissage, effets…) : tout sort connu du client prend ses niveaux et son
+    # nom ; StarLoco ne fournit plus que le sprite d'animation et les cibles d'effets (SPELL_TARGET).
+    client_spells = load_client_spells()
+    from_client: set[int] = set()
+    if client_spells is None:
+        rep.notes.append("Client absent (`client/data/lang/swf`) : sorts StarLoco 1.39 NON remplacés par ceux du "
+                         "client 1.29.1 (portées, PA et effets faux).")
     for r in sorted(game["sorts"], key=lambda x: x[0]):
         s.source += 1
         sid, name, sprite, sprite_info = r[0], r[1], r[2], r[3]
         if sid <= 0:
             s.drop("id <= 0 (coup de poing interne StarLoco)")
             continue
-        try:
-            levels = [convert_spell_level(r[4 + i], fight_effects, s) for i in range(6)]
-        except ValueError as e:
-            s.drop(f"niveau invalide ({e})")
-            continue
+        cs = client_spells.get(sid) if client_spells is not None else None
+        if cs is not None and client_spell_level(cs.get("l1")) is not None:
+            levels = [client_spell_level(cs.get(f"l{i + 1}")) for i in range(6)]
+            for li, lvl in enumerate(levels):
+                if lvl is None:
+                    continue
+                f = lvl.split("|")
+                if int(f[4]) < int(f[3]):  # 3 sorts de monstres du client (294, 592, 661)
+                    f[3], f[4] = f[4], f[3]
+                    levels[li] = "|".join(f)
+                    s.fix("sort du client : portée max < min corrigée")
+                n_eff = sum(1 for k in (0, 1) for e in f[k].split(";") if e)
+                if len(f[15]) != 2 * n_eff or any(f[15][i] not in "PCDLXTO" or f[15][i + 1] not in B64_INDEX
+                                                   for i in range(0, len(f[15]), 2)):
+                    raise ValueError(f"sort client {sid} : zones {f[15]!r} pour {n_eff} effets")
+            # cibles StarLoco indexées par position d'effet : gardées si la suite d'effets est la même
+            try:
+                sl_lvl = convert_spell_level(r[4], fight_effects, Stats())
+            except ValueError:
+                sl_lvl = None
+
+            def ids(lvl_: str) -> list[str]:
+                return [e.split(",")[0] for k in (0, 1) for e in lvl_.split("|")[k].split(";") if e]
+            if str(r[10] or "").strip() not in ("", "0") and (sl_lvl is None or ids(sl_lvl) != ids(levels[0])):
+                r = (*r[:10], "")
+                s.fix("sort du client : SPELL_TARGET StarLoco retiré (effets différents)")
+            name = cs.get("n") or name
+            from_client.add(sid)
+            s.fix("sort remplacé par les données du client 1.29.1")
+        else:
+            try:
+                levels = [convert_spell_level(r[4 + i], fight_effects, s) for i in range(6)]
+            except ValueError as e:
+                s.drop(f"niveau invalide ({e})")
+                continue
+            if client_spells is not None:
+                s.fix("sort inconnu du client 1.29.1 (données StarLoco gardées)")
         # Araknemu exige des niveaux contigus à partir du niveau 1
         while levels and levels[-1] is None:
             levels.pop()
@@ -920,7 +1100,9 @@ def main() -> int:
             f[k] = ";".join(effs)
         return "|".join(f)
 
-    spells = [(*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10]) for row in spells]
+    # sorts du client : le 2e paramètre est déjà un numéro de grade (Arakne 370 : 246,1..6)
+    spells = [row if row[0] in from_client else (*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10])
+              for row in spells]
     w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
                       "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
 
@@ -1231,6 +1413,12 @@ def main() -> int:
     s = rep.t("PLAYER_RACE")
     base = araknemu_races()
     class_spells = starloco_class_spells()
+    client_class_spells = load_client_class_spells()
+    if client_class_spells is not None:
+        for rid in RACE_IDS:
+            if rid in client_class_spells and sorted(client_class_spells[rid]) != sorted(class_spells[rid]):
+                s.fix("sorts de classe StarLoco différents du client 1.29.1 (client gardé)")
+            class_spells[rid] = client_class_spells.get(rid, class_spells[rid])
     races = []
     for rid in RACE_IDS:
         s.source += 1
@@ -1260,6 +1448,13 @@ def main() -> int:
         sp = r[8].split("|")
         rep.check(f"race {r[0]} {r[1]} : {len(sp)} sorts de classe, sorts de départ niveau 1 présents",
                   len(sp) >= 3 and all(int(x) in spell_levels for x in sp), r[8])
+    if client_spells is not None:
+        not_client = sorted({int(x) for r in races for x in r[8].split("|") if x} - from_client)
+        rep.check("sorts de classe tous repris du client 1.29.1", not not_client, str(not_client[:10]))
+        fe = next((row for row in spells if row[0] == 165), None)
+        fe1 = fe[4].split("|") if fe else []
+        rep.check("Flèche Enflammée (165) niveau 1 : 6 PA, portée 1-5 (client 1.29.1)",
+                  fe1[2:5] == ["6", "1", "5"], "|".join(fe1[2:5]))
     bad_range = 0
     bad_areas = 0
     for row in spells:

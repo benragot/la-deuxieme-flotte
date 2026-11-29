@@ -63,7 +63,7 @@ python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --ne
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
-python3 -I scripts/test-spell.py [--spell 370] [--level N] [--errors-log …/server/logs/errors.log] [-v]
+python3 -I scripts/test-spell.py [--spell 370] [--level N] [--far] [--errors-log …/server/logs/errors.log] [-v]
                                        # testeur de sort en combat (serveur lancé) : Cra « Bug-Testeur » (compte bot) reçoit le sort,
                                        # va à Astrub, engage un groupe et lance le sort ; vérifie l'invocation attendue (GA;181) et
                                        # l'absence de nouvelle exception serveur. Niveau de sort auto = max permis par le niveau du perso
@@ -191,6 +191,14 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   faux sur les cases d'objets interactifs). Un téléport ne part qu'en fin de déplacement : arrivé sur un déclencheur, il faut en
   sortir puis y revenir. Araknemu met **tous** les sorts de classe dans le grimoire dès le niveau 1 (`SpellBookService#load`) :
   le bot n'utilise Flèche Enflammée (165) qu'à partir du niveau 6, comme en jeu normal.
+- **Sorts = client 1.29.1 (30/11)** : StarLoco a les sorts **1.39** (ex. Flèche Enflammée 4 PA portée 1-3 au lieu de
+  6 PA 1-5 : « vous visez à 5 alors que la portée est de 1 à 3 » en jeu ; 82 des 240 sorts de classe différaient,
+  dont les 20 du Crâ). Le convertisseur lit `client/data/lang/swf/spells_fr_*.swf` (évaluateur de littéraux AS2
+  `swf_lang_globals`, sans ffdec) : tout sort connu du client prend ses 6 niveaux et son nom ; StarLoco ne donne
+  plus que le sprite et `SPELL_TARGET` (gardé seulement si la suite d'effets est identique). Sorts de classe et
+  ordre d'apprentissage : `classes_fr_*.swf` (`G[classe].s`). Les invocations du client sont déjà en numéro de
+  grade (pas de traduction niveau -> grade). 311 sorts StarLoco inconnus du client gardés tels quels.
+  Test : `test-spell.py --spell 165 --level 1 --far` (vise à la portée max). `REALM_PORT=14444` pour une instance de test.
 - **Invocations (Arakne, sort 370)** : le sort ne faisait rien car le monstre 246 manquait (`EntityNotFoundException:
   Monster 246 is not found` dans `server/logs/errors.log`, rien côté client). StarLoco remplit les grades absents par
   `-1` en fin de liste ; le convertisseur écartait tout le monstre (20 monstres, surtout des invocations). En plus, pour

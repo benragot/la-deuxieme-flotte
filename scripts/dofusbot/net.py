@@ -10,6 +10,7 @@ Formats vérifiés dans le code Araknemu :
 """
 from __future__ import annotations
 
+import os
 import socket
 import time
 
@@ -94,8 +95,9 @@ class Connection:
         self.sock.close()
 
 
-def login_realm(user: str, password: str, host="127.0.0.1", port=4444, log=None) -> tuple[str, int, str]:
-    """Renvoie (hôte, port, ticket) du serveur de jeu."""
+def login_realm(user: str, password: str, host="127.0.0.1", port=None, log=None) -> tuple[str, int, str]:
+    """Renvoie (hôte, port, ticket) du serveur de jeu (port realm : REALM_PORT, défaut 4444)."""
+    port = port or int(os.environ.get("REALM_PORT", "4444"))
     with socket.create_connection((host, port), timeout=5) as s:
         c = Connection(s, log)
         key = c.wait("HC")[2:]
