@@ -14,7 +14,7 @@ paths:
 - **Pur et déterministe** : mêmes entrées → même `build/seed-araknemu.sql` octet pour octet (tri explicite,
   pas de `set` itéré sans `sorted`, pas d'horodatage dans le SQL). Vérifier avec `shasum` sur deux runs.
 - Chaque règle de nettoyage **compte** ce qu'elle écarte/corrige (`stats.drop(...)`, `stats.fix(...)`) et
-  apparaît dans le rapport. Toute nouvelle règle ajoute une **assertion** d'intégrité (27 à ce jour) ;
+  apparaît dans le rapport. Toute nouvelle règle ajoute une **assertion** d'intégrité (28 à ce jour) ;
   la conversion échoue si une assertion échoue.
 - Les listes d'IDs valides viennent **du code Araknemu**, jamais d'une liste recopiée :
   `data/constant/Effect.java` (effets d'items), `game/fight/module/*.java` (`.register(N,` effets de combat),

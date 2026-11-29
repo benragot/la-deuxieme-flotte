@@ -8,16 +8,16 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `ITEM_TYPE` | 114 | 114 | 0 | - |
 | `AREA` | 53 | 53 | 0 | - |
 | `SUBAREA` | 377 | 377 | 0 | - |
-| `SPELL` | 2036 | 2033 | 3 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 114, effet de sort à id invalide retiré: 3, effet de sort à paramètres invalides retiré: 6, liste d'états multi-champs normalisée: 784, portée max < min corrigée: 66, zones d'effet réalignées: 128 |
+| `SPELL` | 2036 | 2033 | 3 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 114, effet de sort à id invalide retiré: 3, effet de sort à paramètres invalides retiré: 6, invocation : niveau StarLoco traduit en grade Araknemu: 125, invocation : niveau sans grade -> grade le plus proche: 10, invocation vers monstre absent (laissée telle quelle): 162, liste d'états multi-champs normalisée: 784, portée max < min corrigée: 66, zones d'effet réalignées: 128 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 10039 | 310 | effet non supporté retiré: 911 |
 | `maps` | 9360 | 9135 | 225 | clé retrouvée par cryptanalyse: 279, date et mapData alignées sur la version client: 321, places invalides vidées: 3 |
 | `MAP_TRIGGER` | 23795 | 23271 | 524 | arrivée recalée sur la case praticable la plus proche: 81 |
-| `MONSTER_TEMPLATE` | 1388 | 1318 | 70 | niveau de sort de monstre borné: 8, sort de monstre inexistant retiré: 56 |
-| `MONSTER_REWARD` | 1388 | 1318 | 70 | - |
-| `MONSTER_REWARD_ITEM` | 4576 | 4277 | 299 | taux < 1% relevé à 1: 919, taux > 100% borné à 100: 1 |
-| `MONSTER_GROUP` | 5091 | 5052 | 39 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 7823, niveau sans grade correspondant retiré: 508 |
-| `MONSTER_GROUP_POSITION` | 5091 | 5052 | 39 | - |
+| `MONSTER_TEMPLATE` | 1388 | 1338 | 50 | grade vide (-1) en fin de liste ignoré: 94, niveau de sort de monstre borné: 8, sort de monstre inexistant retiré: 56 |
+| `MONSTER_REWARD` | 1388 | 1338 | 50 | - |
+| `MONSTER_REWARD_ITEM` | 4576 | 4308 | 268 | taux < 1% relevé à 1: 920, taux > 100% borné à 100: 1 |
+| `MONSTER_GROUP` | 5091 | 5053 | 38 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 5927, niveau sans grade correspondant retiré: 508 |
+| `MONSTER_GROUP_POSITION` | 5091 | 5053 | 38 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | - |
 | `NPC_RESPONSE_ACTION` | 5326 | 4918 | 408 | - |
 | `NPC_TEMPLATE` | 763 | 763 | 0 | doublons retirés des boutiques: 2 |
@@ -41,21 +41,20 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 58
 - `MAP_TRIGGER` — arguments illisibles : 15
 - `MONSTER_TEMPLATE` — aucun grade : 39
-- `MONSTER_TEMPLATE` — grade illisible (ValueError: not enough values to unpack (expected 2,) : 20
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: niveau/vie <= 0) : 8
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: invalid literal for int() with base 10: ) : 3
 - `MONSTER_REWARD` — aucun grade : 39
-- `MONSTER_REWARD` — monstre écarté : 31
-- `MONSTER_REWARD_ITEM` — drop conditionnel (action StarLoco spécifique) : 210
-- `MONSTER_REWARD_ITEM` — monstre absent : 71
+- `MONSTER_REWARD` — monstre écarté : 11
+- `MONSTER_REWARD_ITEM` — drop conditionnel (action StarLoco spécifique) : 211
+- `MONSTER_REWARD_ITEM` — monstre absent : 39
 - `MONSTER_REWARD_ITEM` — drop global StarLoco (monstre 0) non géré par Araknemu : 13
 - `MONSTER_REWARD_ITEM` — objet absent : 5
 - `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 20
-- `MONSTER_GROUP` — aucun monstre valide : 8
+- `MONSTER_GROUP` — aucun monstre valide : 7
 - `MONSTER_GROUP` — groupe fixe : monstre absent/illisible : 6
 - `MONSTER_GROUP` — carte sans cases de placement praticables (spawn/combat impossible) : 5
 - `MONSTER_GROUP_POSITION` — groupe fixe écarté : 26
-- `MONSTER_GROUP_POSITION` — groupe écarté : 13
+- `MONSTER_GROUP_POSITION` — groupe écarté : 12
 - `NPC_QUESTION` — id <= 0 : 1
 - `NPC_RESPONSE_ACTION` — type d'action StarLoco non supporté : 384
 - `NPC_RESPONSE_ACTION` — TELEPORT illisible : 24
@@ -88,6 +87,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] groupes de monstres : chaque monstre a un grade dans l'intervalle — 0
 - [x] groupes de monstres : toutes leurs cartes ont des placements de combat praticables — 0
 - [x] sorts de monstres tous présents dans SPELL — 0
+- [x] sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents — 0
 - [x] PNJ : questions initiales toutes présentes — 0
 - [x] carte 1184 écartée ou valide — présente (valide)
 - [x] carte 7787 écartée ou valide — écartée

@@ -155,6 +155,18 @@ def araknemu_fight_effect_ids() -> set[int]:
     return ids
 
 
+def araknemu_invocation_effect_ids() -> set[str]:
+    """Effets dont param1 = monstre et param2 = grade (MonsterService#load(min).get(max)) : 181, 185, 405."""
+    txt = (FIGHT_MODULES / "MonsterInvocationModule.java").read_text(encoding="utf-8")
+    ids = set(re.findall(r"\.register\((\d+)\s*,\s*new\s+(?:Monster|Static|KillAndReplaceBy)InvocationHandler\(", txt))
+    if "181" not in ids:
+        raise SystemExit("Parsing des handlers d'invocation suspect")
+    return ids
+
+
+INVOCATION_EFFECTS = araknemu_invocation_effect_ids()
+
+
 def _dataset_method(name: str) -> str:
     txt = DATASET_JAVA.read_text(encoding="utf-8")
     start = txt.index(f"public GameDataSet {name}(")
@@ -539,7 +551,7 @@ def main() -> int:
     fight_effects = araknemu_fight_effect_ids() | item_effects
     game = load_dump(GAME_SQL, {"maps", "scripted_cells", "monsters", "mobgroups_fix", "drops", "item_template",
                                 "itemsets", "npc_template", "npcs", "npc_questions", "npc_reponses_actions",
-                                "sorts", "subarea_data"})
+                                "sorts", "subarea_data", "objectsactions"})
     login = load_dump(LOGIN_SQL, {"world_base_areas", "world_base_sub_areas"})
     w = SqlWriter()
 
@@ -604,8 +616,7 @@ def main() -> int:
         spells.append((sid, name, max(sprite, 0) if isinstance(sprite, int) else 0, sprite_info,
                        *(levels + [None] * (6 - len(levels))), target))
         s.kept += 1
-    w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
-                      "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
+    # SPELL est écrit après MONSTER_TEMPLATE : les effets d'invocation ont besoin des grades des monstres.
 
     # ---------------- ITEM_SET / ITEM_TEMPLATE
     s = rep.t("ITEM_SET")
@@ -783,6 +794,11 @@ def main() -> int:
         (mid, name, gfx, _align, grades, colors, stats, stats_infos, mspells, pdvs, points, inits, kmin, kmax, exps,
          ai_type, *_rest) = r
         g_list = [g for g in (grades or "").split("|") if g]
+        # StarLoco remplit les grades absents par « -1 » en fin de liste (ex. Arakne 246 : 6 grades + 4 × -1) ;
+        # sans ce nettoyage, tout le monstre était écarté et le sort qui l'invoque ne faisait rien.
+        while g_list and g_list[-1] == "-1":
+            g_list.pop()
+            s.fix("grade vide (-1) en fin de liste ignoré")
         if not g_list:
             s.drop("aucun grade"); sr.drop("aucun grade"); continue
 
@@ -840,6 +856,45 @@ def main() -> int:
         xp_vals = [str(max(int(v), 0)) if re.fullmatch(r"-?\d+", v) else "0" for v in xp_]
         rewards.append((mid, max(min(kmin, kmax), 0), max(kmin, kmax, 0), "|".join(xp_vals)))
         sr.kept += 1
+    # ---------------- SPELL (suite) : effets d'invocation
+    # StarLoco lit le 2e paramètre comme un NIVEAU (SpellEffect#applyEffect_181 -> Monster#getGradeByLevel, sinon
+    # grade aléatoire) ; Araknemu comme un numéro de GRADE 1-indexé (GradeSet#get). Ex. Blop Griotte : niveaux
+    # 30..38 -> grades 1..5. Pour l'Arakne (niveaux 1..6), niveau == grade.
+    s = rep.t("SPELL")
+
+    def fix_invocations(lvl: str | None) -> str | None:
+        if lvl is None:
+            return None
+        f = lvl.split("|")
+        for k in (0, 1):
+            effs = []
+            for e in f[k].split(";"):
+                p = e.split(",")
+                if len(p) > 2 and p[0] in INVOCATION_EFFECTS and p[1].isdigit():
+                    mid_ = int(p[1])
+                    if mid_ not in grade_levels:
+                        s.fix("invocation vers monstre absent (laissée telle quelle)")
+                    else:
+                        lv = grade_levels[mid_]
+                        want = int(p[2]) if p[2].isdigit() else 1
+                        if want in lv:
+                            g = lv.index(want) + 1
+                        elif 1 <= want <= len(lv):  # déjà un numéro de grade (sens officiel 1.29) : conservé
+                            g = want
+                        else:  # StarLoco : grade aléatoire ; ici le grade de niveau le plus proche (déterministe)
+                            g = min(range(len(lv)), key=lambda i: (abs(lv[i] - want), i)) + 1
+                            s.fix("invocation : niveau sans grade -> grade le plus proche")
+                        if str(g) != p[2]:
+                            s.fix("invocation : niveau StarLoco traduit en grade Araknemu")
+                            p[2] = str(g)
+                effs.append(",".join(p))
+            f[k] = ";".join(effs)
+        return "|".join(f)
+
+    spells = [(*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10]) for row in spells]
+    w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
+                      "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
+
     w.table("MONSTER_TEMPLATE", ["MONSTER_ID", "MONSTER_NAME", "GFXID", "COLORS", "AI", "CHARACTERISTICS",
                                  "LIFE_POINTS", "INITIATIVES", "SPELLS"], monsters)
     w.table("MONSTER_REWARD", ["MONSTER_ID", "MIN_KAMAS", "MAX_KAMAS", "EXPERIENCES"], rewards)
@@ -1092,6 +1147,19 @@ def main() -> int:
     bad_mspell = sum(1 for mo in monsters for g in mo[8].split("|") for e in g.split(";")
                      if e and int(e.split("@")[0]) not in spell_levels)
     rep.check("sorts de monstres tous présents dans SPELL", bad_mspell == 0, str(bad_mspell))
+    # Effets d'invocation (MonsterInvocationModule : 181, 185, 405) : param1 = monstre, param2 = grade (1-indexé).
+    # Un monstre absent fait échouer le sort en silence (EntityNotFoundException côté serveur).
+    # Contrôle strict sur les sorts accessibles aux joueurs (classes + parchemins StarLoco `objectsactions` type 6) ;
+    # quelques sorts de monstres/WIP StarLoco visent des monstres corrompus ou absents (comptés dans le rapport).
+    player_spells = {int(x) for r in races for x in r[8].split("|") if x} | {
+        int(a[2]) for a in game["objectsactions"] if str(a[1]) == "6" and str(a[2]).isdigit()}
+    bad_invoc = sorted({(row[0], int(p[1]), int(p[2])) for row in spells if row[0] in player_spells
+                        for lvl in row[4:10] if lvl
+                        for e in lvl.split("|")[0].split(";") + lvl.split("|")[1].split(";") if e
+                        for p in [e.split(",")] if p[0] in INVOCATION_EFFECTS
+                        and (int(p[1]) not in grade_levels or not 1 <= int(p[2]) <= len(grade_levels[int(p[1])]))})
+    rep.check("sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents", not bad_invoc,
+              ", ".join(f"sort {a}→{b}@{c}" for a, b, c in bad_invoc[:10]) or "0")
     bad_npc_q = sum(1 for n in npcs if n[5] and int(n[5]) not in qids)
     rep.check("PNJ : questions initiales toutes présentes", bad_npc_q == 0, str(bad_npc_q))
     for excluded in (1184, 7787):

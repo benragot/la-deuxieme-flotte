@@ -29,7 +29,7 @@
 ## Makefile (raccourcis)
 
 `make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
-**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reset-db` (serveur arrêté ; efface les personnages).
+**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
 
 ## Commandes exactes
 
@@ -37,6 +37,7 @@
 ./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
+./scripts/reset-db.sh --keep-players   # recharge seulement les données de jeu (seed + mods/sql), comptes/persos conservés (make reload-data, serveur arrêté)
 ./scripts/start-server.sh              # démarre Araknemu (premier plan) ; cwd = server/, logs dans server/logs/
 ./scripts/start-server.sh --debug      # idem + paquets Recv/Send dans server/logs/network-debug.log (scripts/log4j2-debug.xml)
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
@@ -47,6 +48,10 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # bot autonome (compte bot/bot créé si absent, Cra « Bot-Cra » créé par AA) : ville d'Astrub
                                        # niv. 1-39 puis Tainéla (Berceau) dès 40, Flèche Enflammée sinon Magique, sorts montés, banque à 90 % pods
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
+python3 -I scripts/test-spell.py [--spell 370] [--level N] [--errors-log …/server/logs/errors.log] [-v]
+                                       # testeur de sort en combat (serveur lancé) : Cra « Bug-Testeur » (compte bot) reçoit le sort,
+                                       # va à Astrub, engage un groupe et lance le sort ; vérifie l'invocation attendue (GA;181) et
+                                       # l'absence de nouvelle exception serveur. Niveau de sort auto = max permis par le niveau du perso
 python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200, Dofus + items >100 jets parfaits +1 PA/PM, sorts niv. 6, au Kanojedo) ; serveur ARRÊTÉ ; --dry-run, --name, --map/--cell, --min-item-level, --delete
                                        # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
@@ -116,5 +121,13 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   faux sur les cases d'objets interactifs). Un téléport ne part qu'en fin de déplacement : arrivé sur un déclencheur, il faut en
   sortir puis y revenir. Araknemu met **tous** les sorts de classe dans le grimoire dès le niveau 1 (`SpellBookService#load`) :
   le bot n'utilise Flèche Enflammée (165) qu'à partir du niveau 6, comme en jeu normal.
+- **Invocations (Arakne, sort 370)** : le sort ne faisait rien car le monstre 246 manquait (`EntityNotFoundException:
+  Monster 246 is not found` dans `server/logs/errors.log`, rien côté client). StarLoco remplit les grades absents par
+  `-1` en fin de liste ; le convertisseur écartait tout le monstre (20 monstres, surtout des invocations). En plus, pour
+  les effets 181/185/405, StarLoco lit le 2e paramètre comme un **niveau** (`getGradeByLevel`) et Araknemu comme un
+  **numéro de grade** 1-indexé (`GradeSet#get`) : le convertisseur traduit niveau -> grade (valeur 1..n gardée telle
+  quelle). Assertion : les invocations des sorts de classe et de parchemin visent un monstre/grade existant.
+  Les ~160 invocations restantes vers des monstres absents sont des sorts WIP StarLoco ou 3 sorts de monstres
+  (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé) dont la cible est corrompue dans le dump. Test : `scripts/test-spell.py`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.
