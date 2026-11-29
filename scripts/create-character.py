@@ -54,6 +54,7 @@ SPECIAL_SPELLS = [
     350, 368, 369, 367,                      # Flamiche, Libération, Foudroiement, Cawotte
     413,                                     # Capture d'âmes
     421,                                     # Douleur Partagée (sort spécial Sacrieur)
+    1911,                                    # Invocation de Dopeul Sacrieur (temple Kanojedo ; 1900 + id de classe)
 ]
 SPELL_LEVEL = 6
 # Temple Kanojedo d'Amakna : carte 534, case d'arrivée du trigger depuis la carte 32 (MAP_TRIGGER 32/312 -> 534,372).
@@ -177,6 +178,8 @@ def main():
     parser.add_argument("--cell", type=int, default=KANOJEDO_CELL, help="case de départ")
     parser.add_argument("--dry-run", action="store_true", help="affiche le SQL sans l'exécuter")
     parser.add_argument("--delete", action="store_true", help="supprime seulement le personnage (et ses objets/sorts)")
+    parser.add_argument("--spells-only", action="store_true",
+                        help="ajoute/remonte les sorts d'un personnage existant (garde objets, position et barre de sorts)")
     args = parser.parse_args()
 
     if not args.dry_run and server_running():
@@ -236,6 +239,34 @@ def main():
     spell_levels = {int(sid): int(n or 0) for sid, n in spells}
 
     name = sql_str(args.name)
+
+    def spell_rows(player_expr):
+        rows = []
+        for position, sid in enumerate(race_spells + SPECIAL_SPELLS, start=1):
+            level = min(SPELL_LEVEL, spell_levels.get(sid, 0))
+            if level < 1:
+                sys.exit(f"Sort {sid} absent ou sans niveau dans SPELL")
+            is_class = sid in race_spells
+            pos = position if is_class and position <= 24 else DEFAULT_SPELL_POSITION
+            rows.append(
+                "INSERT INTO PLAYER_SPELL (PLAYER_ID, SPELL_ID, CLASS_SPELL, SPELL_LEVEL, SPELL_POSITION) "
+                f"VALUES ({player_expr}, {sid}, {int(is_class)}, {level}, {pos}) "
+                "ON DUPLICATE KEY UPDATE SPELL_LEVEL = VALUES(SPELL_LEVEL);"
+            )
+        return rows
+
+    if args.spells_only:
+        existing = query(f"SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id}")
+        if not existing:
+            sys.exit(f"Personnage introuvable : {args.name}")
+        script = "\n".join(["START TRANSACTION;", *spell_rows(int(existing[0][0])), "COMMIT;"]) + "\n"
+        if args.dry_run:
+            print(script)
+            return
+        subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB], input=script, text=True, check=True)
+        print(f"OK : sorts de {args.name} mis à jour ({len(race_spells) + len(SPECIAL_SPELLS)} sorts).")
+        return
+
     sql = [
         "START TRANSACTION;",
         f"SET @old := (SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id});",
@@ -259,16 +290,7 @@ def main():
             f"VALUES (@pid, {entry_id}, {tid}, {sql_str(serialize(weapon + charac + special))}, 1, -1);"
         )
 
-    for position, sid in enumerate(race_spells + SPECIAL_SPELLS, start=1):
-        level = min(SPELL_LEVEL, spell_levels.get(sid, 0))
-        if level < 1:
-            sys.exit(f"Sort {sid} absent ou sans niveau dans SPELL")
-        is_class = sid in race_spells
-        pos = position if is_class and position <= 24 else DEFAULT_SPELL_POSITION
-        sql.append(
-            "INSERT INTO PLAYER_SPELL (PLAYER_ID, SPELL_ID, CLASS_SPELL, SPELL_LEVEL, SPELL_POSITION) "
-            f"VALUES (@pid, {sid}, {int(is_class)}, {level}, {pos});"
-        )
+    sql += spell_rows("@pid")
     sql.append("COMMIT;")
     script = "\n".join(sql) + "\n"
 

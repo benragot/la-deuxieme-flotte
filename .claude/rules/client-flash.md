@@ -4,6 +4,7 @@ paths:
   - "scripts/start-client.sh"
   - "scripts/install-flash.sh"
   - "scripts/patch-client-lang-versions.py"
+  - "scripts/patch-client-chat-scroll.py"
 ---
 
 # Client Dofus 1.29.1.2 et Flash Projector

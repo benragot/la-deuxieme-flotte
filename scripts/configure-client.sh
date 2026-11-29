@@ -60,3 +60,6 @@ echo "FlashPlayerTrust : $(cat "$TRUST_FILE")"
 
 # 5. versions.swf : le client saute le dernier fichier de langue de la liste locale (monstres)
 python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT"
+
+# 6. Chat : rester en bas à l'arrivée de nouvelles lignes (bug ChatArea avec Flash Player 32)
+python3 -I "$ROOT/scripts/patch-client-chat-scroll.py" --client "$CLIENT"

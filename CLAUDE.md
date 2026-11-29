@@ -46,6 +46,8 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
                                        # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
+python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
+python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
 python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
 pkill -f jar-with-dependencies         # arrêter le serveur
@@ -83,6 +85,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   (déclaré en premier) n'est jamais chargé : ni `ANKXTRASO_M/MR/MSR.sol`, ni `monsters` dans les VERSIONS d'`ANKXTRASO.sol`.
   Corrigé par `scripts/patch-client-lang-versions.py` (appelé par `configure-client.sh`) : entrée factice
   `zzLastSkipped` énumérée en dernier ; sauvegarde `versions.swf.orig`. Vider le cache ne corrige pas ce bug.
+- **Chat qui remonte en haut** : `ank.gapi.controls.ChatArea` (défini dans `loader.swf` **et** `modules/core.swf`)
+  réécrit tout l'historique à chaque ligne ; avec Flash Player 32 `scroll` revient à 1 avant le test « lecteur près du
+  bas ? ». `scripts/patch-client-chat-scroll.py` sauve/restaure `scroll` autour de la réécriture (insertion de bytecode
+  AS2 avec recalcul des sauts ; sauvegardes `*.orig`). En cas de souci client : remettre les `.orig`.
+- **Sort Dopeul** : « Invocation de Dopeul <classe> » = sort `1900 + id de classe` (Sacrieur 1911), à donner
+  explicitement (le client l'affiche dans le grimoire même si le perso ne l'a pas → `Im1169` au lancement).
 - **Cache de langue périmé** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
 - **Rates (mod Jalon 3)** : `fight.rate.xp` / `fight.rate.drop` sont natifs Araknemu ; `player.rate.pods` est ajouté par le mod (`GameConfiguration.PlayerConfiguration#podsRate`, appliqué au total de pods dans `PlayerCharacteristics#pods`, défaut 1.0, valeur <= 0 -> 1.0). `config.ini` lit `${RATE_XP|RATE_DROP|RATE_PODS:-1.0}` ; `scripts/start-server.sh` source `mods/rates.env` (XP/drop ×20, pods ×67). Surcharge ponctuelle : `RATE_PODS=1 make start`. Tests : `GameConfigurationTest`, `PlayerCharacteristicsTest`, `PlayerServiceTest`, `PvmXpProviderTest`, `PvmItemDropProviderTest`.
 - **Recompilation** : `make start` recompile si une source Java ou `pom.xml` est plus récente que le JAR (sinon un changement de code n'est pas pris en compte).
