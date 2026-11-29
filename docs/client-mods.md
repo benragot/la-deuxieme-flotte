@@ -28,7 +28,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_DEBUG` / `KEY_DEBUG` | 1 / 74 (J) | écrit un diagnostic dans le chat : 12 dernières touches (focus, traitée par LDDF ou le client), état de la file d'actions du joueur, journal des mods |
 | `MOD_FIGHT_FAST_MOVE` / `FIGHT_MOVE_SPEED` | 1 / 2 | déplacements ×N **en combat seulement** (1 à 5, décimales permises) ; poussées inchangées |
 | `MOD_FIGHT_FAST_ANIM` / `FIGHT_ANIM_MAX_MS` | 1 / 400 | la file d'actions de combat n'attend pas plus de N ms par animation (sort, attaque, mort) |
-| `MOD_TACTICAL` / `TACTICAL_AUTO` | 1 / 1 | damier neutre + décors masqués en combat ; `TACTICAL_AUTO=0` : seulement via la touche |
+| `MOD_TACTICAL` | 1 | damier neutre + décors masqués, **systématique** en combat (aucune touche de bascule) |
 | `MOD_FAST_RESULT` / `FIGHT_RESULT_AUTOCLOSE_S` | 1 / 0 | Entrée/Espace ferment l'écran de fin de combat ; fermeture auto après N s (0 = jamais) |
 | `MOD_KEYS` | 1 | raccourcis ci-dessous |
 
@@ -37,7 +37,6 @@ Depuis un worktree, pointer vers le checkout principal :
 | Touche (code) | Flag | Action |
 |---|---|---|
 | Espace (32) | `KEY_END_TURN` | combat : fin de tour si c'est mon tour ; placement : Prêt / Pas prêt. Hors combat : comportement natif |
-| T (84) | `KEY_TACTICAL` | active / désactive le mode tactique (message dans le chat) |
 | X (88) | `KEY_CREATURE` | mode créature forcé / automatique (hors combat) |
 | Entrée, Espace | `MOD_FAST_RESULT` | ferment l'écran de fin de combat |
 | Échap | natif | ferme aussi l'écran de fin de combat |

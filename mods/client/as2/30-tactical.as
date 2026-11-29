@@ -1,5 +1,5 @@
 // @flag MOD_TACTICAL
-// Mode tactique EN COMBAT : damier neutre à la place du sol, décors masqués, rien d'autre de touché.
+// Mode tactique EN COMBAT, systématique (pas de touche de bascule) : damier neutre à la place du sol, décors masqués, rien d'autre de touché.
 // Calques de ank.battlefield.mc.ExternalContainer (profondeur) : InteractionCell 100 (zones de clic),
 // Ground 200, Object1 300, Grid 400, Zone 500, Select 600, Pointer 700, Object2 800 (obstacles
 // "cell<n>", objets interactifs "cellExt<n>", sélections "select<n>", sprites, effets).
@@ -15,15 +15,9 @@ _global.LDDF.register("tactical", function(loader)
    var L = _global.LDDF;
    var T = new Object();
    L.tactical = T;
-   T.enabled = Number(_global.LDDF_CFG.TACTICAL_AUTO) == 1;
+   T.enabled = true;   // systématique en combat, sans bascule (choix de l'humain, 29/11/2026)
    T.applied = false;
    T.hidden = new Array();
-   T.toggle = function()
-   {
-      this.enabled = !this.enabled;
-      _global.LDDF.msg("Mode tactique " + (this.enabled ? "activé" : "désactivé") + (_global.LDDF.isFight() ? "" : " (effet en combat)"));
-      this.update();
-   };
    T.update = function()
    {
       var g = _global.API.gfx;

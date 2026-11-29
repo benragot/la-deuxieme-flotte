@@ -4,7 +4,6 @@
 //   KEY_END_TURN (Espace)  : combat en cours, mon tour -> fin de tour (api.network.Game.turnEnd, comme le
 //                            bouton) ; phase de placement -> Prêt / Pas prêt (ChallengeMenu.sendReadyState).
 //                            En combat la touche est toujours consommée ; hors combat elle reste au client.
-//   KEY_TACTICAL (T)       : active / désactive le mode tactique (MOD_TACTICAL).
 //   KEY_CREATURE (X)       : force / relâche le mode créature hors combat (même bascule que le client
 //                            quand la carte est trop peuplée : aks.Game.onSpriteMovement).
 // Une touche déjà liée à un raccourci natif (sans modificateur) est laissée au client, sauf Espace en combat.
@@ -30,18 +29,6 @@ _global.LDDF.register("keys", function(loader)
       }
       return true;
    });
-   if (L.tactical != undefined)
-   {
-      L.addKey(L.cfgNumber("KEY_TACTICAL", 84, 0, 255), "tactical", function(code, bound)
-      {
-         if (bound)
-         {
-            return false;
-         }
-         _global.LDDF.tactical.toggle();
-         return true;
-      });
-   }
    // --- Mode créature forcé ---
    var C = new Object();
    L.creature = C;
