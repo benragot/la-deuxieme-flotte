@@ -30,3 +30,8 @@ Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre s
 - Déplacement hors combat : `GA001` + triplets `<dir><cellule b64 2 car.>`, directions **b/d/f/h seulement**
   (ValidateRestrictedDirections), éviter les cases `MAP_TRIGGER` (StopOnTrigger tronque) ; réponse
   `GA<id>;1;<sprite>;<chemin>` puis acquitter `GKK<id>` ; `GA;0` = refus. Position du perso : `GI` -> `GM|+cellule;…;id`.
+- Combat (bot) : `GJK` -> `GP<places>|<équipe>` -> `GR1` ; tour `GTS<id>|…` ; état `GTM|id;0;vie;PA;PM;case;;max` ; action
+  `GA300<sort>;<case>` ou `GA001<chemin>` -> `GAS…`/`GA0;…`/`GAF<fin>|<id>` puis `GKK<fin>` ; refus `GA;0` ; `Gt` fin de tour ;
+  `GE…` fin, puis renvoyer `GC1` + `GI` pour revenir en exploration. Équipe d'un sprite de combat = dernier champ non vide.
+- Banque : `DC<id PNJ>` -> `DQ318…|259;…` -> `DR318|259` -> `DV` + `ECK5` -> `EMO+<objet>|<qté>` -> `EV`.
+- `net.select_or_create` renvoie aussi le paquet `ASK` (niveau, inventaire) : le transmettre à `Bot.on_packet`.

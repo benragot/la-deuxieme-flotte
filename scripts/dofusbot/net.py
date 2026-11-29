@@ -129,8 +129,9 @@ def connect_game(user: str, password: str, log=None) -> Connection:
     return c
 
 
-def select_or_create(c: Connection, name: str, race: int = RACE_CRA) -> int:
-    """Sélectionne le personnage `name`, le crée (classe `race`) s'il n'existe pas. Renvoie son id."""
+def select_or_create(c: Connection, name: str, race: int = RACE_CRA) -> tuple[int, str]:
+    """Sélectionne le personnage `name`, le crée (classe `race`) s'il n'existe pas.
+    Renvoie (id, paquet ASK) : l'ASK porte le niveau et l'inventaire, à transmettre à l'état du bot."""
     c.send("AL")
     chars = parse_characters(c.wait("ALK"))
     found = [cid for cid, cname in chars if cname == name]
@@ -147,4 +148,4 @@ def select_or_create(c: Connection, name: str, race: int = RACE_CRA) -> int:
     p = c.wait("ASK", "ASE")
     if p.startswith("ASE"):
         raise ProtocolError(f"sélection de {name} refusée ({p})")
-    return found[0]
+    return found[0], p
