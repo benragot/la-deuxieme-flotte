@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Configure le client Dofus 1.29.1 local pour pointer vers le serveur Araknemu local.
-# Idempotent : régénère toujours client/config.xml à partir de client/config.xml.bak.
+# Idempotent : régénère toujours <client>/config.xml à partir de <client>/config.xml.bak.
+# <client> = CLIENT_DIR de la flavor active (client/ pour « dofus »).
 # Ne lance JAMAIS le client.
 set -euo pipefail
+source "$(dirname "$0")/env.sh"
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CLIENT="$ROOT/client"
+CLIENT="${CLIENT_DIR:-$ROOT/client}"   # client de la flavor active (flavors/<nom>/flavor.env)
 CONF="$CLIENT/config.xml"
 BAK="$CLIENT/config.xml.bak"
 TRUST_DIR="$HOME/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust"
-TRUST_FILE="$TRUST_DIR/dofus-local.cfg"
+TRUST_FILE="${TRUST_FILE:-$TRUST_DIR/dofus-local.cfg}"
 AUTH_IP="${AUTH_IP:-127.0.0.1}"
 AUTH_PORT="${AUTH_PORT:-4444}"
 
@@ -53,10 +54,11 @@ echo "config.xml valide : connserver Local -> $AUTH_IP:$AUTH_PORT"
 
 # 4. FlashPlayerTrust
 mkdir -p "$TRUST_DIR"
+# Une ligne par client (un par flavor) : on ajoute, sans retirer les autres.
 if ! grep -qxF "$CLIENT/" "$TRUST_FILE" 2>/dev/null; then
-    printf '%s/\n' "$CLIENT" > "$TRUST_FILE"
+    printf '%s/\n' "$CLIENT" >> "$TRUST_FILE"
 fi
-echo "FlashPlayerTrust : $(cat "$TRUST_FILE")"
+echo "FlashPlayerTrust :"; sed 's/^/  /' "$TRUST_FILE"
 
 # 5. versions.swf : le client saute le dernier fichier de langue de la liste locale (monstres)
 python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT"

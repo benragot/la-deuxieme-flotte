@@ -6,6 +6,15 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 source "$ROOT/scripts/client-files.sh"
 
+# Surcharges de la flavor active (flavors/<nom>/client.env, format KEY=valeur de mods.env) : exportées,
+# elles priment sur mods/client/mods.env ; une variable déjà définie dans l'environnement reste prioritaire.
+if [[ -f "$FLAVOR_DIR/client.env" ]]; then
+    while IFS='=' read -r key value; do
+        [[ -n "${!key+x}" ]] || export "$key=$value"
+    done < <(sed -E 's/#.*//; s/[[:space:]]+$//' "$FLAVOR_DIR/client.env" | grep -E '^[A-Z][A-Z0-9_]*=')
+fi
+echo "Jeu $FLAVOR : client $CLIENT_DIR"
+
 ensure_backup
 restore_originals
 

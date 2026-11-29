@@ -8,6 +8,12 @@ CONF="${1:-$ROOT/server/config.ini}"
 EXAMPLE="${2:-$ROOT/server/config.ini.example}"
 [[ -f "$CONF" && -f "$EXAMPLE" ]] || exit 0
 
+# Migration (flavors, 29/11) : nom de base en dur -> base de la flavor active. Même valeur par défaut.
+if grep -qE '^(realm|game)\.dbname = araknemu_clean[[:space:]]*$' "$CONF"; then
+    sed -i '' -E 's/^(realm|game)\.dbname = araknemu_clean[[:space:]]*$/\1.dbname = ${DB_NAME:-araknemu_clean}/' "$CONF"
+    echo "config.ini : realm/game.dbname -> \${DB_NAME:-araknemu_clean} (base de la flavor active)"
+fi
+
 while IFS= read -r line; do
     key="${line%%=*}"; key="${key%"${key##*[![:space:]]}"}"
     grep -qE "^[[:space:]]*${key//./\\.}[[:space:]]*=" "$CONF" && continue

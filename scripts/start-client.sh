@@ -11,11 +11,15 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
 APP="$ROOT/tools/Flash Player.app"
-LOADER="$ROOT/client/loader.swf"
+LOADER="${CLIENT_DIR:-$ROOT/client}/loader.swf"   # client de la flavor active
+LAST_FLAVOR_FILE="$ROOT/build/last-client-flavor"
 SO_DIR="$HOME/Library/Preferences/Macromedia/Flash Player/#SharedObjects"
 
 [[ -d "$APP" ]] || { echo "ERREUR: $APP absent (voir scripts/install-flash.sh)" >&2; exit 1; }
-[[ -f "$LOADER" ]] || { echo "ERREUR: $LOADER absent (client 1.29.1 non installé)" >&2; exit 1; }
+[[ -f "$LOADER" ]] || { echo "ERREUR: $LOADER absent (client non installé ; pour un autre jeu que dofus : make flavor-client)" >&2; exit 1; }
+
+# Le cache de langue est commun à tous les clients locaux : changer de jeu impose de le vider.
+if [[ "$(cat "$LAST_FLAVOR_FILE" 2>/dev/null)" != "$FLAVOR" ]]; then KEEP_FLASH_CACHE=0; fi
 
 if [[ "${KEEP_FLASH_CACHE:-0}" != "1" && -d "$SO_DIR" ]]; then
     if pgrep -f "Flash Player.app/Contents/MacOS/Flash Player" >/dev/null; then
@@ -28,4 +32,6 @@ if [[ "${KEEP_FLASH_CACHE:-0}" != "1" && -d "$SO_DIR" ]]; then
     fi
 fi
 
+mkdir -p "$(dirname "$LAST_FLAVOR_FILE")"; echo "$FLAVOR" > "$LAST_FLAVOR_FILE"
+echo "Jeu : $FLAVOR_TITLE"
 open -a "$APP" "$LOADER"

@@ -31,7 +31,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JAVA = ROOT / "server/src/main/java/fr/quatrevieux/araknemu"
-DB = "araknemu_clean"
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+from dofusbot.flavor import active_db  # noqa: E402
+
+DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 
 RACE_SACRIEUR = 11
 SCROLL_STAT = 101

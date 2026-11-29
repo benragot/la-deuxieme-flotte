@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bot Cra headless pour le serveur local (aucune interface graphique).
 
-Crée si besoin le compte `bot` (base araknemu_clean, sans toucher aux autres comptes) puis, par le protocole,
+Crée si besoin le compte `bot` (base du jeu actif, sans toucher aux autres comptes) puis, par le protocole,
 le Cra « Bot-Cra ». Serveur lancé requis (make start).
 
 Modes :

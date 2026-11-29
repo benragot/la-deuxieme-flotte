@@ -15,7 +15,10 @@ import socket
 import subprocess
 import sys
 
-DB = "araknemu_clean"
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+from dofusbot.flavor import active_db  # noqa: E402
+
+DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 INVENTORY_POSITION = -1
 MAX_QUANTITY = 32767  # PLAYER_ITEM.QUANTITY smallint
 

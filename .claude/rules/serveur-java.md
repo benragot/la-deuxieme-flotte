@@ -1,7 +1,7 @@
 ---
 paths:
   - "server/**"
-  - "mods/rates.env"
+  - "flavors/*/flavor.env"
 ---
 
 # Serveur Araknemu (Java)
@@ -20,7 +20,7 @@ paths:
 - Une valeur de gameplay modifiée = **clé de configuration** avec défaut neutre (`1.0`, `false`) qui
   reproduit exactement le comportement d'origine. Valeur invalide (<= 0) → défaut.
 - Lecture via `GameConfiguration` (`pool.decimal("player.rate.pods", 1.0)`) ; exposée dans
-  `server/config.ini.example` sous la forme `cle = ${VAR_ENV:-1.0}` ; valeur du mod dans `mods/rates.env`
+  `server/config.ini.example` sous la forme `cle = ${VAR_ENV:-1.0}` ; valeur du mod dans `flavors/<jeu>/flavor.env` (une par jeu ; défaut neutre dans config.ini)
   (`: "${VAR:=20}"`), sourcé par `scripts/start-server.sh`.
 - Compatibilité : garder les anciens constructeurs/signatures en les faisant déléguer avec la valeur neutre
   (cf. `PlayerCharacteristics`, `PlayerData`, `GamePlayer`) pour ne pas casser les tests amont.

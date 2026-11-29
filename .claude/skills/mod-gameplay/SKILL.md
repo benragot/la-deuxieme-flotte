@@ -20,7 +20,7 @@ paquets sortants qui l'envoient au client). Appliquer le mod **à un seul endroi
 1. Getter dans `GameConfiguration` (section adaptée), défaut neutre, valeur invalide → défaut.
 2. Injection jusqu'au point d'application ; conserver les anciennes signatures en délégation avec la valeur neutre.
 3. `server/config.ini.example` (+ copie locale `server/config.ini`) : `cle = ${VAR:-1.0}`, sans guillemets.
-4. Valeur du mod : `mods/rates.env` (`: "${VAR:=20}"   # commentaire -> cle`) et export dans
+4. Valeur du mod : `flavors/<jeu>/flavor.env` (`: "${VAR:=20}"   # commentaire -> cle`) et export dans
    `scripts/start-server.sh` (ligne `Rates : …` affichée au démarrage).
 
 ## 4. Tester

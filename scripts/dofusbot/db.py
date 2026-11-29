@@ -1,9 +1,11 @@
-"""Accès à la base araknemu_clean via le client `mariadb` (admin unix_socket, comme les autres scripts)."""
+"""Accès à la base du jeu actif (flavor ; araknemu_clean par défaut) via le client `mariadb` (admin unix_socket, comme les autres scripts)."""
 from __future__ import annotations
 
 import subprocess
 
-DB = "araknemu_clean"
+from .flavor import active_db
+
+DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 
 
 def sql_str(value) -> str:

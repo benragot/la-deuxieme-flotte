@@ -9,7 +9,9 @@
 | `server/config.ini` | Config locale (identifiants DB) | **non** |
 | `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client, bot (`bot.py` + `dofusbot/`) | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
-| `mods/rates.env` | Mod « rates ×20 » : `RATE_XP`, `RATE_DROP`, `RATE_PODS` (chargé par `start-server.sh`) | oui |
+| `flavors/<jeu>/` | Jeux sur le même moteur (`dofus` par défaut, `flotte` = La Deuxième Flotte) : `flavor.env` (base, dossier client, rates ×20 et options moteur), `client.env` (surcharges de `mods.env`), `sql/` (calque SQL du jeu). Voir `docs/flavors.md` | oui |
+| `.flavor` | Jeu actif, écrit par `make use F=…` (absent = `dofus`) | **non** |
+| `build/clients/<jeu>/` | Client d'un jeu autre que `dofus` : clone APFS de `client/` (`make flavor-client`) | **non** |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
 | `build/conversion-report.md` | Rapport chiffré de la dernière conversion | **non** |
 | `docs/` | Rapports versionnés (conversion, écarts connus) | oui |
@@ -37,6 +39,9 @@
 ## Commandes exactes
 
 ```bash
+make use F=flotte                      # change de jeu (serveur arrêté) : base, client, rates de flavors/flotte ; make use F=dofus pour revenir
+make flavor                            # jeu actif ; FLAVOR=flotte <commande> pour une commande ponctuelle sur un autre jeu
+make flavor-client                     # ./scripts/make-flavor-client.sh : clone APFS de client/ si besoin + configure + patch (idempotent)
 ./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
@@ -114,6 +119,15 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 
 ## Pièges connus
 
+- **Flavors (jeux sur le même moteur, 29/11)** : tout script qui source `scripts/env.sh` suit le jeu actif
+  (`FLAVOR` > `.flavor` > `dofus`) ; les scripts Python lisent la base via `scripts/dofusbot/flavor.py#active_db`.
+  `config.ini` : `realm/game.dbname = ${DB_NAME:-araknemu_clean}` (migré automatiquement par `sync-config.sh`).
+  `make reset-db` n'efface **que** la base du jeu actif. Le code (Java, AS2, scripts) est commun : toute nouvelle
+  mécanique = option au défaut neutre, activée par jeu dans `flavor.env`. Jamais de branche git par jeu.
+  Le cache de langue Flash est commun aux clients : `start-client.sh` le vide quand le jeu change.
+  Un agent teste un autre jeu sans couper le serveur de l'humain : JAR lancé depuis un dossier temporaire avec
+  un `config.ini` aux ports 14444/15555 et `DB_NAME=araknemu_flotte` (puis `kill <PID>`, jamais `pkill`).
+
 - **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.
@@ -148,8 +162,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Sort Dopeul** : « Invocation de Dopeul <classe> » = sort `1900 + id de classe` (Sacrieur 1911), à donner
   explicitement (le client l'affiche dans le grimoire même si le perso ne l'a pas → `Im1169` au lancement).
 - **Cache de langue périmé** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
-- **Rates (mod Jalon 3)** : `fight.rate.xp` / `fight.rate.drop` sont natifs Araknemu ; `player.rate.pods` est ajouté par le mod (`GameConfiguration.PlayerConfiguration#podsRate`, appliqué au total de pods dans `PlayerCharacteristics#pods`, défaut 1.0, valeur <= 0 -> 1.0). `config.ini` lit `${RATE_XP|RATE_DROP|RATE_PODS:-1.0}` ; `scripts/start-server.sh` source `mods/rates.env` (XP/drop ×20, pods ×67). Surcharge ponctuelle : `RATE_PODS=1 make start`. Tests : `GameConfigurationTest`, `PlayerCharacteristicsTest`, `PlayerServiceTest`, `PvmXpProviderTest`, `PvmItemDropProviderTest`.
-- **Vie restaurée après combat (mod)** : `fight.restoreLife.enabled` (défaut `false` = vanilla ; `mods/rates.env` met `RESTORE_LIFE=true`). À la sortie du combat (fin ou abandon), `StopFightSession` remet la vie au max ; un joueur mort (vie 0) reste mort. Tests : `StopFightSessionTest`, `GameConfigurationTest`. `RESTORE_LIFE=false make start` pour le vanilla.
+- **Rates (mod Jalon 3)** : `fight.rate.xp` / `fight.rate.drop` sont natifs Araknemu ; `player.rate.pods` est ajouté par le mod (`GameConfiguration.PlayerConfiguration#podsRate`, appliqué au total de pods dans `PlayerCharacteristics#pods`, défaut 1.0, valeur <= 0 -> 1.0). `config.ini` lit `${RATE_XP|RATE_DROP|RATE_PODS:-1.0}` ; `scripts/env.sh` source `flavors/<jeu actif>/flavor.env` (XP/drop ×20, pods ×67). Surcharge ponctuelle : `RATE_PODS=1 make start`. Tests : `GameConfigurationTest`, `PlayerCharacteristicsTest`, `PlayerServiceTest`, `PvmXpProviderTest`, `PvmItemDropProviderTest`.
+- **Vie restaurée après combat (mod)** : `fight.restoreLife.enabled` (défaut `false` = vanilla ; `flavors/dofus/flavor.env` met `RESTORE_LIFE=true`). À la sortie du combat (fin ou abandon), `StopFightSession` remet la vie au max ; un joueur mort (vie 0) reste mort. Tests : `StopFightSessionTest`, `GameConfigurationTest`. `RESTORE_LIFE=false make start` pour le vanilla.
 - **Recompilation** : `make start` recompile si une source Java ou `pom.xml` est plus récente que le JAR (sinon un changement de code n'est pas pris en compte).
 - **Conversion StarLoco (1.39.8) -> Araknemu (1.29.1)** : voir `scripts/convert_starloco.py` et `docs/conversion-report.md`.
   - Effets d'items/panoplies : seuls les IDs de `server/.../data/constant/Effect.java` sont acceptés (`Effect.byId` lève sinon, ex. `945`/`0x3b1`).

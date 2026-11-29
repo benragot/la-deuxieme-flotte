@@ -2,7 +2,7 @@
 
 Modules :
   - net   : connexion realm (4444) + jeu (5555), envoi/réception des paquets, création du personnage ;
-  - world : cartes lues dans araknemu_clean (cases praticables, déclencheurs), A*, encodage des chemins ;
+  - world : cartes lues dans la base du jeu actif (cases praticables, déclencheurs), A*, encodage des chemins ;
   - db    : accès MariaDB en lecture + compte bot idempotent.
 
 Point d'entrée : scripts/bot.py

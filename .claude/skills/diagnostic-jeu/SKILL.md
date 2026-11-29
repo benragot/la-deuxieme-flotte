@@ -16,7 +16,7 @@ Jamais de client graphique : c'est l'humain qui reproduit. Nous lisons les preuv
 | Carte noire / pas de chargement | Carte absente ou `mapData` incompatible → `docs/conversion-report.md`, skill `reconstruire-donnees` |
 | Action sans effet, PNJ muet | Paquet non géré (`UndefinedPacketException`) ou réponse PNJ sans action |
 | Déconnexion | Exception côté serveur dans `logs/server.log` |
-| Chiffre faux (XP, pods, drop) | Config (`Rates :` au démarrage, `mods/rates.env`), puis calcul Java |
+| Chiffre faux (XP, pods, drop) | Config (`Rates :` au démarrage, `flavors/<jeu>/flavor.env`), puis calcul Java |
 
 ## 2. Collecter les preuves
 ```bash

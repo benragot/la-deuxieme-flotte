@@ -208,7 +208,7 @@ def encode_path(steps: list[tuple[int, int]]) -> str:
 
 
 class World:
-    """Toutes les cartes (chargées une fois depuis araknemu_clean) + graphe des téléports."""
+    """Toutes les cartes (chargées une fois depuis la base du jeu actif) + graphe des téléports."""
 
     def __init__(self):
         self.raw: dict[int, tuple[int, int, str, int, int]] = {}

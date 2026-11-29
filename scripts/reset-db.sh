@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Recrée intégralement la base locale araknemu_clean de façon reproductible :
+# Recrée intégralement la base de la flavor active ($DB_NAME : araknemu_clean pour « dofus ») de façon reproductible :
 #   1. conversion StarLoco -> build/seed-araknemu.sql (sauf --no-convert)
 #   2. DROP/CREATE base + utilisateur dédié (n'affecte aucune autre base)
 #   3. schéma officiel Araknemu (server/resources/db/000-init_mysql.sql)
 #   4. seed converti
-#   5. mods/sql/*.sql (ordre lexical, idempotents, jamais ACCOUNT/PLAYER)
+#   5. mods/sql/*.sql puis flavors/$FLAVOR/sql/*.sql (ordre lexical, idempotents, jamais ACCOUNT/PLAYER)
 #   6. compte de test local
 # --keep-players : recharge seulement les données de jeu (seed + mods/sql) dans la base existante, sans DROP :
 #   comptes et personnages conservés (le seed ne fait que DELETE/INSERT sur ses propres tables de données).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
+echo "==> Flavor $FLAVOR ($FLAVOR_TITLE) : base $DB_NAME"
 
-SEED="$ROOT/build/seed-araknemu.sql"
+SEED="${SEED:-$ROOT/build/seed-araknemu.sql}"
 SCHEMA="$SERVER/resources/db/000-init_mysql.sql"
 TEST_USER="${TEST_USER:-test}"
 TEST_PASS="${TEST_PASS:-test}"
@@ -62,11 +63,12 @@ echo "==> Seed StarLoco converti"
 mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$SEED"
 
 shopt -s nullglob
-for mod in "$ROOT"/mods/sql/*.sql; do
+# Calque commun (mods/sql) puis calque de la flavor active (flavors/$FLAVOR/sql), chacun en ordre lexical.
+for mod in "$ROOT"/mods/sql/*.sql "$FLAVOR_DIR"/sql/*.sql; do
     if grep -qiE '\b(ACCOUNT|PLAYER[A-Z_]*)\b' "$mod"; then
         echo "REFUS: $mod touche ACCOUNT/PLAYER*" >&2; exit 1
     fi
-    echo "==> Mod SQL $(basename "$mod")"
+    echo "==> Mod SQL ${mod#"$ROOT/"}"
     mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$mod"
 done
 

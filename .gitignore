@@ -37,3 +37,6 @@ __pycache__/
 *.iml
 .vscode/
 .claude/settings.local.json
+
+# --- Jeu actif (make use F=...) ---
+/.flavor

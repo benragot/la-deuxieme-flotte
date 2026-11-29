@@ -4,9 +4,15 @@ SHELL := /bin/bash
 
 JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependencies.jar))
 LOG_FILE  := logs/server.log
-DB_NAME   ?= araknemu_clean
+# Flavor active (jeu joué) et sa base : lues par scripts/env.sh (FLAVOR, sinon .flavor, sinon « dofus »)
+FLAVOR_ENV := $(shell bash -c 'source scripts/env.sh >/dev/null && echo "$$FLAVOR $$DB_NAME"')
+ifeq ($(strip $(FLAVOR_ENV))$(filter use,$(MAKECMDGOALS)),)
+$(error Jeu (flavor) introuvable : voir FLAVOR ou le fichier .flavor ; disponibles : $(notdir $(wildcard flavors/*)))
+endif
+ACTIVE_FLAVOR := $(word 1,$(FLAVOR_ENV))
+DB_NAME   := $(word 2,$(FLAVOR_ENV))
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm
+.PHONY: help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
@@ -36,10 +42,11 @@ stop: ## Arrête le serveur
 restart: stop start ## Redémarre le serveur
 
 status: ## État du serveur, des ports, de la base et du client
+	@echo "Jeu (flavor) : $(ACTIVE_FLAVOR) — changer : make use F=dofus|flotte"
 	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur : EN LIGNE (PID $$(pgrep -f jar-with-dependencies | tr '\n' ' '))"; else echo "Serveur : arrêté"; fi
 	@lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '/:4444|:5555/{print "  écoute " $$9}'
 	@echo "Base $(DB_NAME) : $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM maps' 2>/dev/null || echo '?') cartes, $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM PLAYER' 2>/dev/null || echo '?') personnages"
-	@test -f client/loader.swf && echo "Client : présent" || echo "Client : ABSENT"
+	@c="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$CLIENT_DIR"')"; test -f "$$c/loader.swf" && echo "Client : présent ($$c)" || echo "Client : ABSENT ($$c ; make flavor-client)"
 	@test -d "tools/Flash Player.app" && echo "Flash Player : présent" || echo "Flash Player : ABSENT (./scripts/install-flash.sh)"
 
 logs: ## Suit les logs du serveur (Ctrl+C pour quitter)
@@ -96,6 +103,20 @@ gm: ## Compte maître de jeu (téléportation par double-clic sur la carte) : ma
 
 install-ffdec: ## Installe ffdec 26.5.0 (compilateur AS2) dans tools/ffdec/
 	./scripts/install-ffdec.sh
+
+flavor: ## Affiche le jeu actif (flavor) et les jeux disponibles
+	@bash -c 'source scripts/env.sh && echo "Jeu actif : $$FLAVOR ($$FLAVOR_TITLE) — base $$DB_NAME, client $$CLIENT_DIR"'
+	@echo "Disponibles : $$(ls flavors | tr '\n' ' ')"
+
+use: ## Change de jeu : make use F=dofus|flotte (serveur arrêté ; personnages de chaque jeu conservés)
+	@test -n "$(F)" || { echo "usage : make use F=dofus|flotte"; exit 2; }
+	@test -f "flavors/$(F)/flavor.env" || { echo "Jeu inconnu : $(F) (disponibles : $$(ls flavors | tr '\n' ' '))"; exit 2; }
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+	@echo "$(F)" > .flavor
+	@FLAVOR="$(F)" $(MAKE) -s flavor
+
+flavor-client: ## Prépare le client du jeu actif (clone instantané de client/ + patchs ; idempotent)
+	./scripts/make-flavor-client.sh
 
 # --- prérequis internes (construits seulement si absents) ---
 .PHONY: _jar _config _db

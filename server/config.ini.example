@@ -9,18 +9,19 @@ client.version = 1.29.1
 password.defaultHash = argon2, plain
 
 [database]
+; Base de la flavor active (flavors/<nom>/flavor.env, exportée par scripts/start-server.sh)
 realm.type = mysql
 realm.host = 127.0.0.1
 realm.user = araknemu_clean
 realm.password = araknemu_clean
-realm.dbname = araknemu_clean
+realm.dbname = ${DB_NAME:-araknemu_clean}
 realm.poolSize = 8
 
 game.type = mysql
 game.host = 127.0.0.1
 game.user = araknemu_clean
 game.password = araknemu_clean
-game.dbname = araknemu_clean
+game.dbname = ${DB_NAME:-araknemu_clean}
 game.poolSize = 8
 
 [game]
