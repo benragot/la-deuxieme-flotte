@@ -615,12 +615,15 @@ def patch_points(client, k, slowdown, size, check=False, restore=False):
                 continue
             shutil.copy2(path, backup)
         orig = read_swf(backup.read_bytes())[2]
-        sites = points_sites(orig)
-        values = ([orig[p:p + len(v)] for p, v in zip(sites, points_values(1, 1, 18))] if restore
-                  else points_values(k, slowdown, size))
-        # same layout as the backup around every site (other patches only change other bytes)
-        for p, v in zip(sites, values):
-            if body[p - 8:p] != orig[p - 8:p] or len(body) != len(orig):
+        osites = points_sites(orig)
+        originals = [orig[p:p + len(v)] for p, v in zip(osites, points_values(1, 1, 18))]
+        values = originals if restore else points_values(k, slowdown, size)
+        # map the sites relative to their class (other patches may insert code elsewhere in the file)
+        sites = []
+        for p, key in zip(osites, [POINTS_CLASS] * 4 + [CONSTANTS_CLASS]):
+            sites.append(body.find(key) + (p - orig.find(key)))
+        for p, op in zip(sites, osites):
+            if body[p - 8:p] != orig[op - 8:op]:
                 sys.exit(f"{path}: damage numbers code differs from {backup.name}, not patched")
         if check:
             ok = all(body[p:p + len(v)] == v for p, v in zip(sites, values))

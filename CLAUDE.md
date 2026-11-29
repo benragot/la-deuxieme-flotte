@@ -61,10 +61,12 @@ python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200,
 python3 -I scripts/patch-client-lang-versions.py [--check]  # corrige le chargement des noms de monstres (idempotent)
 python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte en haut à chaque message (loader.swf + core.swf)
 python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]
-                                       # PROTOTYPE 60 FPS (pas dans configure-client.sh) : en-tête loader/core/soma + clips/sprites
+                                       # 60 FPS (pas dans configure-client.sh ; validé en jeu le 29/11) : en-tête loader/core/soma + clips/sprites
                                        # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
                                        # --points : chiffres de dégâts recalés (×1,5 plus lents, taille 22 ; sauvegarde *.points.orig)
-                                       # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames et sorts/gfx/UI non re-timés (×3 trop rapides)
+                                       # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames non re-timés ;
+                                       # sorts/gfx/UI laissés tels quels à 60 FPS (plus rapides : jugés « parfaits » par l'humain)
+python3 -I scripts/patch-client-fight-move-speed.py [--factor 0.75] [--check] [--restore]  # déplacements en combat ×0,75 (Sprite#moveToCell)
 python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
@@ -122,6 +124,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Sélection de personnage (`ASNaN` / mauvais ID)** : le client 1.29.1 (code obfusqué « DCS » dans `ChooseCharacterSprite`) envoie `id + parseInt(reverse(ticket), 16) % (2*serverId+1)`. Avec un ticket de lettres aléatoires, ça donne `ASNaN` ou un ID décalé presque toujours (sélection qui « marche par chance »). Corrigé dans `TokenService` : ticket = 30 lettres + `[g-z]0` → décalage toujours 0 (`TokenServiceTest`). Les scripts protocole n'appliquent pas cette transformation : ils ne voient pas ce bug.
 - **Objets inconnus du client** : le seed StarLoco (1.39) contient des modèles d'objets absents de `client/data/lang/swf/items_fr_*.swf` (ex. 11539-11761, panoplies Qu'Tan/Ilyzaelle). Un personnage qui en possède un est **déconnecté par le client** à l'entrée en jeu (« Connexion interrompue avec le serveur », aucune erreur serveur). `create-character.py` les écarte ; le convertisseur ne les filtre pas encore (drops/PNJ possibles).
 - **Familiers (mod)** : Araknemu ne les gérait pas (aucune fabrique `PET` → `NoSuchElementException` au chargement de l'inventaire, emplacement 8 = `NullSlot`). Ajout de `PetSlot` (8) + `WearableFactory(SuperType.PET)` : un familier équipé applique ses caractéristiques ; ni nourriture, ni perte de vie, ni évolution. Tests : `PetSlotTest`, `InventorySlotsTest`.
+- **Client 60 FPS (29/11)** : la cadence est celle de l'en-tête de `loader.swf` (20 d'origine) ; les déplacements sont au temps
+  réel (`Sprite#basicMove`, pas `min(dt, 50 ms)` → à 20 FPS les images de combat > 50 ms ralentissaient les déplacements),
+  mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`) vont ×3.
+  Interpoler les sprites (lignes ou Catmull-Rom) n'apporte qu'un gain modeste : ~15 % des changements sont des remplacements
+  de dessin non interpolables. Mesurer les vrais FPS : `patch-client-debug-console.py` puis `/console` et `/fps` en jeu.
+  Patchs client par insertion : le nom de classe est dans ExportAssets, le code est le DoInitAction suivant.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
 - **Bot (`scripts/bot.py` + `scripts/dofusbot/`)** : compte `bot` ajouté en base par le script (pas par `reset-db.sh`) ;
   `make reset-db` l'efface avec son perso, le prochain lancement recrée les deux. Spawn Cra = Incarnam 10300 case 320 ; route vers
