@@ -895,7 +895,7 @@ public final class GameModule implements ContainerModule {
             )
         );
 
-        configurator.persist(CriticalityStrategy.class, container -> new BaseCriticalityStrategy());
+        configurator.persist(CriticalityStrategy.class, container -> new BaseCriticalityStrategy(container.get(GameConfiguration.class).fight().criticalFailureEnabled()));
 
         configurator.persist(
             MonsterGroupFactory.class,

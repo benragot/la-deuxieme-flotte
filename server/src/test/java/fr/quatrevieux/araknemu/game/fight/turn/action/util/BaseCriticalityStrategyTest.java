@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class BaseCriticalityStrategyTest extends FightBaseCase {
     private BaseCriticalityStrategy strategy;
@@ -37,6 +38,15 @@ class BaseCriticalityStrategyTest extends FightBaseCase {
         createFight();
 
         strategy = new BaseCriticalityStrategy();
+    }
+
+    @Test
+    void failedNeverWhenDisabled() {
+        final BaseCriticalityStrategy disabled = new BaseCriticalityStrategy(false);
+
+        for (int i = 0; i < 1000; ++i) {
+            assertFalse(disabled.failed(player.fighter(), 2));
+        }
     }
 
     @Test

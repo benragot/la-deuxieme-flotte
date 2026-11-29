@@ -445,6 +445,15 @@ public final class GameConfiguration {
         }
 
         /**
+         * Are critical failures (échecs critiques) enabled ?
+         * Set to false to remove them (0 % failure rate).
+         * Default value : true
+         */
+        public boolean criticalFailureEnabled() {
+            return pool.bool("fight.criticalFailure.enabled", true);
+        }
+
+        /**
          * Get the drop rate multiplier
          * The value should be a positive decimal number.
          * This value will modify the object drop chance, but not the maximum dropped items per monster

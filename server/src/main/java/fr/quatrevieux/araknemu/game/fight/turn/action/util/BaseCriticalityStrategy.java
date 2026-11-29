@@ -30,6 +30,18 @@ import org.checkerframework.checker.index.qual.Positive;
  */
 public final class BaseCriticalityStrategy implements CriticalityStrategy {
     private final RandomUtil random = new RandomUtil();
+    private final boolean failuresEnabled;
+
+    public BaseCriticalityStrategy() {
+        this(true);
+    }
+
+    /**
+     * @param failuresEnabled false to never trigger critical failures (0 % rate)
+     */
+    public BaseCriticalityStrategy(boolean failuresEnabled) {
+        this.failuresEnabled = failuresEnabled;
+    }
 
     @Override
     public @Positive int hitRate(ActiveFighter fighter, int base) {
@@ -61,6 +73,6 @@ public final class BaseCriticalityStrategy implements CriticalityStrategy {
 
     @Override
     public boolean failed(ActiveFighter fighter, @NonNegative int baseRate) {
-        return baseRate > 0 && random.reverseBool(failureRate(fighter, baseRate));
+        return failuresEnabled && baseRate > 0 && random.reverseBool(failureRate(fighter, baseRate));
     }
 }

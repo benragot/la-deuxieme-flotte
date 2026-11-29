@@ -107,6 +107,14 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void criticalFailureEnabled() {
+        assertTrue(configuration.fight().criticalFailureEnabled());
+
+        setConfigValue("fight.criticalFailure.enabled", "false");
+        assertFalse(configuration.fight().criticalFailureEnabled());
+    }
+
+    @Test
     void activity() {
         assertEquals(1, configuration.activity().threadsCount());
         assertEquals(120, configuration.activity().monsterMoveInterval());
