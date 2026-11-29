@@ -6,7 +6,7 @@ JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependenci
 LOG_FILE  := logs/server.log
 DB_NAME   ?= araknemu_clean
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client
+.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login bot configure-client
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
@@ -71,6 +71,9 @@ smoke: _jar _config ## Smoke-test : boot + login test/test, puis arrêt (serveur
 
 login: ## Teste le login realm test/test sans client (serveur lancé)
 	python3 -I scripts/smoke-login.py
+
+bot: ## Bot Cra headless (compte bot) : MOVES déplacements A* sur sa carte (serveur lancé)
+	python3 -I scripts/bot.py --moves $(or $(MOVES),5)
 
 configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
 	./scripts/configure-client.sh

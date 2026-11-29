@@ -7,7 +7,7 @@
 | `server/` | Sources Araknemu (monorepo, `.git` supprimé) — source : `https://github.com/Arakne/Araknemu` @ `1fa31525f8976b81192a026390ac5b10cdcc8857` (2024-07-28) | oui |
 | `server/config.ini.example` | Modèle de configuration locale | oui |
 | `server/config.ini` | Config locale (identifiants DB) | **non** |
-| `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client | oui |
+| `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client, bot (`bot.py` + `dofusbot/`) | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
 | `mods/rates.env` | Mod « rates ×20 » : `RATE_XP`, `RATE_DROP`, `RATE_PODS` (chargé par `start-server.sh`) | oui |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
@@ -29,7 +29,7 @@
 ## Makefile (raccourcis)
 
 `make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
-**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|build|test T=…|convert`, `make reset-db` (serveur arrêté ; efface les personnages).
+**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|build|test T=…|convert`, `make reset-db` (serveur arrêté ; efface les personnages).
 
 ## Commandes exactes
 
@@ -42,6 +42,8 @@
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
+python3 -I scripts/bot.py [--moves 5] [--seed N] [-v]  # bot Cra headless (compte bot/bot créé si absent, perso « Bot-Cra » créé par AA) :
+                                       # déplacements A* sur sa carte, vérifiés par le serveur puis après reconnexion (serveur lancé ; make bot MOVES=…)
 python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200, Dofus + items >100 jets parfaits +1 PA/PM, sorts niv. 6, au Kanojedo) ; serveur ARRÊTÉ ; --dry-run, --name, --map/--cell, --min-item-level, --delete
                                        # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
@@ -104,3 +106,5 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Objets inconnus du client** : le seed StarLoco (1.39) contient des modèles d'objets absents de `client/data/lang/swf/items_fr_*.swf` (ex. 11539-11761, panoplies Qu'Tan/Ilyzaelle). Un personnage qui en possède un est **déconnecté par le client** à l'entrée en jeu (« Connexion interrompue avec le serveur », aucune erreur serveur). `create-character.py` les écarte ; le convertisseur ne les filtre pas encore (drops/PNJ possibles).
 - **Familiers (mod)** : Araknemu ne les gérait pas (aucune fabrique `PET` → `NoSuchElementException` au chargement de l'inventaire, emplacement 8 = `NullSlot`). Ajout de `PetSlot` (8) + `WearableFactory(SuperType.PET)` : un familier équipé applique ses caractéristiques ; ni nourriture, ni perte de vie, ni évolution. Tests : `PetSlotTest`, `InventorySlotsTest`.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
+- **Bot (`scripts/bot.py`)** : compte `bot` ajouté en base par le script (pas par `reset-db.sh`) ; `make reset-db` l'efface avec son
+  perso, le prochain lancement recrée les deux. Spawn Cra = carte 10300 case 320 (`PLAYER_RACE`). Jalon 1 : une seule carte, pas de changement de carte.
