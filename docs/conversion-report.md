@@ -10,12 +10,12 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `SUBAREA` | 377 | 377 | 0 | - |
 | `SPELL` | 2036 | 2033 | 3 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 114, effet de sort à id invalide retiré: 3, effet de sort à paramètres invalides retiré: 6, invocation : niveau StarLoco traduit en grade Araknemu: 125, invocation : niveau sans grade -> grade le plus proche: 10, invocation vers monstre absent (laissée telle quelle): 162, liste d'états multi-champs normalisée: 784, portée max < min corrigée: 66, zones d'effet réalignées: 128 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
-| `ITEM_TEMPLATE` | 10349 | 10039 | 310 | effet non supporté retiré: 911 |
+| `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 310 |
 | `maps` | 9360 | 9135 | 225 | clé retrouvée par cryptanalyse: 279, date et mapData alignées sur la version client: 321, places invalides vidées: 3 |
 | `MAP_TRIGGER` | 23795 | 23271 | 524 | arrivée recalée sur la case praticable la plus proche: 81 |
 | `MONSTER_TEMPLATE` | 1388 | 1338 | 50 | grade vide (-1) en fin de liste ignoré: 94, niveau de sort de monstre borné: 8, sort de monstre inexistant retiré: 56 |
 | `MONSTER_REWARD` | 1388 | 1338 | 50 | - |
-| `MONSTER_REWARD_ITEM` | 4576 | 4308 | 268 | taux < 1% relevé à 1: 920, taux > 100% borné à 100: 1 |
+| `MONSTER_REWARD_ITEM` | 4576 | 4269 | 307 | taux < 1% relevé à 1: 920, taux > 100% borné à 100: 1 |
 | `MONSTER_GROUP` | 5091 | 5053 | 38 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 5927, niveau sans grade correspondant retiré: 508 |
 | `MONSTER_GROUP_POSITION` | 5091 | 5053 | 38 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | - |
@@ -29,7 +29,8 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `SPELL` — id <= 0 (coup de poing interne StarLoco) : 1
 - `SPELL` — niveau invalide (zone d'effet invalide '63') : 1
 - `SPELL` — niveau invalide (zone d'effet invalide 'ou') : 1
-- `ITEM_TEMPLATE` — type d'objet inconnu en 1.29 : 310
+- `ITEM_TEMPLATE` — absent du client 1.29.1 : 1239
+- `ITEM_TEMPLATE` — type d'objet inconnu en 1.29 : 2
 - `maps` — carte absente du client 1.29.1 : 151
 - `maps` — carte chiffrée côté client, aucune clé valide : 46
 - `maps` — sous-zone inconnue : 21
@@ -46,9 +47,9 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `MONSTER_REWARD` — aucun grade : 39
 - `MONSTER_REWARD` — monstre écarté : 11
 - `MONSTER_REWARD_ITEM` — drop conditionnel (action StarLoco spécifique) : 211
+- `MONSTER_REWARD_ITEM` — objet absent : 44
 - `MONSTER_REWARD_ITEM` — monstre absent : 39
 - `MONSTER_REWARD_ITEM` — drop global StarLoco (monstre 0) non géré par Araknemu : 13
-- `MONSTER_REWARD_ITEM` — objet absent : 5
 - `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 20
 - `MONSTER_GROUP` — aucun monstre valide : 7
 - `MONSTER_GROUP` — groupe fixe : monstre absent/illisible : 6
@@ -81,6 +82,8 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] 0 portée de sort max < min — 0
 - [x] 0 sort avec nb zones != nb effets — 0
 - [x] 0 effet d'objet/panoplie inconnu d'Effect.java — 0
+- [x] objets : tous connus du client 1.29.1 — 0
+- [x] drops et boutiques PNJ : objets tous présents — 0
 - [x] triggers : cartes source et cible toutes présentes — 0
 - [x] triggers : toutes les arrivées sont sur une case praticable — 0
 - [x] drops : taux entiers dans [1, 100]
@@ -94,6 +97,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 
 ## Notes / écarts connus
 
+- Objets recoupés avec le client 1.29.1 (`items_fr_*.swf`) : un modèle inconnu du client le déconnecte à l'entrée en jeu d'un personnage qui le possède ; ces modèles sont écartés, ainsi que leurs drops et ventes PNJ.
 - Cartes recoupées avec le client 1.29.1 (`client/data/maps`, 9209 cartes) : seules les cartes présentes dans le client et déchiffrables (clé StarLoco, sinon clé retrouvée par cryptanalyse dans `data/map-keys-recovered.csv`, 279 clés) sont gardées, avec la date et la mapData du client.
 - Sources : `game.sql` (StarLoco-Game, export du 08/05/2023, inclut les mises à jour db-init 05→09) et `db-init/02-login.sql` (noms des zones/sous-zones).
 - `PLAYER_XP`, `ITEM_TYPE` et la base de `PLAYER_RACE` (caractéristiques, boosts, corps-à-corps, maîtrises) proviennent des données 1.29 officielles embarquées dans Araknemu (`GameDataSet.java`), StarLoco ne les stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).

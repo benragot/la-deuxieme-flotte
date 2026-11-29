@@ -21,6 +21,7 @@ pour octet (tri systématique, aucun horodatage).
 from __future__ import annotations
 
 import re
+import struct
 import sys
 import urllib.parse
 import zlib
@@ -38,6 +39,7 @@ EFFECT_JAVA = SERVER / "src/main/java/fr/quatrevieux/araknemu/data/constant/Effe
 FIGHT_MODULES = SERVER / "src/main/java/fr/quatrevieux/araknemu/game/fight/module"
 DATASET_JAVA = SERVER / "src/test/java/fr/quatrevieux/araknemu/game/GameDataSet.java"
 CLIENT_MAPS = ROOT / "client" / "data" / "maps"
+CLIENT_LANG = ROOT / "client" / "data" / "lang" / "swf"
 RECOVERED_KEYS = ROOT / "data" / "map-keys-recovered.csv"
 OUT_DIR = ROOT / "build"
 OUT_SQL = OUT_DIR / "seed-araknemu.sql"
@@ -238,6 +240,22 @@ def decrypt_map_data(data: str, key_hex: str) -> str:
     for i in range(0, len(data) - 1, 2):
         out.append(chr(int(data[i:i + 2], 16) ^ ord(key[(i // 2 + offset) % len(key)])))
     return urllib.parse.unquote("".join(out))
+
+
+def load_client_item_ids(candidates) -> set[int] | None:
+    """IDs d'objets (parmi `candidates`) connus du client (`items_fr_*.swf`), ou None si le client est absent.
+
+    Le client 1.29.1 coupe la connexion à l'entrée en jeu d'un personnage qui possède un objet dont il
+    ignore le modèle. Dans le bytecode AS des fichiers de langue, un ID est poussé en entier
+    (0x07 + int32 LE) ou en double (0x06 + float64 LE).
+    """
+    files = sorted(CLIENT_LANG.glob("items_fr_*.swf")) if CLIENT_LANG.is_dir() else []
+    if not files:
+        return None
+    data = b"".join(zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
+                    for raw in (f.read_bytes() for f in files))
+    return {i for i in candidates
+            if b"\x07" + struct.pack("<i", i) in data or b"\x06" + struct.pack("<d", float(i)) in data}
 
 
 def load_client_maps() -> dict[int, tuple[str, Path]] | None:
@@ -644,11 +662,20 @@ def main() -> int:
 
     s = rep.t("ITEM_TEMPLATE")
     items = []
+    client_items = load_client_item_ids(r[0] for r in game["item_template"])
+    if client_items is None:
+        rep.notes.append("Client absent (`client/data/lang/swf`) : objets NON recoupés avec le client 1.29.1.")
+    else:
+        rep.notes.append("Objets recoupés avec le client 1.29.1 (`items_fr_*.swf`) : un modèle inconnu du client "
+                         "le déconnecte à l'entrée en jeu d'un personnage qui le possède ; ces modèles sont écartés, "
+                         "ainsi que leurs drops et ventes PNJ.")
     for r in sorted(game["item_template"], key=lambda x: x[0]):
         s.source += 1
         iid, itype, name, level, effects, pods, pano, price, cond, weapon = r[:10]
         if iid <= 0:
             s.drop("id <= 0"); continue
+        if client_items is not None and iid not in client_items:
+            s.drop("absent du client 1.29.1"); continue
         if itype not in item_type_ids:
             s.drop("type d'objet inconnu en 1.29"); continue
         if pano not in item_set_ids:
@@ -1128,6 +1155,12 @@ def main() -> int:
                           if e and int(e.split(":")[0]) not in item_effects)
     rep.check("0 effet d'objet/panoplie inconnu d'Effect.java", unknown_item_eff + unknown_set_eff == 0,
               f"{unknown_item_eff + unknown_set_eff}")
+    if client_items is not None:
+        unknown_items = sum(1 for it in items if it[0] not in client_items)
+        rep.check("objets : tous connus du client 1.29.1", unknown_items == 0, str(unknown_items))
+    bad_ref = sum(1 for d in drops.values() if d[1] not in item_ids) + \
+        sum(1 for t in templates for x in re.split(r"[,;]", t[11] or "") if x and int(x) not in item_ids)
+    rep.check("drops et boutiques PNJ : objets tous présents", bad_ref == 0, str(bad_ref))
     bad_trig = sum(1 for t in triggers.values() if t[0] not in map_infos or int(t[3].split(",")[0]) not in map_infos)
     rep.check("triggers : cartes source et cible toutes présentes", bad_trig == 0, str(bad_trig))
     bad_arrival = sum(1 for t in triggers.values()
