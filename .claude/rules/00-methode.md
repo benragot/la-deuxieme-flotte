@@ -12,6 +12,12 @@ Leçons tirées de la première session (jalons 0 à 3). Elles complètent les g
 - Si une hypothèse s'avère fausse : le dire franchement, annuler les changements non commités, repartir.
 - Distinguer « vérifié par moi » (smoke, test JUnit, requête SQL) de « à vérifier par l'humain en jeu ».
 
+## Toujours finir par « Comment tester » (exigence de l'humain, 29/11/2026)
+- **Chaque** réponse qui livre ou modifie quelque chose se termine par une section **« Comment tester »** :
+  étapes numérotées, commandes exactes (bloc `bash`, dans quel dossier), gestes dans le jeu (où aller, quoi
+  cliquer, quelle touche), ce qu'on doit voir si ça marche, et comment revenir en arrière si ça casse.
+- Une liste « à vérifier » sans les gestes pour lancer le test ne suffit pas. Le skill `jalon` applique cette règle.
+
 ## Rien de graphique, jamais
 - Interdit : `Flash Player.app`, `scripts/start-client.sh`, `make run`, `make client`, `open …`, `osascript`,
   automatisation clavier/souris, outils computer-use sur le client.

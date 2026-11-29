@@ -43,6 +43,7 @@ Ne pas pousser sans demande explicite.
 Message à l'humain (en français) :
 - ce qui est fait et **comment c'est vérifié** (sortie des tests/smoke, chiffres) ;
 - ce qui **n'est pas** vérifiable sans client graphique ;
-- une check-list de test manuel concrète (`make run`, compte `test`/`test`, carte/PNJ/monstre précis à
-  tester, valeur attendue) ;
+- **en dernier, toujours**, une section « Comment tester » : étapes numérotées avec les commandes exactes
+  (`make run` depuis le dossier du projet, compte `test`/`test`), carte/PNJ/monstre précis, gestes (clics,
+  touches), résultat attendu, et comment revenir en arrière (cf. `.claude/rules/00-methode.md`) ;
 - la question de validation avant le jalon suivant. **Aucun mod gameplay sans feu vert.**
