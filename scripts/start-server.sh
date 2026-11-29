@@ -24,8 +24,8 @@ if [[ -f "$ROOT/mods/rates.env" ]]; then
     source "$ROOT/mods/rates.env"
 fi
 export RATE_XP="${RATE_XP:-1.0}" RATE_DROP="${RATE_DROP:-1.0}" RATE_PODS="${RATE_PODS:-1.0}"
-export CRITICAL_FAILURE="${CRITICAL_FAILURE:-true}"
-echo "Rates : XP x$RATE_XP | drop x$RATE_DROP | pods x$RATE_PODS | échecs critiques : $CRITICAL_FAILURE"
+export CRITICAL_FAILURE="${CRITICAL_FAILURE:-true}" RESTORE_LIFE="${RESTORE_LIFE:-false}"
+echo "Rates : XP x$RATE_XP | drop x$RATE_DROP | pods x$RATE_PODS | échecs critiques : $CRITICAL_FAILURE | vie restaurée : $RESTORE_LIFE"
 
 cd "$SERVER"   # config.ini, scripts/ai et logs/ sont résolus depuis ce dossier
 exec java ${JAVA_MEMORY:--Xms512m -Xmx1g} $LOG_CONF -jar "$JAR"

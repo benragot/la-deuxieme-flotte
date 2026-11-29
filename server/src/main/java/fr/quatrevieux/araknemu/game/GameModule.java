@@ -856,7 +856,8 @@ public final class GameModule implements ContainerModule {
         configurator.persist(
             FighterFactory.class,
             container -> new DefaultFighterFactory(
-                container.get(fr.quatrevieux.araknemu.core.event.Dispatcher.class)
+                container.get(fr.quatrevieux.araknemu.core.event.Dispatcher.class),
+                container.get(GameConfiguration.class).fight().restoreLifeAfterFight()
             )
         );
 

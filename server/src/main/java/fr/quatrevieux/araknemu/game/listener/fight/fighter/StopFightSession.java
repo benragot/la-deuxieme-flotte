@@ -24,22 +24,49 @@ import fr.quatrevieux.araknemu.core.event.Listener;
 import fr.quatrevieux.araknemu.game.fight.event.FightFinished;
 import fr.quatrevieux.araknemu.game.fight.event.FightLeaved;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.player.characteristic.PlayerLife;
 
 /**
- * Stop the fight session on leave or fight end, and save the player
+ * Stop the fight session on leave or fight end, restore the life points if enabled, and save the player
  */
 public final class StopFightSession implements EventsSubscriber {
     private final PlayerFighter fighter;
     private final Listener[] listeners;
 
+    private final boolean restoreLife;
+
     public StopFightSession(PlayerFighter fighter) {
+        this(fighter, false);
+    }
+
+    /**
+     * @param restoreLife true to restore all life points when leaving the fight (mod), false for the vanilla behavior
+     */
+    public StopFightSession(PlayerFighter fighter, boolean restoreLife) {
         this.fighter = fighter;
+        this.restoreLife = restoreLife;
         this.listeners = new Listener[] { new OnLeave(), new OnFinish() };
     }
 
     private void apply() {
+        if (restoreLife) {
+            restoreLife();
+        }
+
         fighter.player().stop(fighter);
         fighter.player().save();
+    }
+
+    /**
+     * Restore all life points when leaving the fight.
+     * A player who died in the fight (life = 0) stays dead.
+     */
+    private void restoreLife() {
+        final PlayerLife life = fighter.player().properties().life();
+
+        if (life.current() > 0) {
+            life.set(life.max());
+        }
     }
 
     @Override

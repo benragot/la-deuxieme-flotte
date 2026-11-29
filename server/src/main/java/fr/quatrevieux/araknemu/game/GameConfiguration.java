@@ -454,6 +454,14 @@ public final class GameConfiguration {
         }
 
         /**
+         * Restore all life points when a player leaves a fight (a dead player stays dead) ?
+         * Default value : false
+         */
+        public boolean restoreLifeAfterFight() {
+            return pool.bool("fight.restoreLife.enabled", false);
+        }
+
+        /**
          * Get the drop rate multiplier
          * The value should be a positive decimal number.
          * This value will modify the object drop chance, but not the maximum dropped items per monster

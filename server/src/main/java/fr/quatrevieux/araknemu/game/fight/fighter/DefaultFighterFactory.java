@@ -44,14 +44,24 @@ public final class DefaultFighterFactory implements FighterFactory {
     private final Dispatcher dispatcher;
     private final AtomicInteger lastId = new AtomicInteger();
     private final int minId;
+    private final boolean restoreLife;
 
     public DefaultFighterFactory(Dispatcher dispatcher) {
-        this(dispatcher, MIN_ID);
+        this(dispatcher, MIN_ID, false);
+    }
+
+    public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife) {
+        this(dispatcher, MIN_ID, restoreLife);
     }
 
     public DefaultFighterFactory(Dispatcher dispatcher, int minId) {
+        this(dispatcher, minId, false);
+    }
+
+    public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife) {
         this.dispatcher = dispatcher;
         this.minId = minId;
+        this.restoreLife = restoreLife;
     }
 
     @Override
@@ -59,7 +69,7 @@ public final class DefaultFighterFactory implements FighterFactory {
         final PlayerFighter fighter = new PlayerFighter(player);
 
         fighter.dispatcher().add(new SendFightJoined(fighter));
-        fighter.dispatcher().register(new StopFightSession(fighter));
+        fighter.dispatcher().register(new StopFightSession(fighter, restoreLife));
         fighter.dispatcher().add(new SendFightLeaved(fighter));
         fighter.dispatcher().add(new LeaveOnDisconnect(fighter));
         fighter.dispatcher().add(new SendStats(fighter));

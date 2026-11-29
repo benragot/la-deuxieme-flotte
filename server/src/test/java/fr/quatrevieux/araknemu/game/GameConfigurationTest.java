@@ -115,6 +115,14 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void restoreLifeAfterFight() {
+        assertFalse(configuration.fight().restoreLifeAfterFight());
+
+        setConfigValue("fight.restoreLife.enabled", "true");
+        assertTrue(configuration.fight().restoreLifeAfterFight());
+    }
+
+    @Test
     void activity() {
         assertEquals(1, configuration.activity().threadsCount());
         assertEquals(120, configuration.activity().monsterMoveInterval());

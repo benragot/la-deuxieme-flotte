@@ -73,4 +73,37 @@ class StopFightSessionTest extends FightBaseCase {
         Player entity = dataSet.refresh(new Player(player.id()));
         assertEquals(50, entity.life());
     }
+
+    @Test
+    void restoreLifeOnFightLeaved() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true));
+        player.properties().life().set(50);
+        listener.dispatch(new FightLeaved());
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(player.properties().life().max(), entity.life());
+    }
+
+    @Test
+    void restoreLifeOnFightFinished() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true));
+        player.properties().life().set(50);
+        listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(player.properties().life().max(), entity.life());
+    }
+
+    @Test
+    void restoreLifeDeadPlayerStaysDead() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true));
+        player.properties().life().set(0);
+        listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(0, entity.life());
+    }
 }

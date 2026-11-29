@@ -41,6 +41,8 @@ fight.rate.xp = ${RATE_XP:-1.0}
 fight.rate.drop = ${RATE_DROP:-1.0}
 ; Échecs critiques (vanilla = true). Mod : mods/rates.env met CRITICAL_FAILURE=false (0 %)
 fight.criticalFailure.enabled = ${CRITICAL_FAILURE:-true}
+; Vie restaurée à la sortie du combat (vanilla = false). Mod : mods/rates.env met RESTORE_LIFE=true
+fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
 
 fight.ai.scripts.path = scripts/ai
 
