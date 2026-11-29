@@ -104,7 +104,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   chargement de `core.swf`. Tous MOD_* à 0 → sortie identique au client « correctifs seuls ». Variables :
   `CLIENT_DIR`, `CLIENT_BACKUP_DIR`, `FFDEC_JAR` (depuis un worktree, pointer vers le checkout principal).
   Mods QoL (doc : `docs/client-mods.md`) : déplacements ×2 et animations plafonnées à 400 ms **en combat**, mode
-  tactique (damier, touche T), Espace = fin de tour / Prêt, X = mode créature, Entrée/Espace ferment la fin de combat, F12 = diagnostic clavier/file d'actions dans le chat.
+  tactique (damier, touche T), Espace = fin de tour / Prêt, X = mode créature, Entrée/Espace ferment la fin de combat, J = diagnostic clavier/file d'actions dans le chat
+  (humain sur MacBook Air QWERTY ANSI : jamais de touches F ni de pavé numérique pour les raccourcis).
   `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure)
   sur des variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
   GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;

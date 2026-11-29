@@ -1,5 +1,5 @@
 // @flag MOD_DEBUG
-// Diagnostic sans outil externe : KEY_DEBUG (F12) écrit dans le chat
+// Diagnostic sans outil externe : KEY_DEBUG (J) écrit dans le chat
 //   - les 12 dernières touches reçues par le KeyManager : code, caractère, focus (champ texte), répétition,
 //     et qui l'a traitée (LDDF ou client) ;
 //   - l'état des blocages de dofus.managers.GameManager.switchToSpellLaunch (sort refusé en silence si
@@ -9,8 +9,12 @@
 _global.LDDF.register("debug", function(loader)
 {
    var L = _global.LDDF;
-   L.addKey(L.cfgNumber("KEY_DEBUG", 123, 0, 255), "debug", function(code, bound)
+   L.addKey(L.cfgNumber("KEY_DEBUG", 74, 0, 255), "debug", function(code, bound)
    {
+      if (bound)
+      {
+         return false;
+      }
       _global.LDDF.dumpDebug();
       return true;
    });
