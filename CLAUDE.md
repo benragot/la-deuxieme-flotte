@@ -7,7 +7,7 @@
 | `server/` | Sources Araknemu (monorepo, `.git` supprimé) — source : `https://github.com/Arakne/Araknemu` @ `1fa31525f8976b81192a026390ac5b10cdcc8857` (2024-07-28) | oui |
 | `server/config.ini.example` | Modèle de configuration locale | oui |
 | `server/config.ini` | Config locale (identifiants DB) | **non** |
-| `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client | oui |
+| `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client, bot (`bot.py` + `dofusbot/`) | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
 | `mods/rates.env` | Mod « rates ×20 » : `RATE_XP`, `RATE_DROP`, `RATE_PODS` (chargé par `start-server.sh`) | oui |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
@@ -32,7 +32,7 @@
 ## Makefile (raccourcis)
 
 `make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
-**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|build|test T=…|convert`, `make reset-db` (serveur arrêté ; efface les personnages).
+**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
 
 ## Commandes exactes
 
@@ -40,11 +40,27 @@
 ./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
+./scripts/reset-db.sh --keep-players   # recharge seulement les données de jeu (seed + mods/sql), comptes/persos conservés (make reload-data, serveur arrêté)
 ./scripts/start-server.sh              # démarre Araknemu (premier plan) ; cwd = server/, logs dans server/logs/
 ./scripts/start-server.sh --debug      # idem + paquets Recv/Send dans server/logs/network-debug.log (scripts/log4j2-debug.xml)
 ./scripts/smoke-boot.sh [--keep]       # boot en arrière-plan, attend 4444+5555, échoue sur ERROR/FATAL (logs/server-smoke.log)
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
+python3 -I scripts/bot.py walk [--moves 5]  # bot Cra headless : déplacements A* vérifiés + reconnexion (serveur lancé ; make bot MOVES=…)
+python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank] [-v]
+                                       # bot autonome (compte bot/bot créé si absent, Cra « Bot-Cra » créé par AA) : ville d'Astrub
+                                       # niv. 1-39 puis Tainéla (Berceau) dès 40, Flèche Enflammée sinon Magique, sorts montés, banque à 90 % pods
+                                       # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
+python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
+                                       # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
+python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C]  # place un perso (serveur ARRÊTÉ)
+python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
+                                       # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
+                                       # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
+python3 -I scripts/test-spell.py [--spell 370] [--level N] [--errors-log …/server/logs/errors.log] [-v]
+                                       # testeur de sort en combat (serveur lancé) : Cra « Bug-Testeur » (compte bot) reçoit le sort,
+                                       # va à Astrub, engage un groupe et lance le sort ; vérifie l'invocation attendue (GA;181) et
+                                       # l'absence de nouvelle exception serveur. Niveau de sort auto = max permis par le niveau du perso
 python3 -I scripts/create-character.py # (re)crée « The Lynx » (Sacrieur 200, Dofus + items >100 jets parfaits +1 PA/PM, sorts niv. 6, au Kanojedo) ; serveur ARRÊTÉ ; --dry-run, --name, --map/--cell, --min-item-level, --delete
                                        # rejouable (supprime/recrée le perso du même nom) ; à relancer après make reset-db, qui efface les persos
 ./scripts/configure-client.sh          # patch client/config.xml (connserver local dans <conf>) + FlashPlayerTrust + versions.swf
@@ -55,6 +71,14 @@ python3 -I scripts/patch-client-chat-scroll.py [--check]    # chat qui remonte e
 python3 -I scripts/patch-client-mods.py [--check | --source-only]  # compile mods/client/as2 (ffdec) + injecte un DoAction dans loader.swf
 ./scripts/set-account-permissions.sh [compte] [masque]  # make gm : compte MJ (défaut test 1) -> téléportation par double-clic sur la carte (natif client + Araknemu BaM)
 ./scripts/install-ffdec.sh             # make install-ffdec : ffdec 26.5.0 dans tools/ffdec (SHA-256 du JAR vérifié)
+python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--mode curve|linear] [--points [--points-slowdown 1.5 --points-size 22]] [--check] [--restore]
+                                       # 60 FPS (pas dans configure-client.sh ; validé en jeu le 29/11) : en-tête loader/core/soma + clips/sprites
+                                       # re-timés ×3 (images répétées), interpolées pour les fichiers listés (110/111 = Sacrieur) ;
+                                       # --points : chiffres de dégâts recalés (×1,5 plus lents, taille 22 ; sauvegarde *.points.orig)
+                                       # originaux dans client/clips.fps-orig/ ; ~35 sprites à scripts de frames non re-timés ;
+                                       # sorts/gfx/UI laissés tels quels à 60 FPS (plus rapides : jugés « parfaits » par l'humain)
+python3 -I scripts/patch-client-fight-move-speed.py [--factor 0.75] [--check] [--restore]  # déplacements en combat ×0,75 (Sprite#moveToCell)
+python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
@@ -132,4 +156,38 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Araknemu `GoToGeolocation`. Compte `test` créé avec `PERMISSIONS=1` par `reset-db.sh` ; `make gm` sinon.
 - **Raccourcis perso du client** : stockés dans le SO `undefinedSHARED_OBJECT_SHORTCUTS` (login inconnu à l'init du
   KeyManager) ; l'humain a `NEXTTURN` = Espace et `SH0..SH4` = ` 1 2 3 4.
+- **Client 60 FPS (29/11)** : la cadence est celle de l'en-tête de `loader.swf` (20 d'origine) ; les déplacements sont au temps
+  réel (`Sprite#basicMove`, pas `min(dt, 50 ms)` → à 20 FPS les images de combat > 50 ms ralentissaient les déplacements),
+  mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`) vont ×3.
+  Interpoler les sprites (lignes ou Catmull-Rom) n'apporte qu'un gain modeste : ~15 % des changements sont des remplacements
+  de dessin non interpolables. Mesurer les vrais FPS : `patch-client-debug-console.py` puis `/console` et `/fps` en jeu.
+  Patchs client par insertion : le nom de classe est dans ExportAssets, le code est le DoInitAction suivant.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
+- **Bot (`scripts/bot.py` + `scripts/dofusbot/`)** : compte `bot` ajouté en base par le script (pas par `reset-db.sh`) ;
+  `make reset-db` l'efface avec son perso, le prochain lancement recrée les deux. Spawn Cra = Incarnam 10300 case 320 ; route vers
+  Astrub (14 cartes) par le graphe `MAP_TRIGGER` (bords de carte inclus). Case praticable = `movement > 1` (ArakneUtils
+  `CellMovement#walkable`) — **`convert_starloco.py#decode_cells` utilise `> 0`** (recalage des arrivées de téléport possiblement
+  faux sur les cases d'objets interactifs). Un téléport ne part qu'en fin de déplacement : arrivé sur un déclencheur, il faut en
+  sortir puis y revenir. Araknemu met **tous** les sorts de classe dans le grimoire dès le niveau 1 (`SpellBookService#load`) :
+  le bot n'utilise Flèche Enflammée (165) qu'à partir du niveau 6, comme en jeu normal.
+- **Invocations (Arakne, sort 370)** : le sort ne faisait rien car le monstre 246 manquait (`EntityNotFoundException:
+  Monster 246 is not found` dans `server/logs/errors.log`, rien côté client). StarLoco remplit les grades absents par
+  `-1` en fin de liste ; le convertisseur écartait tout le monstre (20 monstres, surtout des invocations). En plus, pour
+  les effets 181/185/405, StarLoco lit le 2e paramètre comme un **niveau** (`getGradeByLevel`) et Araknemu comme un
+  **numéro de grade** 1-indexé (`GradeSet#get`) : le convertisseur traduit niveau -> grade (valeur 1..n gardée telle
+  quelle). Assertion : les invocations des sorts de classe et de parchemin visent un monstre/grade existant.
+  Les ~160 invocations restantes vers des monstres absents sont des sorts WIP StarLoco ou 3 sorts de monstres
+  (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé) dont la cible est corrompue dans le dump. Test : `scripts/test-spell.py`.
+- **Entrées de donjon (PNJ « Donner la clef et rentrer »)** : l'action StarLoco 15 (`map,cellule,clef,carte exigée`)
+  est convertie en `REM_OBJECT clef,1,1` (réponse visible seulement avec la clef) + `TELEPORT` + `LEAVE`, appliqués
+  dans l'ordre de la clé primaire (`LEAVE` < `REM_OBJECT` < `TELEPORT`). Araknemu ne sait pas vérifier la « carte
+  exigée » (4e argument) : le convertisseur s'en sert pour réparer le dump. Exemple : chez Ernesto Rouste (Fungus,
+  carte 11927), le dump proposait la réponse 4580 des Blops, d'où une entrée chez les Blops. Règle : réponse d'un
+  autre donjon, ou unique réponse sans action (DV / « trousseau de clefs » 1.39), remplacée par l'entrée orpheline
+  de la carte (Fungus 766, Kitsounes 2577, Abraknyde 2927). Copies du PNJ hors de l'entrée (labyrinthes) rendues
+  muettes. Questions initiales StarLoco `carte,question|…` (un modèle sur plusieurs cartes) lues par carte
+  (PNJ des Blops). Assertion : chaque entrée n'est proposée que depuis sa carte. Restent cassés dans le dump :
+  Donjon Ensablé (2944, dialogue qui n'y mène pas), Forgerons (carte 2085 absente du client), labyrinthes
+  (actions StarLoco 16/981 non converties). Outils : `test-npc-response.py`, `move-character.py`, `give-items.py`.
+- **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
+  le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

@@ -21,6 +21,7 @@ pour octet (tri systématique, aucun horodatage).
 from __future__ import annotations
 
 import re
+import struct
 import sys
 import urllib.parse
 import zlib
@@ -38,6 +39,7 @@ EFFECT_JAVA = SERVER / "src/main/java/fr/quatrevieux/araknemu/data/constant/Effe
 FIGHT_MODULES = SERVER / "src/main/java/fr/quatrevieux/araknemu/game/fight/module"
 DATASET_JAVA = SERVER / "src/test/java/fr/quatrevieux/araknemu/game/GameDataSet.java"
 CLIENT_MAPS = ROOT / "client" / "data" / "maps"
+CLIENT_LANG = ROOT / "client" / "data" / "lang" / "swf"
 RECOVERED_KEYS = ROOT / "data" / "map-keys-recovered.csv"
 OUT_DIR = ROOT / "build"
 OUT_SQL = OUT_DIR / "seed-araknemu.sql"
@@ -47,7 +49,9 @@ DOC_REPORT = ROOT / "docs" / "conversion-report.md"
 # Positions de départ validées par Araknemu avec le client 1.29.1 (GameDataSet.pushRaces) :
 # statue d'Incarnam et Astrub. Vérifiées ci-dessous contre les cartes converties.
 START_MAP, START_CELL = 10300, 320
-ASTRUB_MAP, ASTRUB_CELL = 10340, 250
+# Statues d'Astrub par classe (StarLoco scripts/data/Breed.lua, ASTRUB_STATUES) : (carte, cellule)
+ASTRUB_STATUES = {1: (7398, 299), 2: (7545, 311), 3: (7442, 255), 4: (7392, 282), 5: (7332, 337), 6: (7446, 299),
+                  7: (7361, 192), 8: (7427, 267), 9: (7378, 338), 10: (7395, 357), 11: (7336, 198), 12: (8035, 384)}
 RACE_IDS = list(range(1, 13))
 MAX_SPELL_LEARN_LEVEL = 100  # au-delà : sorts "Dopeul" (niveau 200) absents de 1.29
 
@@ -155,6 +159,18 @@ def araknemu_fight_effect_ids() -> set[int]:
     return ids
 
 
+def araknemu_invocation_effect_ids() -> set[str]:
+    """Effets dont param1 = monstre et param2 = grade (MonsterService#load(min).get(max)) : 181, 185, 405."""
+    txt = (FIGHT_MODULES / "MonsterInvocationModule.java").read_text(encoding="utf-8")
+    ids = set(re.findall(r"\.register\((\d+)\s*,\s*new\s+(?:Monster|Static|KillAndReplaceBy)InvocationHandler\(", txt))
+    if "181" not in ids:
+        raise SystemExit("Parsing des handlers d'invocation suspect")
+    return ids
+
+
+INVOCATION_EFFECTS = araknemu_invocation_effect_ids()
+
+
 def _dataset_method(name: str) -> str:
     txt = DATASET_JAVA.read_text(encoding="utf-8")
     start = txt.index(f"public GameDataSet {name}(")
@@ -226,6 +242,22 @@ def decrypt_map_data(data: str, key_hex: str) -> str:
     for i in range(0, len(data) - 1, 2):
         out.append(chr(int(data[i:i + 2], 16) ^ ord(key[(i // 2 + offset) % len(key)])))
     return urllib.parse.unquote("".join(out))
+
+
+def load_client_item_ids(candidates) -> set[int] | None:
+    """IDs d'objets (parmi `candidates`) connus du client (`items_fr_*.swf`), ou None si le client est absent.
+
+    Le client 1.29.1 coupe la connexion à l'entrée en jeu d'un personnage qui possède un objet dont il
+    ignore le modèle. Dans le bytecode AS des fichiers de langue, un ID est poussé en entier
+    (0x07 + int32 LE) ou en double (0x06 + float64 LE).
+    """
+    files = sorted(CLIENT_LANG.glob("items_fr_*.swf")) if CLIENT_LANG.is_dir() else []
+    if not files:
+        return None
+    data = b"".join(zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
+                    for raw in (f.read_bytes() for f in files))
+    return {i for i in candidates
+            if b"\x07" + struct.pack("<i", i) in data or b"\x06" + struct.pack("<d", float(i)) in data}
 
 
 def load_client_maps() -> dict[int, tuple[str, Path]] | None:
@@ -539,7 +571,7 @@ def main() -> int:
     fight_effects = araknemu_fight_effect_ids() | item_effects
     game = load_dump(GAME_SQL, {"maps", "scripted_cells", "monsters", "mobgroups_fix", "drops", "item_template",
                                 "itemsets", "npc_template", "npcs", "npc_questions", "npc_reponses_actions",
-                                "sorts", "subarea_data"})
+                                "sorts", "subarea_data", "objectsactions"})
     login = load_dump(LOGIN_SQL, {"world_base_areas", "world_base_sub_areas"})
     w = SqlWriter()
 
@@ -604,8 +636,7 @@ def main() -> int:
         spells.append((sid, name, max(sprite, 0) if isinstance(sprite, int) else 0, sprite_info,
                        *(levels + [None] * (6 - len(levels))), target))
         s.kept += 1
-    w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
-                      "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
+    # SPELL est écrit après MONSTER_TEMPLATE : les effets d'invocation ont besoin des grades des monstres.
 
     # ---------------- ITEM_SET / ITEM_TEMPLATE
     s = rep.t("ITEM_SET")
@@ -633,11 +664,20 @@ def main() -> int:
 
     s = rep.t("ITEM_TEMPLATE")
     items = []
+    client_items = load_client_item_ids(r[0] for r in game["item_template"])
+    if client_items is None:
+        rep.notes.append("Client absent (`client/data/lang/swf`) : objets NON recoupés avec le client 1.29.1.")
+    else:
+        rep.notes.append("Objets recoupés avec le client 1.29.1 (`items_fr_*.swf`) : un modèle inconnu du client "
+                         "le déconnecte à l'entrée en jeu d'un personnage qui le possède ; ces modèles sont écartés, "
+                         "ainsi que leurs drops et ventes PNJ.")
     for r in sorted(game["item_template"], key=lambda x: x[0]):
         s.source += 1
         iid, itype, name, level, effects, pods, pano, price, cond, weapon = r[:10]
         if iid <= 0:
             s.drop("id <= 0"); continue
+        if client_items is not None and iid not in client_items:
+            s.drop("absent du client 1.29.1"); continue
         if itype not in item_type_ids:
             s.drop("type d'objet inconnu en 1.29"); continue
         if pano not in item_set_ids:
@@ -783,6 +823,11 @@ def main() -> int:
         (mid, name, gfx, _align, grades, colors, stats, stats_infos, mspells, pdvs, points, inits, kmin, kmax, exps,
          ai_type, *_rest) = r
         g_list = [g for g in (grades or "").split("|") if g]
+        # StarLoco remplit les grades absents par « -1 » en fin de liste (ex. Arakne 246 : 6 grades + 4 × -1) ;
+        # sans ce nettoyage, tout le monstre était écarté et le sort qui l'invoque ne faisait rien.
+        while g_list and g_list[-1] == "-1":
+            g_list.pop()
+            s.fix("grade vide (-1) en fin de liste ignoré")
         if not g_list:
             s.drop("aucun grade"); sr.drop("aucun grade"); continue
 
@@ -840,6 +885,45 @@ def main() -> int:
         xp_vals = [str(max(int(v), 0)) if re.fullmatch(r"-?\d+", v) else "0" for v in xp_]
         rewards.append((mid, max(min(kmin, kmax), 0), max(kmin, kmax, 0), "|".join(xp_vals)))
         sr.kept += 1
+    # ---------------- SPELL (suite) : effets d'invocation
+    # StarLoco lit le 2e paramètre comme un NIVEAU (SpellEffect#applyEffect_181 -> Monster#getGradeByLevel, sinon
+    # grade aléatoire) ; Araknemu comme un numéro de GRADE 1-indexé (GradeSet#get). Ex. Blop Griotte : niveaux
+    # 30..38 -> grades 1..5. Pour l'Arakne (niveaux 1..6), niveau == grade.
+    s = rep.t("SPELL")
+
+    def fix_invocations(lvl: str | None) -> str | None:
+        if lvl is None:
+            return None
+        f = lvl.split("|")
+        for k in (0, 1):
+            effs = []
+            for e in f[k].split(";"):
+                p = e.split(",")
+                if len(p) > 2 and p[0] in INVOCATION_EFFECTS and p[1].isdigit():
+                    mid_ = int(p[1])
+                    if mid_ not in grade_levels:
+                        s.fix("invocation vers monstre absent (laissée telle quelle)")
+                    else:
+                        lv = grade_levels[mid_]
+                        want = int(p[2]) if p[2].isdigit() else 1
+                        if want in lv:
+                            g = lv.index(want) + 1
+                        elif 1 <= want <= len(lv):  # déjà un numéro de grade (sens officiel 1.29) : conservé
+                            g = want
+                        else:  # StarLoco : grade aléatoire ; ici le grade de niveau le plus proche (déterministe)
+                            g = min(range(len(lv)), key=lambda i: (abs(lv[i] - want), i)) + 1
+                            s.fix("invocation : niveau sans grade -> grade le plus proche")
+                        if str(g) != p[2]:
+                            s.fix("invocation : niveau StarLoco traduit en grade Araknemu")
+                            p[2] = str(g)
+                effs.append(",".join(p))
+            f[k] = ";".join(effs)
+        return "|".join(f)
+
+    spells = [(*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10]) for row in spells]
+    w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
+                      "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
+
     w.table("MONSTER_TEMPLATE", ["MONSTER_ID", "MONSTER_NAME", "GFXID", "COLORS", "AI", "CHARACTERISTICS",
                                  "LIFE_POINTS", "INITIATIVES", "SPELLS"], monsters)
     w.table("MONSTER_REWARD", ["MONSTER_ID", "MIN_KAMAS", "MAX_KAMAS", "EXPERIENCES"], rewards)
@@ -946,9 +1030,12 @@ def main() -> int:
     sq = rep.t("NPC_QUESTION"); sa = rep.t("NPC_RESPONSE_ACTION")
     question_ids = {r[0] for r in game["npc_questions"] if r[0] > 0}
     actions = {}
+    dungeon_need: dict[int, int] = {}  # réponse « donjon » (15) -> carte où doit se trouver le joueur (0 = aucune)
+    starloco_types: dict[int, set] = {}  # réponse -> types d'actions StarLoco (pour ne déplacer que des entrées pures)
     for r in sorted(game["npc_reponses_actions"], key=lambda x: (x[0], x[1], x[2])):
         sa.source += 1
         rid, typ, args = r[0], r[1], (r[2] or "").strip()
+        starloco_types.setdefault(rid, set()).add(typ)
         if typ == 1:
             if args.upper() == "DV":
                 act = ("LEAVE", "")
@@ -966,13 +1053,38 @@ def main() -> int:
             act = ("TELEPORT", f"{tm},{tc}")
         elif typ == -1:
             act = ("BANK", "")
+        elif typ == 229 and rid == 3373:
+            # Ganymède Ylfot (Incarnam) : le script Lua téléporte à la statue d'Astrub de la classe
+            # (ASTRUB_STATUES) et sauve la position = action native GOTO_ASTRUB d'Araknemu.
+            # (229 sert aussi au bateau, réponse 2358 : non géré.)
+            act = ("GOTO_ASTRUB", "")
+        elif typ == 15:
+            # Téléportation donjon StarLoco (Action.java case 15) : « map,cellule,clef,carte du PNJ ».
+            # Avec clef : téléporte puis retire 1 clef. Araknemu : REM_OBJECT clef,1,1 (réponse affichée seulement si
+            # le joueur a la clef) + TELEPORT + LEAVE (actions appliquées dans l'ordre de la clé primaire :
+            # LEAVE < REM_OBJECT < TELEPORT, le dialogue est fermé avant le téléport).
+            try:
+                tm, tc, key = (int(v) for v in args.split(",")[:3])
+            except ValueError:
+                sa.drop("donjon (15) illisible"); continue
+            if tm not in map_infos or not 0 <= tc < map_infos[tm].cells:
+                sa.drop("donjon (15) vers carte absente"); continue
+            if key > 0 and key not in item_ids:
+                sa.drop("donjon (15) : clef absente des objets"); continue
+            extra = [("LEAVE", "")] + ([("REM_OBJECT", f"{key},1,1")] if key > 0 else [])
+            for a in extra:
+                if (rid, a[0]) not in actions:
+                    actions[(rid, a[0])] = (rid, a[0], a[1])
+            act = ("TELEPORT", f"{tm},{tc}")
+            need = args.split(",")[3] if len(args.split(",")) > 3 else "0"
+            dungeon_need[rid] = int(need) if need.lstrip("-").isdigit() and int(need) > 0 else 0
+            sa.fix("donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE")
         else:
             sa.drop(f"type d'action StarLoco non supporté"); continue
         if (rid, act[0]) in actions:
             sa.drop("doublon (réponse, action)"); continue
         actions[(rid, act[0])] = (rid, act[0], act[1])
         sa.kept += 1
-    w.table("NPC_RESPONSE_ACTION", ["RESPONSE_ID", "ACTION", "ARGUMENTS"], list(actions.values()))
 
     questions = []
     for r in sorted(game["npc_questions"], key=lambda x: x[0]):
@@ -984,8 +1096,7 @@ def main() -> int:
         prm = [x for x in re.split(r"[;,]", params) if x.strip()]
         questions.append((qid, ";".join(rids)[:100], ";".join(prm)[:100], "" if cond == "-1" else cond[:256]))
         sq.kept += 1
-    w.table("NPC_QUESTION", ["QUESTION_ID", "RESPONSE_IDS", "PARAMETERS", "CONDITIONS"], questions)
-    qids = {q[0] for q in questions}
+    qids = {q[0] for q in questions}  # NPC_QUESTION est écrit après NPC (réparation des entrées de donjon)
 
     st = rep.t("NPC_TEMPLATE")
     templates, tpl_question = [], {}
@@ -998,9 +1109,18 @@ def main() -> int:
             st.fix("doublons retirés des boutiques")
         store = ",".join(dict.fromkeys(store_ids))
         templates.append((tid, gfx, sx, sy, 1 if sex == 1 else 0, c1, c2, c3, acc, extra, art, store or None))
-        q = str(initq or "").split("|")[0].split(";")[0]
-        if q.isdigit() and int(q) in qids:
-            tpl_question[tid] = q
+        # StarLoco (NpcTemplate.LegacyData) : « question » ou « carte,question|carte,question… » (modèle placé sur
+        # plusieurs cartes ; carte inconnue -> première entrée). Clé None = toutes cartes.
+        per_map: dict = {}
+        for part in [x for x in str(initq or "").split("|") if x]:
+            m_, _, q_ = part.rpartition(",")
+            q_ = q_.split(";")[0]
+            if q_.isdigit() and int(q_) in qids and (not m_ or m_.isdigit()):
+                per_map.setdefault(int(m_) if m_ else None, q_)
+        if per_map:
+            if len(per_map) > 1 or None not in per_map:
+                st.fix("question initiale par carte (carte,question|…)")
+            tpl_question[tid] = per_map
         st.kept += 1
     w.table("NPC_TEMPLATE", ["NPC_TEMPLATE_ID", "GFXID", "SCALE_X", "SCALE_Y", "SEX", "COLOR1", "COLOR2", "COLOR3",
                              "ACCESSORIES", "EXTRA_CLIP", "CUSTOM_ARTWORK", "STORE_ITEMS"], templates)
@@ -1019,9 +1139,93 @@ def main() -> int:
         if (mid, cid) in seen:
             sn.drop("doublon (carte, cellule)"); continue
         seen.add((mid, cid))
-        npcs.append((len(npcs) + 1, tid, mid, cid, orient if 0 <= orient <= 7 else 1, tpl_question.get(tid, "")))
+        pm = tpl_question.get(tid, {})
+        npcs.append((len(npcs) + 1, tid, mid, cid, orient if 0 <= orient <= 7 else 1,
+                     pm.get(mid) or pm.get(None) or next(iter(pm.values()), "")))
         sn.kept += 1
+
+    # Entrées de donjon : StarLoco ne téléporte que si le joueur est sur la carte exigée (4e argument), ce
+    # qu'Araknemu ne sait pas vérifier. Dans le dump, certaines questions proposent la réponse d'un AUTRE donjon
+    # (ex. Fungus, carte 11927 : réponse 4580 des Blops, carte 11878 -> entrée chez les Blops). Réparation :
+    # si la question n'est posée que sur une carte et qu'une seule réponse donjon orpheline exige cette carte,
+    # elle la remplace (Fungus : 766) ; sinon le téléport et le retrait de clef sont retirés (comportement StarLoco).
+    q_index = {q[0]: i for i, q in enumerate(questions)}
+    next_q = {rid: int(a[2]) for (rid, kind), a in actions.items() if kind == "NEXT"}
+
+    def question_maps() -> dict[int, set[int]]:
+        out: dict[int, set[int]] = {}
+        for n in npcs:
+            todo = [int(n[5])] if n[5] else []
+            while todo:
+                qq = todo.pop()
+                if qq in out and n[2] in out[qq] or qq not in q_index:
+                    continue
+                out.setdefault(qq, set()).add(n[2])
+                todo += [next_q[int(r_)] for r_ in questions[q_index[qq]][1].split(";") if r_ and int(r_) in next_q]
+        return out
+
+    def offered_maps(qmaps) -> dict[int, set[int]]:
+        out: dict[int, set[int]] = {}
+        for qq, maps in qmaps.items():
+            for r_ in questions[q_index[qq]][1].split(";"):
+                if r_:
+                    out.setdefault(int(r_), set()).update(maps)
+        return out
+
+    qmaps = question_maps()
+    offered = offered_maps(qmaps)
+    leave_only = {rid for (rid, _k) in actions if {k for (r2, k) in actions if r2 == rid} == {"LEAVE"}}
+    for qq in sorted(qmaps):
+        if len(qmaps[qq]) != 1:
+            continue
+        here = next(iter(qmaps[qq]))
+        rids = questions[q_index[qq]][1].split(";")
+        missing = [o for o, nd in sorted(dungeon_need.items()) if nd == here and here not in offered.get(o, set())
+                   and (o, "TELEPORT") in actions and str(o) not in rids and starloco_types[o] <= {1, 15}]
+        if len(missing) != 1:
+            continue
+        wrong = [i for i, r_ in enumerate(rids) if r_ and dungeon_need.get(int(r_)) not in (None, 0, here)]
+        leaves = [i for i, r_ in enumerate(rids) if r_ and int(r_) in leave_only]
+        slot = wrong[0] if wrong else (leaves[0] if len(leaves) == 1 else None)
+        if slot is None:
+            continue
+        sq.fix("donjon : " + ("réponse d'un autre donjon" if wrong else "réponse sans action (DV/trousseau)")
+               + " remplacée par l'entrée de cette carte")
+        rids[slot] = str(missing[0])
+        offered.setdefault(missing[0], set()).add(here)
+        questions[q_index[qq]] = (qq, ";".join(rids), *questions[q_index[qq]][2:])
+        qmaps = question_maps()
+        offered = offered_maps(qmaps)
+    # Même PNJ placé à l'entrée ET dans les salles du donjon (labyrinthes) : hors de la carte d'entrée, StarLoco
+    # refuse (« pas sur la bonne carte ») ; Araknemu renverrait au début en prenant une clef -> PNJ muet là.
+    offered = offered_maps(qmaps)
+
+    def reachable_questions(start: str) -> set[int]:
+        seen_q, todo = set(), [int(start)] if start else []
+        while todo:
+            qq = todo.pop()
+            if qq in seen_q or qq not in q_index:
+                continue
+            seen_q.add(qq)
+            todo += [next_q[int(r_)] for r_ in questions[q_index[qq]][1].split(";") if r_ and int(r_) in next_q]
+        return seen_q
+
+    for i, n in enumerate(npcs):
+        rids = {int(r_) for qq in reachable_questions(n[5]) for r_ in questions[q_index[qq]][1].split(";") if r_}
+        if any(dungeon_need.get(r_) and dungeon_need[r_] != n[2] and dungeon_need[r_] in offered.get(r_, set())
+               for r_ in rids):
+            npcs[i] = (*n[:5], "")
+            sn.fix("PNJ d'entrée de donjon placé hors de l'entrée : rendu muet")
     w.table("NPC", ["NPC_ID", "NPC_TEMPLATE_ID", "MAP_ID", "CELL_ID", "ORIENTATION", "QUESTIONS"], npcs)
+    qmaps = question_maps()
+    offered = offered_maps(qmaps)
+    for r_, need in sorted(dungeon_need.items()):
+        if need and r_ in offered and need not in offered[r_]:
+            for kind in ("TELEPORT", "REM_OBJECT"):
+                actions.pop((r_, kind), None)
+            sa.fix("donjon proposé hors de sa carte : téléport retiré (StarLoco refuse aussi)")
+    w.table("NPC_QUESTION", ["QUESTION_ID", "RESPONSE_IDS", "PARAMETERS", "CONDITIONS"], questions)
+    w.table("NPC_RESPONSE_ACTION", ["RESPONSE_ID", "ACTION", "ARGUMENTS"], list(actions.values()))
 
     # ---------------- PLAYER_RACE
     s = rep.t("PLAYER_RACE")
@@ -1037,7 +1241,7 @@ def main() -> int:
             s.fix(f"sorts de classe absents retirés", len(missing))
         races.append((rid, b["RACE_NAME"], b["RACE_STATS"], b["START_DISCERNMENT"], b["START_PODS"], b["START_LIFE"],
                       b["PER_LEVEL_LIFE"], b["STATS_BOOST"], "|".join(map(str, sp)), START_MAP, START_CELL,
-                      ASTRUB_MAP, ASTRUB_CELL, b["DEFAULT_CLOSE_COMBAT"], b["DEFAULT_WEAPON_ABILITY"],
+                      *ASTRUB_STATUES[rid], b["DEFAULT_CLOSE_COMBAT"], b["DEFAULT_WEAPON_ABILITY"],
                       b["WEAPONS_ABILITIES"]))
         s.kept += 1
     w.table("PLAYER_RACE", ["RACE_ID", "RACE_NAME", "RACE_STATS", "START_DISCERNMENT", "START_PODS", "START_LIFE",
@@ -1047,7 +1251,9 @@ def main() -> int:
 
     # ---------------- Assertions d'intégrité
     rep.check("12 races présentes", len(races) == 12 and [r[0] for r in races] == RACE_IDS)
-    for label, (m, c) in (("départ Incarnam", (START_MAP, START_CELL)), ("Astrub", (ASTRUB_MAP, ASTRUB_CELL))):
+    checks = [("départ Incarnam", (START_MAP, START_CELL))]
+    checks += [(f"statue d'Astrub race {rid}", mc) for rid, mc in sorted(ASTRUB_STATUES.items())]
+    for label, (m, c) in checks:
         ok = m in map_infos and c in map_infos[m].walkable
         rep.check(f"carte {label} {m} cellule {c} présente et praticable", ok)
     for r in races:
@@ -1073,6 +1279,12 @@ def main() -> int:
                           if e and int(e.split(":")[0]) not in item_effects)
     rep.check("0 effet d'objet/panoplie inconnu d'Effect.java", unknown_item_eff + unknown_set_eff == 0,
               f"{unknown_item_eff + unknown_set_eff}")
+    if client_items is not None:
+        unknown_items = sum(1 for it in items if it[0] not in client_items)
+        rep.check("objets : tous connus du client 1.29.1", unknown_items == 0, str(unknown_items))
+    bad_ref = sum(1 for d in drops.values() if d[1] not in item_ids) + \
+        sum(1 for t in templates for x in re.split(r"[,;]", t[11] or "") if x and int(x) not in item_ids)
+    rep.check("drops et boutiques PNJ : objets tous présents", bad_ref == 0, str(bad_ref))
     bad_trig = sum(1 for t in triggers.values() if t[0] not in map_infos or int(t[3].split(",")[0]) not in map_infos)
     rep.check("triggers : cartes source et cible toutes présentes", bad_trig == 0, str(bad_trig))
     bad_arrival = sum(1 for t in triggers.values()
@@ -1092,6 +1304,24 @@ def main() -> int:
     bad_mspell = sum(1 for mo in monsters for g in mo[8].split("|") for e in g.split(";")
                      if e and int(e.split("@")[0]) not in spell_levels)
     rep.check("sorts de monstres tous présents dans SPELL", bad_mspell == 0, str(bad_mspell))
+    # Effets d'invocation (MonsterInvocationModule : 181, 185, 405) : param1 = monstre, param2 = grade (1-indexé).
+    # Un monstre absent fait échouer le sort en silence (EntityNotFoundException côté serveur).
+    # Contrôle strict sur les sorts accessibles aux joueurs (classes + parchemins StarLoco `objectsactions` type 6) ;
+    # quelques sorts de monstres/WIP StarLoco visent des monstres corrompus ou absents (comptés dans le rapport).
+    player_spells = {int(x) for r in races for x in r[8].split("|") if x} | {
+        int(a[2]) for a in game["objectsactions"] if str(a[1]) == "6" and str(a[2]).isdigit()}
+    bad_invoc = sorted({(row[0], int(p[1]), int(p[2])) for row in spells if row[0] in player_spells
+                        for lvl in row[4:10] if lvl
+                        for e in lvl.split("|")[0].split(";") + lvl.split("|")[1].split(";") if e
+                        for p in [e.split(",")] if p[0] in INVOCATION_EFFECTS
+                        and (int(p[1]) not in grade_levels or not 1 <= int(p[2]) <= len(grade_levels[int(p[1])]))})
+    rep.check("sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents", not bad_invoc,
+              ", ".join(f"sort {a}→{b}@{c}" for a, b, c in bad_invoc[:10]) or "0")
+    bad_rem = sum(1 for a in actions.values() if a[1] == "REM_OBJECT" and int(a[2].split(",")[0]) not in item_ids)
+    rep.check("PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents", bad_rem == 0, str(bad_rem))
+    bad_dj = sorted(r_ for r_, need in dungeon_need.items() if need and (r_, "TELEPORT") in actions
+                    and r_ in offered and offered[r_] != {need})
+    rep.check("PNJ : entrées de donjon proposées seulement depuis leur carte", not bad_dj, str(bad_dj[:10]) if bad_dj else "0")
     bad_npc_q = sum(1 for n in npcs if n[5] and int(n[5]) not in qids)
     rep.check("PNJ : questions initiales toutes présentes", bad_npc_q == 0, str(bad_npc_q))
     for excluded in (1184, 7787):
@@ -1105,7 +1335,7 @@ def main() -> int:
         "proviennent des données 1.29 officielles embarquées dans Araknemu (`GameDataSet.java`), StarLoco ne les "
         "stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).",
         f"Toutes les races démarrent sur la statue d'Incarnam ({START_MAP}:{START_CELL}), point d'apparition validé par "
-        f"Araknemu avec le client 1.29.1 ; Astrub = {ASTRUB_MAP}:{ASTRUB_CELL}.",
+        f"Araknemu avec le client 1.29.1 ; statues d'Astrub par classe (`ASTRUB_STATUES` StarLoco).",
         "Drops : StarLoco a un taux décimal par grade ; Araknemu un taux entier unique. On prend le max des grades, "
         "arrondi et borné à [1, 100] — les drops très rares (< 1 %) sont donc relevés à 1 %.",
         "Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.",

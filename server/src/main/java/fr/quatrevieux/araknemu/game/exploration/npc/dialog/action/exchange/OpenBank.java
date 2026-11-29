@@ -50,6 +50,12 @@ public final class OpenBank implements Action {
         final Bank bank = service.load(player.account());
 
         if (payBankTax(player, bank)) {
+            // The action is triggered from an NPC dialog response : the dialog must be closed before
+            // starting the bank exchange, otherwise InteractionHandler#start fails with "Player is busy"
+            if (player.interactions().interacting()) {
+                player.interactions().stop();
+            }
+
             player.interactions().start(bank.exchange(player).dialog());
         }
     }

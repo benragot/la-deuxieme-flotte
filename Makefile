@@ -6,7 +6,7 @@ JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependenci
 LOG_FILE  := logs/server.log
 DB_NAME   ?= araknemu_clean
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db smoke login configure-client patch-client unpatch-client install-ffdec gm
+.PHONY: help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
@@ -66,11 +66,21 @@ reset-db: ## Recrée la base (conversion + seed + compte test). EFFACE les perso
 	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
 	./scripts/reset-db.sh
 
+reload-data: ## Reconvertit et recharge les données de jeu (sorts, monstres, cartes…) en GARDANT les personnages
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+	./scripts/reset-db.sh --keep-players
+
 smoke: _jar _config ## Smoke-test : boot + login test/test, puis arrêt (serveur arrêté requis)
 	./scripts/smoke-boot.sh --keep && python3 -I scripts/smoke-login.py; $(MAKE) -s stop
 
 login: ## Teste le login realm test/test sans client (serveur lancé)
 	python3 -I scripts/smoke-login.py
+
+bot: ## Bot Cra headless (compte bot) : MOVES déplacements A* sur sa carte (serveur lancé)
+	python3 -I scripts/bot.py walk --moves $(or $(MOVES),5)
+
+bot-run: ## Bot Cra autonome : FIGHTS combats (Astrub puis Tainéla, sorts, banque) (serveur lancé)
+	python3 -I scripts/bot.py run --fights $(or $(FIGHTS),10)
 
 configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
 	./scripts/configure-client.sh

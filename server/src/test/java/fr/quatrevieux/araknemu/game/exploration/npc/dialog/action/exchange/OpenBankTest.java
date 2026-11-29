@@ -87,6 +87,23 @@ class OpenBankTest extends GameBaseCase {
     }
 
     @Test
+    void applyFromOpenedDialogShouldCloseTheDialogFirst() {
+        Interaction dialog = org.mockito.Mockito.mock(Interaction.class);
+        org.mockito.Mockito.when(dialog.start()).thenReturn(dialog);
+        player.interactions().start(dialog);
+
+        requestStack.clear();
+        factory.create(new ResponseAction(1, "BANK", "")).apply(player);
+
+        org.mockito.Mockito.verify(dialog).stop();
+        requestStack.assertAll(
+            new ExchangeCreated(ExchangeType.BANK),
+            new StorageList(container.get(BankService.class).load(player.account()))
+        );
+        assertInstanceOf(ExchangeDialog.class, player.interactions().get(Interaction.class));
+    }
+
+    @Test
     void applyWithCostPayedByPlayer() {
         Bank bank = container.get(BankService.class).load(player.account());
 

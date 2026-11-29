@@ -6,6 +6,8 @@
 #   4. seed converti
 #   5. mods/sql/*.sql (ordre lexical, idempotents, jamais ACCOUNT/PLAYER)
 #   6. compte de test local
+# --keep-players : recharge seulement les données de jeu (seed + mods/sql) dans la base existante, sans DROP :
+#   comptes et personnages conservés (le seed ne fait que DELETE/INSERT sur ses propres tables de données).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
@@ -15,10 +17,29 @@ TEST_USER="${TEST_USER:-test}"
 TEST_PASS="${TEST_PASS:-test}"
 TEST_PERMISSIONS="${TEST_PERMISSIONS:-1}"   # 1 = ACCESS : maître de jeu (téléportation par la carte, console)
 
-if [[ "${1:-}" != "--no-convert" ]]; then
+CONVERT=1; KEEP_PLAYERS=0
+for arg in "$@"; do
+    case "$arg" in
+        --no-convert) CONVERT=0 ;;
+        --keep-players) KEEP_PLAYERS=1 ;;
+        *) echo "Option inconnue : $arg (--no-convert, --keep-players)" >&2; exit 2 ;;
+    esac
+done
+
+if [[ $CONVERT == 1 ]]; then
     python3 -I "$ROOT/scripts/convert_starloco.py"
 fi
 [[ -f "$SEED" ]] || { echo "Seed absent : $SEED" >&2; exit 1; }
+
+if [[ $KEEP_PLAYERS == 1 ]]; then
+    mariadb -N "$DB_NAME" -e "SELECT 1 FROM PLAYER LIMIT 1" >/dev/null \
+        || { echo "Base $DB_NAME absente : lancer sans --keep-players" >&2; exit 1; }
+    if grep -qE '^(DROP|CREATE|ALTER|TRUNCATE)|^DELETE FROM `(ACCOUNT|PLAYER|PLAYER_ITEM|PLAYER_SPELL|BANK|BANK_ITEM)`' "$SEED"; then
+        echo "REFUS : le seed touche le schéma ou des données joueur" >&2; exit 1
+    fi
+fi
+
+if [[ $KEEP_PLAYERS == 0 ]]; then
 
 echo "==> (Re)création de la base $DB_NAME et de l'utilisateur $DB_USER"
 mariadb <<SQL
@@ -35,6 +56,7 @@ SQL
 
 echo "==> Schéma Araknemu"
 mariadb "$DB_NAME" < "$SCHEMA"
+fi
 
 echo "==> Seed StarLoco converti"
 mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$SEED"
@@ -48,14 +70,20 @@ for mod in "$ROOT"/mods/sql/*.sql; do
     mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$mod"
 done
 
+if [[ $KEEP_PLAYERS == 0 ]]; then
 echo "==> Compte de test '$TEST_USER'"
 mariadb "$DB_NAME" <<SQL
 INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
 VALUES ('$TEST_USER', '$TEST_PASS', 'Testeur', $TEST_PERMISSIONS, 'DELETE?', 'DELETE');
 SQL
+fi
 
 echo "==> Comptage exact"
 for t in $(mariadb -N "$DB_NAME" -e "SHOW TABLES"); do
     printf '%-24s %s\n' "$t" "$(mariadb -N "$DB_NAME" -e "SELECT COUNT(*) FROM \`$t\`")"
 done
-echo "OK : base $DB_NAME prête (compte $TEST_USER / $TEST_PASS)"
+if [[ $KEEP_PLAYERS == 1 ]]; then
+    echo "OK : données de jeu rechargées dans $DB_NAME (comptes et personnages conservés)"
+else
+    echo "OK : base $DB_NAME prête (compte $TEST_USER / $TEST_PASS)"
+fi
