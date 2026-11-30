@@ -19,7 +19,7 @@ _global.LDDF.register("chat", function(loader)
    CH.scale = _global.LDDF.cfgNumber("CHAT_FONT_SCALE", 1.15, 1, 2);
    CH.group = _global.LDDF.cfgNumber("CHAT_GROUP_DAMAGES", 1, 0, 1) == 1;
    CH.idleFrames = 45;
-   CH.colors = new Array("#4D4D4D", "#8B4513", "#1E64D2", "#1E9628", "#D21E1E");
+   CH.colors = new Array("#4D4D4D", "#8B4513", "#1E64D2", "#3CC24A", "#D21E1E");
    CH.queue = new Array();
    CH.buf = new Array();
    CH.idle = 0;
