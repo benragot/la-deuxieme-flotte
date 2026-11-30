@@ -92,10 +92,10 @@ _global.LDDF.register("chat", function(loader)
       }
       CH.kernel = this;
       var text = String(sMsg);
-      var lost = CH.parseLost(text);
-      if (lost != undefined)
+      var lp = CH.parseLP(text);
+      if (lp != undefined)
       {
-         CH.add(lost.name, lost.value);
+         CH.add(lp.kind, lp.name, lp.value);
          return undefined;
       }
       CH.flush();
@@ -138,13 +138,36 @@ _global.LDDF.register("chat", function(loader)
    {
       return s.length >= e.length && s.substr(s.length - e.length) == e;
    };
-   CH.parseLost = function(text)
+   // « X perd N PDV. » (kind lost), « X gagne N PDV. » (win), « X n'a rien subi. » (none, vol de vie à 0)
+   CH.parseLP = function(text)
    {
       if (this.tplLost == undefined)
       {
          this.tplLost = this.template("LOST_LP", true);
+         this.tplWin = this.template("WIN_LP", true);
+         this.tplNone = this.template("NOCHANGE_LP", false);
       }
-      var t = this.tplLost;
+      var r = this.parse2(this.tplLost, text);
+      if (r != undefined)
+      {
+         r.kind = "lost";
+         return r;
+      }
+      r = this.parse2(this.tplWin, text);
+      if (r != undefined)
+      {
+         r.kind = "win";
+         return r;
+      }
+      var t = this.tplNone;
+      if (t != undefined && text.indexOf(t.pre) == 0 && this.endsWith(text, t.post) && text.length > t.pre.length + t.post.length)
+      {
+         return {kind:"none", name:text.substring(t.pre.length, text.length - t.post.length), value:0};
+      }
+      return undefined;
+   };
+   CH.parse2 = function(t, text)
+   {
       if (t == undefined || text.indexOf(t.pre) != 0 || !this.endsWith(text, t.post))
       {
          return undefined;
@@ -156,7 +179,7 @@ _global.LDDF.register("chat", function(loader)
          return undefined;
       }
       var v = Number(inner.substring(m + t.mid.length));
-      if (isNaN(v))
+      if (isNaN(v) || inner.substring(m + t.mid.length) == "")
       {
          return undefined;
       }
@@ -208,15 +231,17 @@ _global.LDDF.register("chat", function(loader)
    };
 
    // --- 4. Tampon de dégâts, regroupé par entité ---
-   CH.add = function(name, value)
+   // Rapproche le message de son paquet GA 100 (même nom, même valeur signée) : élément + id de la cible
+   CH.add = function(kind, name, value)
    {
       var elem = -1;
       var id = "n:" + name;
+      var signed = kind == "lost" ? -value : value;
       var i = 0;
-      while (i < this.queue.length)
+      while (kind != "none" && i < this.queue.length)
       {
          var q = this.queue[i];
-         if (q.name == name && q.value < 0 && -q.value == value)
+         if (q.name == name && q.value == signed)
          {
             elem = q.elem;
             id = "i:" + q.id;
@@ -225,7 +250,21 @@ _global.LDDF.register("chat", function(loader)
          }
          i++;
       }
-      this.buf.push({id:id, name:name, value:value, elem:elem});
+      if (kind == "none")
+      {
+         // pas de paquet à valeur non nulle : retrouver l'id par une entrée déjà tamponnée du même nom
+         var b = 0;
+         while (b < this.buf.length)
+         {
+            if (this.buf[b].name == name && this.buf[b].id.substr(0, 2) == "i:")
+            {
+               id = this.buf[b].id;
+               break;
+            }
+            b++;
+         }
+      }
+      this.buf.push({kind:kind, id:id, name:name, value:value, elem:elem});
       this.idle = 0;
    };
    CH.flush = function()
@@ -245,7 +284,7 @@ _global.LDDF.register("chat", function(loader)
          var j = 0;
          while (j < groups.length)
          {
-            if (groups[j].id == e.id)
+            if (groups[j].id == e.id && groups[j].kind == e.kind)
             {
                g = groups[j];
                break;
@@ -254,19 +293,43 @@ _global.LDDF.register("chat", function(loader)
          }
          if (g == undefined)
          {
-            g = {id:e.id, name:e.name, total:0, parts:new Array()};
+            g = {kind:e.kind, id:e.id, name:e.name, total:0, parts:new Array()};
             groups.push(g);
          }
          g.total += e.value;
          g.parts.push(e);
          i++;
       }
-      var api = _global.API;
-      var tpl = this.tplLost;
       i = 0;
       while (i < groups.length)
       {
          var gr = groups[i];
+         i++;
+         if (gr.kind == "none")
+         {
+            // « n'a rien subi » : une seule fois, et seulement si l'entité n'a ni perdu ni gagné de PDV
+            var other = false;
+            var o = 0;
+            while (o < groups.length)
+            {
+               if (groups[o].id == gr.id && groups[o].kind != "none")
+               {
+                  other = true;
+               }
+               o++;
+            }
+            if (!other)
+            {
+               this.origShow.call(this.kernel, undefined, this.tplNone.pre + gr.name + this.tplNone.post, "INFO_FIGHT_CHAT");
+            }
+            continue;
+         }
+         var tpl = gr.kind == "win" ? this.tplWin : this.tplLost;
+         if (gr.parts.length == 1 && gr.kind == "win")
+         {
+            this.origShow.call(this.kernel, undefined, tpl.pre + gr.name + tpl.mid + gr.total + tpl.post, "INFO_FIGHT_CHAT");
+            continue;
+         }
          var parts = new Array();
          var n = 0;
          while (n < gr.parts.length)
@@ -278,7 +341,6 @@ _global.LDDF.register("chat", function(loader)
          }
          var line = tpl.pre + gr.name + tpl.mid + "<font color=\"#000000\">" + Math.abs(gr.total) + "</font> (" + parts.join("+") + ")" + tpl.post;
          this.origShow.call(this.kernel, undefined, line, "INFO_FIGHT_CHAT");
-         i++;
       }
    };
    _global.LDDF.addTicker("chat-flush", function()
