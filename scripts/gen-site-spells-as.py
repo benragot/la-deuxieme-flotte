@@ -37,9 +37,12 @@ def main():
         "// lit ses sorts dans spells_fr_*.swf) : info-bulles, PA, portée, zones, effets = valeurs de solomonk.fr.",
         "_global.LDDF.siteSpells = new Object();",
     ]
+    lines.append("_global.LDDF.siteSpellTexts = new Object();")
     for sid in sorted(spells):
         levels = spells[sid]["levels"]
         lines.append(f'_global.LDDF.siteSpells["{sid}"] = [' + ", ".join(lit(lv) for lv in levels) + "];")
+        # nom et description du site (ex. 164 « Flèche Chercheuse » 1.29.1 -> « Flèche Empoisonnée »)
+        lines.append(f'_global.LDDF.siteSpellTexts["{sid}"] = [{lit(spells[sid]["name"])}, {lit(spells[sid]["description"])}];')
     lines += [
         '_global.LDDF.register("site-spells", function(loader)',
         "{",
@@ -55,6 +58,15 @@ def main():
         "         var i = 0;",
         "         while (i < d.length)",
         '            o["l" + (i + 1)] = d[i++];',
+        "         var t = L.siteSpellTexts[String(id)];",
+        "         if (t != undefined)",
+        "         {",
+        "            o.n = t[0];",
+        "            if (t[1] != undefined && t[1] != \"\")",
+        "            {",
+        "               o.d = t[1];",
+        "            }",
+        "         }",
         "      }",
         "      return o;",
         "   };",

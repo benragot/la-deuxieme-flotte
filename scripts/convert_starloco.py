@@ -420,7 +420,8 @@ def load_site_spells_raw() -> dict[int, dict]:
     out: dict[int, dict] = {}
     for path in sorted((ROOT / "data" / "solomonk").glob("*-spells.json")):
         for sp in json.loads(path.read_text(encoding="utf-8"))["sorts"]:
-            out[int(sp["id"])] = {"name": sp["nom"], "levels": [site_level_fields(lv) for lv in sp["niveaux"]]}
+            out[int(sp["id"])] = {"name": sp["nom"], "description": sp.get("description") or "",
+                                  "levels": [site_level_fields(lv) for lv in sp["niveaux"]]}
     return out
 
 
