@@ -334,7 +334,12 @@ _global.LDDF.register("chat", function(loader)
             parts.push("<font color=\"" + c + "\">" + Math.abs(pe.value) + "</font>");
             n++;
          }
-         var line = tpl.pre + gr.name + tpl.mid + "<font color=\"#000000\">" + Math.abs(gr.total) + "</font> (" + parts.join("+") + ")" + tpl.post;
+         // un seul effet : pas de parenthèses, le nombre garde la couleur de son élément
+         var line = tpl.pre + gr.name + tpl.mid + parts[0] + tpl.post;
+         if (parts.length > 1)
+         {
+            line = tpl.pre + gr.name + tpl.mid + "<font color=\"#000000\">" + Math.abs(gr.total) + "</font> (" + parts.join("+") + ")" + tpl.post;
+         }
          this.origShow.call(this.kernel, undefined, line, "INFO_FIGHT_CHAT");
       }
    };
