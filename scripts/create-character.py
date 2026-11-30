@@ -176,6 +176,8 @@ def main():
     parser.add_argument("--server-id", type=int, default=1)
     parser.add_argument("--level", type=int, default=200)
     parser.add_argument("--min-item-level", type=int, default=101)
+    parser.add_argument("--race", type=int, default=RACE_SACRIEUR,
+                        help="classe (1-12 ; défaut 11 = Sacrieur, 9 = Crâ) : sorts de classe + Dopeul 1900+classe")
     parser.add_argument("--sex", type=int, choices=(0, 1), default=0)
     parser.add_argument("--map", type=int, default=KANOJEDO_MAP, help="carte de départ (défaut : temple Kanojedo d'Amakna)")
     parser.add_argument("--cell", type=int, default=KANOJEDO_CELL, help="case de départ")
@@ -206,9 +208,14 @@ def main():
         sys.exit(f"Compte introuvable : {args.account}")
     account_id = int(account[0][0])
 
-    race = query(f"SELECT START_LIFE, PER_LEVEL_LIFE, RACE_SPELLS, MAP_ID, CELL_ID FROM PLAYER_RACE WHERE RACE_ID = {RACE_SACRIEUR}")[0]
+    race = query(f"SELECT START_LIFE, PER_LEVEL_LIFE, RACE_SPELLS, MAP_ID, CELL_ID FROM PLAYER_RACE WHERE RACE_ID = {args.race}")[0]
     start_life, per_level_life = int(race[0]), int(race[1])
     race_spells = [int(s) for s in race[2].split("|")]
+    # sorts spéciaux : « Douleur Partagée » (421) est propre au Sacrieur ; le Dopeul est 1900 + id de classe
+    special_spells = [s for s in SPECIAL_SPELLS if s not in (421, 1911)]
+    if args.race == RACE_SACRIEUR:
+        special_spells.append(421)
+    special_spells.append(1900 + args.race)
     map_id, cell_id = int(race[3]), int(race[4])
     xp = int(query(f"SELECT EXPERIENCE FROM PLAYER_XP WHERE PLAYER_LEVEL = {args.level}")[0][0])
 
@@ -237,7 +244,7 @@ def main():
 
     spells = query(
         "SELECT SPELL_ID, (SPELL_LVL_1<>'')+(SPELL_LVL_2<>'')+(SPELL_LVL_3<>'')+(SPELL_LVL_4<>'')+(SPELL_LVL_5<>'')+(SPELL_LVL_6<>'') "
-        f"FROM SPELL WHERE SPELL_ID IN ({','.join(map(str, race_spells + SPECIAL_SPELLS))})"
+        f"FROM SPELL WHERE SPELL_ID IN ({','.join(map(str, race_spells + special_spells))})"
     )
     spell_levels = {int(sid): int(n or 0) for sid, n in spells}
 
@@ -245,7 +252,7 @@ def main():
 
     def spell_rows(player_expr):
         rows = []
-        for position, sid in enumerate(race_spells + SPECIAL_SPELLS, start=1):
+        for position, sid in enumerate(race_spells + special_spells, start=1):
             level = min(SPELL_LEVEL, spell_levels.get(sid, 0))
             if level < 1:
                 sys.exit(f"Sort {sid} absent ou sans niveau dans SPELL")
@@ -267,7 +274,7 @@ def main():
             print(script)
             return
         subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB], input=script, text=True, check=True)
-        print(f"OK : sorts de {args.name} mis à jour ({len(race_spells) + len(SPECIAL_SPELLS)} sorts).")
+        print(f"OK : sorts de {args.name} mis à jour ({len(race_spells) + len(special_spells)} sorts).")
         return
 
     sql = [
@@ -279,7 +286,7 @@ def main():
         "INSERT INTO PLAYER (ACCOUNT_ID, SERVER_ID, PLAYER_NAME, RACE, SEX, COLOR1, COLOR2, COLOR3, PLAYER_LEVEL, "
         "PLAYER_STATS, MAP_ID, CELL_ID, CHANNELS, BOOST_POINTS, SPELL_POINTS, LIFE_POINTS, PLAYER_EXPERIENCE, "
         "SAVED_MAP_ID, SAVED_CELL_ID, PLAYER_KAMAS) VALUES "
-        f"({account_id}, {args.server_id}, {name}, {RACE_SACRIEUR}, {args.sex}, -1, -1, -1, {args.level}, "
+        f"({account_id}, {args.server_id}, {name}, {args.race}, {args.sex}, -1, -1, -1, {args.level}, "
         f"{sql_str(stats)}, {args.map}, {args.cell}, {sql_str('i*p#$%!?:')}, {boost_points}, 0, {life}, {xp}, "
         f"{map_id}, {cell_id}, 0);",
         "SET @pid := LAST_INSERT_ID();",
@@ -303,8 +310,8 @@ def main():
 
     subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB], input=script, text=True, check=True)
     pid = query(f"SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id}")[0][0]
-    print(f"OK : {args.name} (PLAYER_ID {pid}) — Sacrieur niv. {args.level}, {len(items)} objets, "
-          f"{len(race_spells) + len(SPECIAL_SPELLS)} sorts, {boost_points} points de caractéristique.")
+    print(f"OK : {args.name} (PLAYER_ID {pid}) — classe {args.race} niv. {args.level}, {len(items)} objets, "
+          f"{len(race_spells) + len(special_spells)} sorts, {boost_points} points de caractéristique.")
 
 
 def _b32(value):
