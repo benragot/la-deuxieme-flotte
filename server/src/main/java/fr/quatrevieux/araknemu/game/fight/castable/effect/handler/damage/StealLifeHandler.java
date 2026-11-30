@@ -36,10 +36,12 @@ import org.checkerframework.checker.index.qual.NonNegative;
  */
 public final class StealLifeHandler extends AbstractAttenuableAreaEffectHandler implements EffectHandler, BuffHook {
     private final DamageApplier applier;
+    private final Element element;
 
     public StealLifeHandler(Element element, Fight fight) {
         super(fight);
 
+        this.element = element;
         this.applier = new DamageApplier(element, fight);
     }
 
@@ -73,6 +75,6 @@ public final class StealLifeHandler extends AbstractAttenuableAreaEffectHandler 
         }
 
         // Minimal heal is 1
-        caster.life().heal(caster, Math.max(-damage / 2, 1));
+        caster.life().heal(caster, Math.max(-damage / 2, 1), element);
     }
 }

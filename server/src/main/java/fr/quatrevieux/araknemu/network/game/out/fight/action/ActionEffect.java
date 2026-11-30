@@ -80,7 +80,7 @@ public final class ActionEffect {
     }
 
     /**
-     * Same as {@link #alterLifePoints(FighterData, FighterData, int)}, with the damage element as a third argument.
+     * Same as {@link #alterLifePoints(FighterData, FighterData, int)}, with the damage (or steal life heal) element as a third argument.
      * The vanilla client ignores it; the LDDF chat mod uses it to color the damage by element.
      * Code: 0 = neutral, 1 = earth, 2 = water, 3 = air, 4 = fire (ordinal of {@link Element})
      *

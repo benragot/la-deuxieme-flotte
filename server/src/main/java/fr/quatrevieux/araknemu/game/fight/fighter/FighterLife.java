@@ -50,6 +50,19 @@ public interface FighterLife extends Life {
     public @NonNegative int heal(Fighter caster, @NonNegative int value);
 
     /**
+     * Heal the fighter, and tell which element caused it (ex: element of a steal life effect, sent to the client)
+     *
+     * By default the element is ignored.
+     *
+     * @param element The heal element, or null if unknown
+     *
+     * @see #heal(Fighter, int)
+     */
+    public default @NonNegative int heal(Fighter caster, @NonNegative int value, @Nullable Element element) {
+        return heal(caster, value);
+    }
+
+    /**
      * Apply damage to the fighter (i.e. remove life points)
      *
      * If the fighter is dead, this method will do nothing

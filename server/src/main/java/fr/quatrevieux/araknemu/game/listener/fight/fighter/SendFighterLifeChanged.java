@@ -39,7 +39,7 @@ public final class SendFighterLifeChanged implements Listener<FighterLifeChanged
     public void on(FighterLifeChanged event) {
         final Element element = event.element();
 
-        if (element != null && event.value() < 0) {
+        if (element != null && event.value() != 0) {
             fight.send(ActionEffect.alterLifePoints(event.caster(), event.fighter(), event.value(), element));
         } else {
             fight.send(ActionEffect.alterLifePoints(event.caster(), event.fighter(), event.value()));

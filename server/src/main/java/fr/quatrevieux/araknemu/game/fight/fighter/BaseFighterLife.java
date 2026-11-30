@@ -67,6 +67,11 @@ public final class BaseFighterLife implements FighterLife {
 
     @Override
     public @NonNegative int heal(Fighter caster, @NonNegative int value) {
+        return heal(caster, value, null);
+    }
+
+    @Override
+    public @NonNegative int heal(Fighter caster, @NonNegative int value, @Nullable Element element) {
         if (dead) {
             return 0;
         }
@@ -77,7 +82,7 @@ public final class BaseFighterLife implements FighterLife {
 
         this.current = current + actualHeal;
 
-        fighter.fight().dispatch(new FighterLifeChanged(fighter, caster, actualHeal));
+        fighter.fight().dispatch(new FighterLifeChanged(fighter, caster, actualHeal, element));
         fighter.buffs().onHealApplied(actualHeal);
 
         return actualHeal;

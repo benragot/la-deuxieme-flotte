@@ -53,4 +53,11 @@ class SendFighterLifeChangedTest extends FightBaseCase {
 
         requestStack.assertLast(ActionEffect.alterLifePoints(other.fighter(), player.fighter(), -4, fr.quatrevieux.araknemu.game.fight.castable.effect.Element.FIRE));
     }
+
+    @Test
+    void onFighterHealWithElement() {
+        listener.on(new FighterLifeChanged(player.fighter(), player.fighter(), 7, fr.quatrevieux.araknemu.game.fight.castable.effect.Element.WATER));
+
+        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), player.fighter(), 7, fr.quatrevieux.araknemu.game.fight.castable.effect.Element.WATER));
+    }
 }

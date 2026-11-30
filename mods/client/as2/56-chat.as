@@ -325,11 +325,6 @@ _global.LDDF.register("chat", function(loader)
             continue;
          }
          var tpl = gr.kind == "win" ? this.tplWin : this.tplLost;
-         if (gr.parts.length == 1 && gr.kind == "win")
-         {
-            this.origShow.call(this.kernel, undefined, tpl.pre + gr.name + tpl.mid + gr.total + tpl.post, "INFO_FIGHT_CHAT");
-            continue;
-         }
          var parts = new Array();
          var n = 0;
          while (n < gr.parts.length)
