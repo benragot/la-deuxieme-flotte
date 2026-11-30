@@ -255,7 +255,7 @@ public final class DamageApplier {
             return target.life().heal(caster, Asserter.castNonNegative(-damageValue));
         }
 
-        final int actualDamage = target.life().damage(caster, damageValue, damage.baseDamage());
+        final int actualDamage = target.life().damage(caster, damageValue, damage.baseDamage(), element);
 
         target.buffs().onElementDamageApplied(element, actualDamage);
 

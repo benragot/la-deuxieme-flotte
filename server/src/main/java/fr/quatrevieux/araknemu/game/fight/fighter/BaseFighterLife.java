@@ -19,12 +19,14 @@
 
 package fr.quatrevieux.araknemu.game.fight.fighter;
 
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.fighter.event.FighterDie;
 import fr.quatrevieux.araknemu.game.fight.fighter.event.FighterLifeChanged;
 import fr.quatrevieux.araknemu.game.fight.fighter.event.FighterMaxLifeChanged;
 import fr.quatrevieux.araknemu.util.Asserter;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.checkerframework.checker.index.qual.Positive;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.checkerframework.common.value.qual.IntRange;
 
 /**
@@ -83,6 +85,11 @@ public final class BaseFighterLife implements FighterLife {
 
     @Override
     public @NonNegative int damage(Fighter caster, @NonNegative int value, @NonNegative int baseDamage) {
+        return damage(caster, value, baseDamage, null);
+    }
+
+    @Override
+    public @NonNegative int damage(Fighter caster, @NonNegative int value, @NonNegative int baseDamage, @Nullable Element element) {
         if (dead) {
             return 0;
         }
@@ -95,7 +102,7 @@ public final class BaseFighterLife implements FighterLife {
         max = Math.max(max - (erosion * baseDamage / 100), 1);
 
         this.current = Math.min(newLife, max);
-        fighter.fight().dispatch(new FighterLifeChanged(fighter, caster, -actualDamage));
+        fighter.fight().dispatch(new FighterLifeChanged(fighter, caster, -actualDamage, element));
 
         if (newLife == 0) {
             dead = true;

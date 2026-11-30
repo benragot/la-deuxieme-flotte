@@ -74,6 +74,20 @@ class ActionEffectTest extends FightBaseCase {
     }
 
     @Test
+    void alterLifePointsWithElement() {
+        Fighter fighter = Mockito.mock(Fighter.class);
+        Mockito.when(fighter.id()).thenReturn(123);
+
+        Fighter target = Mockito.mock(Fighter.class);
+        Mockito.when(target.id()).thenReturn(321);
+
+        assertEquals(
+            "GA;100;123;321,-42,1",
+            ActionEffect.alterLifePoints(fighter, target, -42, fr.quatrevieux.araknemu.game.fight.castable.effect.Element.EARTH).toString()
+        );
+    }
+
+    @Test
     void criticalHitSpell() {
         Fighter fighter = Mockito.mock(Fighter.class);
         Mockito.when(fighter.id()).thenReturn(123);

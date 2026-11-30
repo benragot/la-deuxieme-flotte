@@ -21,6 +21,7 @@ package fr.quatrevieux.araknemu.game.listener.fight.fighter;
 
 import fr.quatrevieux.araknemu.core.event.Listener;
 import fr.quatrevieux.araknemu.game.fight.Fight;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.fighter.event.FighterLifeChanged;
 import fr.quatrevieux.araknemu.network.game.out.fight.action.ActionEffect;
 
@@ -36,7 +37,13 @@ public final class SendFighterLifeChanged implements Listener<FighterLifeChanged
 
     @Override
     public void on(FighterLifeChanged event) {
-        fight.send(ActionEffect.alterLifePoints(event.caster(), event.fighter(), event.value()));
+        final Element element = event.element();
+
+        if (element != null && event.value() < 0) {
+            fight.send(ActionEffect.alterLifePoints(event.caster(), event.fighter(), event.value(), element));
+        } else {
+            fight.send(ActionEffect.alterLifePoints(event.caster(), event.fighter(), event.value()));
+        }
     }
 
     @Override

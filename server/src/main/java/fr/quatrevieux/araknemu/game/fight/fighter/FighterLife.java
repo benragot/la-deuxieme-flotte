@@ -20,7 +20,9 @@
 package fr.quatrevieux.araknemu.game.fight.fighter;
 
 import fr.quatrevieux.araknemu.game.world.creature.Life;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import org.checkerframework.checker.index.qual.NonNegative;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.checkerframework.checker.index.qual.Positive;
 
 /**
@@ -83,6 +85,19 @@ public interface FighterLife extends Life {
      * @see fr.quatrevieux.araknemu.game.fight.castable.effect.handler.damage.Damage#baseDamage() To get the base damage parameter
      */
     public @NonNegative int damage(Fighter caster, @NonNegative int value, @NonNegative int baseDamage);
+
+    /**
+     * Apply damage to the fighter, and tell which element caused it (sent to the client for the chat colors)
+     *
+     * By default the element is ignored.
+     *
+     * @param element The damage element, or null if unknown
+     *
+     * @see #damage(Fighter, int, int)
+     */
+    public default @NonNegative int damage(Fighter caster, @NonNegative int value, @NonNegative int baseDamage, @Nullable Element element) {
+        return damage(caster, value, baseDamage);
+    }
 
     /**
      * Modify the erosion rate of the fighter

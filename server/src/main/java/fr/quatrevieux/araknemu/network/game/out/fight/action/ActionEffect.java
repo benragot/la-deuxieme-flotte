@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.network.game.out.fight.action;
 
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.FightBuff;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterData;
 import fr.quatrevieux.araknemu.game.fight.map.FightCell;
@@ -76,6 +77,17 @@ public final class ActionEffect {
      */
     public static ActionEffect alterLifePoints(FighterData caster, FighterData target, int quantity) {
         return new ActionEffect(100, caster, target.id(), quantity);
+    }
+
+    /**
+     * Same as {@link #alterLifePoints(FighterData, FighterData, int)}, with the damage element as a third argument.
+     * The vanilla client ignores it; the LDDF chat mod uses it to color the damage by element.
+     * Code: 0 = neutral, 1 = earth, 2 = water, 3 = air, 4 = fire (ordinal of {@link Element})
+     *
+     * @param element The damage element
+     */
+    public static ActionEffect alterLifePoints(FighterData caster, FighterData target, int quantity, Element element) {
+        return new ActionEffect(100, caster, target.id(), quantity, element.ordinal());
     }
 
     /**
