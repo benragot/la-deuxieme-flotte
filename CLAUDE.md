@@ -33,12 +33,13 @@
 
 ## Makefile (raccourcis)
 
-`make` affiche l'aide. Humain : `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
-**Agents : ne jamais lancer `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
+`make` affiche l'aide. Humain : `make dofus` / `make flotte` (choisit le jeu, (re)démarre le serveur si besoin, ouvre le client), `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
+**Agents : ne jamais lancer `make dofus`, `make flotte` (une cible par dossier de `flavors/`), `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
 
 ## Commandes exactes
 
 ```bash
+make flotte / make dofus               # HUMAIN : jouer à ce jeu en une commande (arrêt, choix, démarrage, client créé si absent, ouverture)
 make use F=flotte                      # change de jeu (serveur arrêté) : base, client, rates de flavors/flotte ; make use F=dofus pour revenir
 make flavor                            # jeu actif ; FLAVOR=flotte <commande> pour une commande ponctuelle sur un autre jeu
 make flavor-client                     # ./scripts/make-flavor-client.sh : clone APFS de client/ si besoin + configure + patch (idempotent)

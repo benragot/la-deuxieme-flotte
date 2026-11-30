@@ -6,16 +6,32 @@ JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependenci
 LOG_FILE  := logs/server.log
 # Flavor active (jeu joué) et sa base : lues par scripts/env.sh (FLAVOR, sinon .flavor, sinon « dofus »)
 FLAVOR_ENV := $(shell bash -c 'source scripts/env.sh >/dev/null && echo "$$FLAVOR $$DB_NAME"')
-ifeq ($(strip $(FLAVOR_ENV))$(filter use,$(MAKECMDGOALS)),)
+FLAVORS   := $(notdir $(wildcard flavors/*))
+ifeq ($(strip $(FLAVOR_ENV))$(filter use $(FLAVORS),$(MAKECMDGOALS)),)
 $(error Jeu (flavor) introuvable : voir FLAVOR ou le fichier .flavor ; disponibles : $(notdir $(wildcard flavors/*)))
 endif
 ACTIVE_FLAVOR := $(word 1,$(FLAVOR_ENV))
 DB_NAME   := $(word 2,$(FLAVOR_ENV))
 
-.PHONY: help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client
+.PHONY: $(FLAVORS) _flavor_client help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client
 
 help: ## Affiche cette aide
+	@for f in $(FLAVORS); do printf "  \033[1mmake %-17s\033[0m %s\n" "$$f" "Jouer à « $$f » en une commande : arrête le serveur, change de jeu, démarre, ouvre le client"; done
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1mmake %-17s\033[0m %s\n", $$1, $$2}'
+
+# make dofus / make flotte (une cible par dossier de flavors/) : RÉSERVÉ À L'HUMAIN (ouvre le client Flash).
+# Ne redémarre pas le serveur s'il tourne déjà sur ce jeu ; crée le client du jeu s'il manque.
+$(FLAVORS):
+	@if pgrep -f "Flash Player.app/Contents/MacOS/Flash Player" >/dev/null; then \
+	  echo "La fenêtre du jeu est ouverte : ferme-la (clic dessus puis ⌘ Cmd + Q), puis relance : make $@"; exit 1; fi
+	@if [ "$(ACTIVE_FLAVOR)" != "$@" ] || ! lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then $(MAKE) -s stop; fi
+	@echo "$@" > .flavor
+	@FLAVOR=$@ $(MAKE) -s flavor _flavor_client start
+	@FLAVOR=$@ ./scripts/start-client.sh
+
+_flavor_client:
+	@c="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$CLIENT_DIR"')"; \
+	test -f "$$c/loader.swf" || { echo "Client de ce jeu absent : création (environ 4 minutes, une seule fois)…"; ./scripts/make-flavor-client.sh; }
 
 run: start client ## Tout lancer : build/DB si besoin, serveur en arrière-plan, puis le client Flash
 

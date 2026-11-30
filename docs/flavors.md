@@ -8,7 +8,8 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 - **Un calque par jeu** dans `flavors/<jeu>/` : réglages, données SQL, surcharges des mods client
   (plus tard : textes du client et contenu écrit en YAML).
 - **Une base et un client par jeu** : les personnages ne se mélangent jamais ; changer de jeu =
-  `make stop`, `make use F=…`, `make start`, relancer le client.
+  `make dofus` ou `make flotte` (fenêtre du jeu fermée) : arrêt du serveur si c'est l'autre jeu, choix du jeu,
+  client créé s'il manque, démarrage, ouverture du client. Briques séparées : `make stop`, `make use F=…`, `make start`.
 - Toute nouvelle mécanique moteur est une option de config au **défaut neutre** ; chaque jeu l'active ou non
   dans son `flavor.env`. Une amélioration du moteur profite donc aux deux jeux.
 

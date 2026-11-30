@@ -19,7 +19,7 @@ Leçons tirées de la première session (jalons 0 à 3). Elles complètent les g
 - Une liste « à vérifier » sans les gestes pour lancer le test ne suffit pas. Le skill `jalon` applique cette règle.
 
 ## Rien de graphique, jamais
-- Interdit : `Flash Player.app`, `scripts/start-client.sh`, `make run`, `make client`, `open …`, `osascript`,
+- Interdit : `Flash Player.app`, `scripts/start-client.sh`, `make run`, `make client`, `make dofus`, `make flotte` (toute cible nommée d'après `flavors/`), `open …`, `osascript`,
   automatisation clavier/souris, outils computer-use sur le client.
 - Pour vérifier un comportement en jeu sans client : scripts protocole (`scripts/smoke-login.py`,
   `scripts/smoke-game.py`) ou tests JUnit. Sinon, donner à l'humain une **check-list de test manuel précise**.
