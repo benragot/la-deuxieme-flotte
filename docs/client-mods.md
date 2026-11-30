@@ -102,3 +102,12 @@ make unpatch-client     # SWF d'origine, SHA-256 vérifiés (retire aussi les co
 
 Garder seulement les correctifs : mettre tous les `MOD_*` à 0 puis `make patch-client` (résultat identique octet pour
 octet au client « correctifs seuls »). En dernier recours : copier à la main `build/client-orig/*` dans `client/`.
+
+## MOD_SITE_SPELLS : sorts de solomonk.fr dans l'interface
+
+Le client lit ses sorts (PA, portée, effets, zones) dans `spells_fr_*.swf`, pas sur le serveur : pour que les
+info-bulles et la portée suivent les sorts du site, `mods/client/as2/60-site-spells.as` (généré par
+`scripts/gen-site-spells-as.py` depuis `data/solomonk/*-spells.json`) remplace, dans `api.lang.getSpellText(id)`,
+les niveaux `l1..l6` des sorts du site. Mise à jour : `python3 -I scripts/solomonk_spells.py`, puis
+`python3 -I scripts/gen-site-spells-as.py`, `make patch-client` et `make reload-data` (serveur arrêté).
+Désactiver : `MOD_SITE_SPELLS=0` dans `mods/client/mods.env`, puis `make patch-client`.

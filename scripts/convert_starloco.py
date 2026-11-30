@@ -401,30 +401,41 @@ def client_spell_level(lvl: list | None) -> str | None:
     ])
 
 
+def site_level_fields(lv: dict) -> list:
+    """Niveau « brut » du site -> 20 champs au format du client 1.29.1 (effet = `[id, min, max, spécial, durée,
+    proba, dés]` : sur le site les dés sont en 9e position, après `""` et un booléen)."""
+    def eff(lst):
+        res = []
+        for e in lst or []:
+            dice = e[8] if len(e) > 8 and isinstance(e[8], str) else (e[6] if len(e) > 6 and isinstance(e[6], str) else "")
+            res.append(list(e[:6]) + [dice])
+        return res
+    brut = list(lv["brut"][:20])
+    brut[0], brut[1] = eff(brut[0]), eff(brut[1])
+    return brut
+
+
+def load_site_spells_raw() -> dict[int, dict]:
+    """{sort: {"name": nom, "levels": [20 champs client, …]}} depuis `data/solomonk/*-spells.json`."""
+    out: dict[int, dict] = {}
+    for path in sorted((ROOT / "data" / "solomonk").glob("*-spells.json")):
+        for sp in json.loads(path.read_text(encoding="utf-8"))["sorts"]:
+            out[int(sp["id"])] = {"name": sp["nom"], "levels": [site_level_fields(lv) for lv in sp["niveaux"]]}
+    return out
+
+
 def load_site_spells() -> dict[int, dict]:
     """Sorts de `data/solomonk/*-spells.json` (produits par `scripts/solomonk_spells.py`), prioritaires sur le client.
 
     Le site (Dofus Rétro, solomonk.fr) est la référence voulue pour les sorts qu'il couvre (aujourd'hui : Crâ).
-    Chaque niveau « brut » a les 20 champs Araknemu (+ un 21e, id interne, ignoré). Un effet du site est
-    `[id, min, max, spécial, durée, proba, "", vrai, dés]` (dés en 9e position) : on le ramène à `[…, proba, dés]`.
+    Chaque niveau a les 20 champs Araknemu (le 21e du site, id interne, est ignoré).
     Retourne {sort: {"name": nom, "levels": [niveau Araknemu (20 champs `|`), …]}}.
     """
     out: dict[int, dict] = {}
-    for path in sorted((ROOT / "data" / "solomonk").glob("*-spells.json")):
-        for sp in json.loads(path.read_text(encoding="utf-8"))["sorts"]:
-            def eff(lst):
-                res = []
-                for e in lst or []:
-                    dice = e[8] if len(e) > 8 and isinstance(e[8], str) else (e[6] if len(e) > 6 and isinstance(e[6], str) else "")
-                    res.append(list(e[:6]) + [dice])
-                return res
-            levels = []
-            for lv in sp["niveaux"]:
-                brut = list(lv["brut"][:20])
-                brut[0], brut[1] = eff(brut[0]), eff(brut[1])
-                levels.append(client_spell_level(brut))
-            if levels and all(levels):
-                out[int(sp["id"])] = {"name": sp["nom"], "levels": levels}
+    for sid, sp in load_site_spells_raw().items():
+        levels = [client_spell_level(f) for f in sp["levels"]]
+        if levels and all(levels):
+            out[sid] = {"name": sp["name"], "levels": levels}
     return out
 
 
