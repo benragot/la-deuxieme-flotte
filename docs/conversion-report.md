@@ -8,7 +8,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `ITEM_TYPE` | 114 | 114 | 0 | - |
 | `AREA` | 53 | 53 | 0 | - |
 | `SUBAREA` | 377 | 377 | 0 | - |
-| `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
+| `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 310 |
 | `maps` | 9360 | 9135 | 225 | clé retrouvée par cryptanalyse: 279, date et mapData alignées sur la version client: 321, places invalides vidées: 3 |
@@ -90,8 +90,9 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] race 10 Sadida : 20 sorts de classe, sorts de départ niveau 1 présents — 181|183|182|200|195|193|192|197|189|198|199|191|186|196|190|194|185|184|188|187
 - [x] race 11 Sacrieur : 20 sorts de classe, sorts de départ niveau 1 présents — 432|433|431|434|435|436|437|438|439|443|440|442|441|444|445|446|447|448|449|450
 - [x] race 12 Pandawa : 20 sorts de classe, sorts de départ niveau 1 présents — 688|686|687|689|690|691|692|693|694|695|696|697|698|699|700|701|702|703|704|705
-- [x] sorts de classe tous repris du client 1.29.1 — []
-- [x] Flèche Enflammée (165) niveau 1 : 6 PA, portée 1-5 (client 1.29.1) — 6|1|5
+- [x] sorts de classe tous repris du client 1.29.1 ou de solomonk.fr — []
+- [x] Flèche Enflammée (165) niveau 1 : 4 PA, portée 1-3 (solomonk.fr) — 4|1|3
+- [x] sorts de solomonk.fr tous appliqués — []
 - [x] 0 portée de sort max < min — 0
 - [x] 0 sort avec nb zones != nb effets — 0
 - [x] 0 effet d'objet/panoplie inconnu d'Effect.java — 0

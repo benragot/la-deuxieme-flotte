@@ -20,6 +20,7 @@ pour octet (tri systématique, aucun horodatage).
 """
 from __future__ import annotations
 
+import json
 import re
 import struct
 import sys
@@ -400,6 +401,33 @@ def client_spell_level(lvl: list | None) -> str | None:
     ])
 
 
+def load_site_spells() -> dict[int, dict]:
+    """Sorts de `data/solomonk/*-spells.json` (produits par `scripts/solomonk_spells.py`), prioritaires sur le client.
+
+    Le site (Dofus Rétro, solomonk.fr) est la référence voulue pour les sorts qu'il couvre (aujourd'hui : Crâ).
+    Chaque niveau « brut » a les 20 champs Araknemu (+ un 21e, id interne, ignoré). Un effet du site est
+    `[id, min, max, spécial, durée, proba, "", vrai, dés]` (dés en 9e position) : on le ramène à `[…, proba, dés]`.
+    Retourne {sort: {"name": nom, "levels": [niveau Araknemu (20 champs `|`), …]}}.
+    """
+    out: dict[int, dict] = {}
+    for path in sorted((ROOT / "data" / "solomonk").glob("*-spells.json")):
+        for sp in json.loads(path.read_text(encoding="utf-8"))["sorts"]:
+            def eff(lst):
+                res = []
+                for e in lst or []:
+                    dice = e[8] if len(e) > 8 and isinstance(e[8], str) else (e[6] if len(e) > 6 and isinstance(e[6], str) else "")
+                    res.append(list(e[:6]) + [dice])
+                return res
+            levels = []
+            for lv in sp["niveaux"]:
+                brut = list(lv["brut"][:20])
+                brut[0], brut[1] = eff(brut[0]), eff(brut[1])
+                levels.append(client_spell_level(brut))
+            if levels and all(levels):
+                out[int(sp["id"])] = {"name": sp["nom"], "levels": levels}
+    return out
+
+
 def load_client_maps() -> dict[int, tuple[str, Path]] | None:
     """Index {map_id: (date, fichier swf)} de client/data/maps, ou None si le client est absent."""
     if not CLIENT_MAPS.is_dir():
@@ -751,6 +779,8 @@ def main() -> int:
     # nom ; StarLoco ne fournit plus que le sprite d'animation et les cibles d'effets (SPELL_TARGET).
     client_spells = load_client_spells()
     from_client: set[int] = set()
+    site_spells = load_site_spells()
+    from_site: set[int] = set()
     if client_spells is None:
         rep.notes.append("Client absent (`client/data/lang/swf`) : sorts StarLoco 1.39 NON remplacés par ceux du "
                          "client 1.29.1 (portées, PA et effets faux).")
@@ -797,6 +827,22 @@ def main() -> int:
                 continue
             if client_spells is not None:
                 s.fix("sort inconnu du client 1.29.1 (données StarLoco gardées)")
+        site = site_spells.get(sid)
+        if site is not None:
+            # solomonk.fr fait foi : niveaux et nom remplacés ; cibles StarLoco gardées seulement si mêmes effets
+            def ids_(lvl_: str) -> list[str]:
+                return [e.split(",")[0] for k in (0, 1) for e in lvl_.split("|")[k].split(";") if e]
+            levels = list(site["levels"])
+            try:
+                sl_lvl = convert_spell_level(r[4], fight_effects, Stats())
+            except ValueError:
+                sl_lvl = None
+            if str(r[10] or "").strip() not in ("", "0") and (sl_lvl is None or ids_(sl_lvl) != ids_(levels[0])):
+                r = (*r[:10], "")
+                s.fix("sort du site : SPELL_TARGET StarLoco retiré (effets différents)")
+            name = site["name"]
+            from_site.add(sid)
+            s.fix("sort remplacé par les données de solomonk.fr")
         # Araknemu exige des niveaux contigus à partir du niveau 1
         while levels and levels[-1] is None:
             levels.pop()
@@ -1101,7 +1147,7 @@ def main() -> int:
         return "|".join(f)
 
     # sorts du client : le 2e paramètre est déjà un numéro de grade (Arakne 370 : 246,1..6)
-    spells = [row if row[0] in from_client else (*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10])
+    spells = [row if row[0] in from_client or row[0] in from_site else (*row[:4], *(fix_invocations(l) for l in row[4:10]), row[10])
               for row in spells]
     w.table("SPELL", ["SPELL_ID", "SPELL_NAME", "SPELL_SPRITE", "SPELL_SPRITE_ARG", "SPELL_LVL_1", "SPELL_LVL_2",
                       "SPELL_LVL_3", "SPELL_LVL_4", "SPELL_LVL_5", "SPELL_LVL_6", "SPELL_TARGET"], spells)
@@ -1449,12 +1495,15 @@ def main() -> int:
         rep.check(f"race {r[0]} {r[1]} : {len(sp)} sorts de classe, sorts de départ niveau 1 présents",
                   len(sp) >= 3 and all(int(x) in spell_levels for x in sp), r[8])
     if client_spells is not None:
-        not_client = sorted({int(x) for r in races for x in r[8].split("|") if x} - from_client)
-        rep.check("sorts de classe tous repris du client 1.29.1", not not_client, str(not_client[:10]))
+        not_client = sorted({int(x) for r in races for x in r[8].split("|") if x} - from_client - from_site)
+        rep.check("sorts de classe tous repris du client 1.29.1 ou de solomonk.fr", not not_client, str(not_client[:10]))
         fe = next((row for row in spells if row[0] == 165), None)
         fe1 = fe[4].split("|") if fe else []
-        rep.check("Flèche Enflammée (165) niveau 1 : 6 PA, portée 1-5 (client 1.29.1)",
-                  fe1[2:5] == ["6", "1", "5"], "|".join(fe1[2:5]))
+        want = ["4", "1", "3"] if 165 in from_site else ["6", "1", "5"]
+        rep.check(f"Flèche Enflammée (165) niveau 1 : {want[0]} PA, portée {want[1]}-{want[2]} "
+                  f"({'solomonk.fr' if 165 in from_site else 'client 1.29.1'})", fe1[2:5] == want, "|".join(fe1[2:5]))
+    missing_site = sorted(set(site_spells) - from_site)
+    rep.check("sorts de solomonk.fr tous appliqués", not missing_site, str(missing_site))
     bad_range = 0
     bad_areas = 0
     for row in spells:
