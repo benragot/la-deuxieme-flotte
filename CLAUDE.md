@@ -227,5 +227,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   (PNJ des Blops). Assertion : chaque entrée n'est proposée que depuis sa carte. Restent cassés dans le dump :
   Donjon Ensablé (2944, dialogue qui n'y mène pas), Forgerons (carte 2085 absente du client), labyrinthes
   (actions StarLoco 16/981 non converties). Outils : `test-npc-response.py`, `move-character.py`, `give-items.py`.
+- **Chat amélioré (`MOD_CHAT`, 30/11, validé en jeu)** : le serveur ajoute l'élément en 3e champ de `GA;100`
+  (`cible,valeur,élément`, ordinal d'`Element` : 0 neutre, 1 terre, 2 eau, 3 air, 4 feu ; dégâts via
+  `DamageApplier`, soins du vol de vie via `StealLifeHandler` ; ignoré par le client d'origine).
+  `mods/client/as2/56-chat.as` regroupe LOST_LP / WIN_LP / NOCHANGE_LP d'une attaque, une ligne par entité :
+  « X perd Z (A+B) PDV. » (total noir, parts colorées), un seul effet sans parenthèses ; « attaque avec <arme> »
+  (accessoire 0 du sprite) ; police du style `ChatTextArea` ×`CHAT_FONT_SCALE`. Tests : `ActionEffectTest`,
+  `SendFighterLifeChangedTest`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.
