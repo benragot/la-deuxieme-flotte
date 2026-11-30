@@ -192,6 +192,14 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   faux sur les cases d'objets interactifs). Un téléport ne part qu'en fin de déplacement : arrivé sur un déclencheur, il faut en
   sortir puis y revenir. Araknemu met **tous** les sorts de classe dans le grimoire dès le niveau 1 (`SpellBookService#load`) :
   le bot n'utilise Flèche Enflammée (165) qu'à partir du niveau 6, comme en jeu normal.
+- **Sorts du Crâ = solomonk.fr (30/11, validé en jeu)** : `scripts/solomonk_spells.py` récupère les 22 sorts du
+  Crâ (6 niveaux) via l'AJAX du site (`get_spell_infos.php`, en-têtes `X-Requested-With` + `Referer` obligatoires)
+  dans `data/solomonk/cra-spells.json` (+ .csv). Le convertisseur les applique **avant** les données du client
+  (assertion : Flèche Enflammée niv. 1 = 4 PA, portée 1-3). Le client lisant ses propres sorts, le mod
+  `MOD_SITE_SPELLS` (`mods/client/as2/60-site-spells.as`, généré par `scripts/gen-site-spells-as.py`) remplace
+  niveaux, nom et description dans `DofusTranslator#getSpellText` ; les icônes restent celles du client (164 et 176
+  renommés : Flèche Empoisonnée, Flèche Persécutrice). Mise à jour : scraper -> générateur -> `make patch-client`
+  -> `make reload-data`. Perso de test : `create-character.py --race 9 --name "Cra Test"`.
 - **Sorts = client 1.29.1 (30/11)** : StarLoco a les sorts **1.39** (ex. Flèche Enflammée 4 PA portée 1-3 au lieu de
   6 PA 1-5 : « vous visez à 5 alors que la portée est de 1 à 3 » en jeu ; 82 des 240 sorts de classe différaient,
   dont les 20 du Crâ). Le convertisseur lit `client/data/lang/swf/spells_fr_*.swf` (évaluateur de littéraux AS2
