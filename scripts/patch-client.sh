@@ -14,15 +14,20 @@ if [[ -f "$FLAVOR_DIR/client.env" ]]; then
     done < <(sed -E 's/#.*//; s/[[:space:]]+$//' "$FLAVOR_DIR/client.env" | grep -E '^[A-Z][A-Z0-9_]*=')
 fi
 echo "Jeu $FLAVOR : client $CLIENT_DIR"
+# Titre d'étape lisible (certaines étapes durent plusieurs minutes) ; SECONDS = durée depuis le début.
+step() { echo; echo "==> [${SECONDS}s] $*"; }
 
+step "Remise des fichiers d'origine"
 ensure_backup
 restore_originals
 
+step "Correctifs du client"
 if flag FIX_LANG_VERSIONS; then python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT_DIR"; fi
 if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scroll.py"   --client "$CLIENT_DIR"; fi
 # Sprites des 12 classes (gfx = classe x 10 + sexe : 10,11 Féca ... 110,111 Sacrieur, 120,121 Pandawa) : interpolés.
 CLASS_SPRITES=10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100,101,110,111,120,121
 if flag MOD_FPS60; then
+    step "Animations à 60 images/s (l'étape la plus longue : 3 à 5 minutes, progression toutes les 5 s)"
     SPELL_SPEED="$(sed -n -E 's/^SPELL_ANIM_SPEED=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
     python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$CLASS_SPRITES" \
         --points --points-slowdown 1.5 --points-size 22 --spell-speed "${SPELL_ANIM_SPEED:-${SPELL_SPEED:-1}}"
@@ -41,12 +46,14 @@ if flag MOD_WIDESCREEN; then
     python3 -I "$ROOT/scripts/patch-client-stage.py" --client "$CLIENT_DIR" --left "${WIDESCREEN_LEFT:-${LEFT:-246}}"
 fi
 # Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
+step "Mods du client (compilation, environ 30 s)"
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" \
     --as2-extra "$FLAVOR_DIR/client/as2"
 # Fichiers de la flavor, seulement dans un client qui lui est propre (jamais client/ de Dofus) :
 #   - cartes transformées (miroir, décor) lues dans flavors/<jeu>/sql/100-*.sql -> data/maps/<id>_<date>.swf ;
 #   - fichiers fournis tels quels (flavors/<jeu>/client/files/, ex. carte du monde clips/maps/<super-zone>.swf).
 if [[ "$(cd "$CLIENT_DIR" && pwd -P)" != "$(cd "$ROOT/client" 2>/dev/null && pwd -P)" ]]; then
+    step "Cartes et carte du monde du jeu $FLAVOR"
     python3 -I "$ROOT/scripts/flavor_maps.py" --flavor "$FLAVOR" --client "$CLIENT_DIR"
     if [[ -d "$FLAVOR_DIR/client/files" ]]; then
         cp -R "$FLAVOR_DIR/client/files/." "$CLIENT_DIR/"
@@ -54,6 +61,7 @@ if [[ "$(cd "$CLIENT_DIR" && pwd -P)" != "$(cd "$ROOT/client" 2>/dev/null && pwd
     fi
 fi
 
+step "Terminé"
 echo "Client patché :"
 while read -r hash rel; do
     now="$(sha256 "$CLIENT_DIR/$rel")"

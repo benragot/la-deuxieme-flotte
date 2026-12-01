@@ -39,6 +39,7 @@ import math
 import shutil
 import struct
 import sys
+import time
 import zlib
 from pathlib import Path
 
@@ -47,6 +48,7 @@ TARGET_FILES = ("loader.swf", "modules/core.swf", "modules/soma.swf")
 RETIME_DIR = "clips/sprites"
 BACKUP_DIR = "clips.fps-orig"
 SPELL_DIR = "clips/spells"  # spell animations (icons/ excluded)
+PROGRESS_EVERY = 5.0  # seconds between two progress lines while re-timing
 SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay")
 
 # --------------------------------------------------------------------------------------------- SWF
@@ -540,7 +542,13 @@ def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_
     stats = Stats()
     files = sorted((client / folder).rglob("*.swf") if recursive else (client / folder).glob("*.swf"))
     done = bad = 0
-    for path in files:
+    started = last = time.monotonic()
+    for n, path in enumerate(files, 1):
+        now = time.monotonic()
+        if now - last >= PROGRESS_EVERY:  # long runs (minutes): show that work goes on
+            last = now
+            print(f"  {folder}: {n - 1}/{len(files)} files ({(n - 1) * 100 // len(files)} %, "
+                  f"{now - started:.0f} s)", flush=True)
         rel = path.relative_to(client)
         backup = backup_root / rel
         source = backup.read_bytes() if backup.exists() else path.read_bytes()
