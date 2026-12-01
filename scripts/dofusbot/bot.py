@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import db, net, spells
+from .flavor import active_flavor
 from .world import B64_INDEX, GameMap, World, decode_path, encode_path
 
 CELL_DURATION = 0.25  # s / case : ordre de grandeur de la course du client (le serveur ne vérifie pas le temps)
@@ -70,15 +71,21 @@ class Zone:
 
 # Tainéla à partir du niveau 40 : testé du niveau 26 au niveau 30, le bot y perdait 5 combats sur 8
 # (groupes de 5 à 8 monstres de niveau ~19) ; à Astrub il gagne tous ses combats jusqu'au niveau 26.
-ZONES = [
-    Zone("Astrub (ville)", {95}, 1, 39),
-    Zone("Tainéla (Berceau)", {30}, 40, 200),
-]
+ZONES_BY_FLAVOR = {
+    "dofus": [
+        Zone("Astrub (ville)", {95}, 1, 39),
+        Zone("Tainéla (Berceau)", {30}, 40, 200),
+    ],
+    # La Deuxième Flotte : l'Île de la Ferraille (cartes de l'ancienne île des Wabbits, sous-zone 161).
+    "flotte": [Zone("Île de la Ferraille", {161}, 1, 200)],
+}
+ZONES = ZONES_BY_FLAVOR.get(active_flavor(), ZONES_BY_FLAVOR["dofus"])
 
 
 class Bot:
     def __init__(self, conn: net.Connection, player_id: int, world: World, log=print, seed=None,
-                 bank_ratio: float = 0.9, use_level_rule: bool = True, max_group_ratio: float = 1.5):
+                 bank_ratio: float = 0.9, use_level_rule: bool = True, max_group_ratio: float = 1.5,
+                 only_maps: set[int] | None = None):
         self.c = conn
         self.player_id = player_id
         self.world = world
@@ -87,6 +94,7 @@ class Bot:
         self.bank_ratio = bank_ratio
         self.use_level_rule = use_level_rule
         self.max_group_ratio = max_group_ratio
+        self.only_maps = only_maps  # zone imposée (tests : --maps), sinon zone selon le niveau
         # exploration
         self.map: GameMap | None = None
         self.cell: int | None = None
@@ -135,7 +143,9 @@ class Bot:
                             self.group_levels[sid] = [int(x) for x in f[7].split(",") if x.isdigit()]
                 elif sprite.startswith("-") and sprite[1:].lstrip("-").isdigit():
                     self.sprites.pop(int(sprite[1:]), None)
-        elif p.startswith("GA") and self.fight is None and not p.startswith("GA;"):
+        elif p.startswith("GA") and self.fight is None:
+            # `GA<id>;1;<sprite>;<chemin>` (notre déplacement) ou `GA;1;<groupe>;<chemin>` (groupe de monstres qui se
+            # déplace tout seul : sans ce suivi le bot marchait vers l'ancienne case du groupe, cf. Yvon sur 825).
             head = p[2:].split(";")
             if len(head) >= 4 and head[1] == "1":
                 sid, target = int(head[2]), decode_path(head[3])[-1][1]
@@ -608,7 +618,7 @@ class Bot:
             self.go_bank()
             return
         zone = self.zone()
-        zone_maps = self.world.maps_in_subareas(zone.subareas)
+        zone_maps = self.only_maps or self.world.maps_in_subareas(zone.subareas)
         if self.map.id not in zone_maps:
             self.log(f"  niveau {self.level} : direction {zone.name}")
             if not self.travel(zone_maps):

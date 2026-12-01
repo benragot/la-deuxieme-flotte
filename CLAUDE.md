@@ -54,13 +54,13 @@ make flavor-client                     # ./scripts/make-flavor-client.sh : clone
 python3 scripts/smoke-login.py         # handshake realm + login test/test sans client (serveur lancé)
 python3 scripts/smoke-game.py          # realm -> jeu -> 1er perso -> entrée en jeu, affiche les pods (Ow) (serveur lancé)
 python3 -I scripts/bot.py walk [--moves 5]  # bot Cra headless : déplacements A* vérifiés + reconnexion (serveur lancé ; make bot MOVES=…)
-python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank] [-v]
+python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank] [--maps 812,838] [-v]
                                        # bot autonome (compte bot/bot créé si absent, Cra « Bot-Cra » créé par AA) : ville d'Astrub
                                        # niv. 1-39 puis Tainéla (Berceau) dès 40, Flèche Enflammée sinon Magique, sorts montés, banque à 90 % pods
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
 python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
                                        # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
-python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C]  # place un perso (serveur ARRÊTÉ)
+python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
@@ -93,6 +93,10 @@ python3 -I scripts/patch-client-fight-move-speed.py [--factor 0.75] [--check] [-
 python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
+python3 -I scripts/build_flavor.py [--flavor flotte] [--check]  # contenu d'un jeu (flavors/<jeu>/content/*.json) -> SQL
+                                       # (flavors/<jeu>/sql/100-*.sql : départ, île isolée + liens générés, sorts, monstres,
+                                       # groupes) + textes client (flavors/<jeu>/client/as2/70-flavor-texts.as) ; puis
+                                       # FLAVOR=flotte make reload-data (serveur du jeu arrêté). Voir docs/flavors.md
 python3 scripts/convert_starloco.py    # conversion seule -> build/seed-araknemu.sql + docs/conversion-report.md
 python3 scripts/recover_map_keys.py    # (re)calcule data/map-keys-recovered.csv (numpy requis, sans -I ; ~15 min ; --benchmark N)
 pkill -f jar-with-dependencies         # arrêter le serveur
@@ -129,6 +133,16 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Un agent teste un autre jeu sans couper le serveur de l'humain : JAR lancé depuis un dossier temporaire avec
   un `config.ini` aux ports 14444/15555 et `DB_NAME=araknemu_flotte` (puis `kill <PID>`, jamais `pkill`).
 
+- **La Deuxième Flotte, île 1 (30/11)** : `flavors/flotte/content/ile-de-la-ferraille.json` (+ dossier de design `.md`).
+  Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 187) : `PLAYER_RACE` est la seule table `PLAYER*`
+  que `reset-db.sh` accepte dans un calque SQL. Monstres/sorts 5001+, groupes 90001+, IA Groovy `server/scripts/ai/Fer*.groovy`
+  (`fight.ai.scripts.path`, rechargées à chaque combat, erreurs seulement au combat → tester avec le bot :
+  `FLAVOR=flotte REALM_PORT=14444 python3 -I scripts/bot.py run --max-group-ratio 3`, zone par jeu dans `dofusbot/bot.py#ZONES_BY_FLAVOR`).
+  Le client ne connaît pas ces monstres/sorts : `MOD_FLAVOR_TEXTS` (calque `flavors/<jeu>/client/as2`, passé à
+  `patch-client-mods.py --as2-extra`) fournit noms et niveaux. Liens entre cartes : beaucoup de bords n'ont pas de
+  déclencheur dans StarLoco ; `build_flavor.py#island_links` les complète (case praticable la plus proche du bord).
+  Instance de test sans couper le serveur de l'humain : JAR + `config.ini` (ports 14444/15555, `fight.ai.scripts.path`
+  absolu) dans un dossier temporaire, `DB_NAME=araknemu_flotte` ; `GAME_PORT=15555` pour `move-character.py`.
 - **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.

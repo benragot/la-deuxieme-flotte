@@ -40,7 +40,9 @@ if flag MOD_WIDESCREEN; then
     LEFT="$(sed -n -E 's/^WIDESCREEN_LEFT=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
     python3 -I "$ROOT/scripts/patch-client-stage.py" --client "$CLIENT_DIR" --left "${WIDESCREEN_LEFT:-${LEFT:-246}}"
 fi
-python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV"
+# Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
+python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" \
+    --as2-extra "$FLAVOR_DIR/client/as2"
 
 echo "Client patché :"
 while read -r hash rel; do

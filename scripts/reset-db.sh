@@ -65,7 +65,8 @@ mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$SEED"
 shopt -s nullglob
 # Calque commun (mods/sql) puis calque de la flavor active (flavors/$FLAVOR/sql), chacun en ordre lexical.
 for mod in "$ROOT"/mods/sql/*.sql "$FLAVOR_DIR"/sql/*.sql; do
-    if grep -qiE '\b(ACCOUNT|PLAYER[A-Z_]*)\b' "$mod"; then
+    # PLAYER_RACE = données de jeu des classes (départ, statue) : seule table PLAYER* permise.
+    if sed 's/PLAYER_RACE//g' "$mod" | grep -qiE '\b(ACCOUNT|PLAYER[A-Z_]*)\b'; then
         echo "REFUS: $mod touche ACCOUNT/PLAYER*" >&2; exit 1
     fi
     echo "==> Mod SQL ${mod#"$ROOT/"}"

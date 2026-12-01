@@ -31,7 +31,10 @@ $(FLAVORS):
 
 _flavor_client:
 	@c="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$CLIENT_DIR"')"; \
-	test -f "$$c/loader.swf" || { echo "Client de ce jeu absent : création (environ 4 minutes, une seule fois)…"; ./scripts/make-flavor-client.sh; }
+	f="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$FLAVOR"')"; \
+	if ! test -f "$$c/loader.swf"; then echo "Client de ce jeu absent : création (environ 4 minutes, une seule fois)…"; ./scripts/make-flavor-client.sh; \
+	elif [ -n "$$(find mods/client "flavors/$$f/client.env" "flavors/$$f/client" -type f -newer "$$c/loader.swf" 2>/dev/null | head -1)" ]; then \
+	  echo "Mods ou textes du client modifiés : mise à jour du client (quelques minutes)…"; ./scripts/patch-client.sh; fi
 
 run: start client ## Tout lancer : build/DB si besoin, serveur en arrière-plan, puis le client Flash
 

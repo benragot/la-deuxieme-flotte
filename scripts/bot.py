@@ -14,6 +14,7 @@ Modes :
 Usage :
   python3 -I scripts/bot.py walk [--moves 5] [--seed N]
   python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank]
+                                [--maps 812,838] [--max-group-ratio 1.5]
 Options communes : [--user bot] [--password bot] [--name Bot-Cra] [-v]
 """
 import argparse
@@ -72,7 +73,8 @@ def run(args, world) -> int:
     def log(msg):
         print(f"[{int(time.monotonic() - t0):5d}s] {msg}", flush=True)
 
-    bot = session(args, world, log, bank_ratio=args.bank_ratio, max_group_ratio=args.max_group_ratio)
+    only = {int(x) for x in args.maps.split(",")} if args.maps else None
+    bot = session(args, world, log, bank_ratio=args.bank_ratio, max_group_ratio=args.max_group_ratio, only_maps=only)
     start_level = bot.level
     log(f"en jeu : {args.name} niveau {bot.level}, carte {bot.map.id} case {bot.cell}, "
         f"pods {bot.pods[0]}/{bot.pods[1]}, sorts {bot.spells.get(161)}/{bot.spells.get(165)} (Magique/Enflammée)")
@@ -126,6 +128,7 @@ def main() -> int:
     ap.add_argument("--bank-ratio", type=float, default=0.9)
     ap.add_argument("--max-group-ratio", type=float, default=1.5,
                     help="n'attaque que les groupes dont la somme des niveaux <= ratio x niveau du bot")
+    ap.add_argument("--maps", help="cartes où chasser (ex. 812,838), au lieu de la zone selon le niveau")
     ap.add_argument("--expect-level", type=int)
     ap.add_argument("--expect-bank", action="store_true")
     args = ap.parse_args()
