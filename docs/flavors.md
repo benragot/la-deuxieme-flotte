@@ -92,6 +92,9 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
   Coup-de-Boulon (type Dofus, sans effet pour l'instant). Drops des monstres = taux et prospection du design.
 - PNJ : Jean-Marteau de la Bricole (plage d'arrivée, 819 case 146) et Gertrude du Dégrippant (village, 832 case 256),
   répliques du design et texte d'introduction de leur quête.
+- Drops provisoires (1/12) : faute de craft, les 19 objets prévus par recette (équipements, armes, consommables,
+  clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×20 (`_drops_sans_craft` du JSON). À retirer
+  avec l'arrivée du craft.
 - Pas encore faits : quêtes suivies (Araknemu ne gère pas les quêtes), craft (pas de métiers), conditions d'objets,
   donjon en 4 salles, mécanique « tôle cassée contre un mur », passif et sort du Fruit d'Écho, Navire-Base.
   Le fond (image `backgroundNum`) des cartes en miroir est retourné par le mod client : à vérifier en jeu.
