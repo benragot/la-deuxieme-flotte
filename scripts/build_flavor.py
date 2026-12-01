@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import convert_starloco as c  # noqa: E402
+import flavor_maps as fm  # noqa: E402
 
 ROOT = c.ROOT
 ELEMENT_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98}
@@ -323,7 +324,56 @@ def island_links(maps: list[int], source_db: str) -> tuple[list[tuple[int, int, 
     return links, kept
 
 
-def build_sql(name: str, content: dict, lang_m: dict, links) -> str:  # noqa: C901
+def island_layout(isl: dict, source_db: str, links) -> tuple[list[tuple], list[tuple[int, int, int, int]]]:
+    """Cartes finales de l'île et tous leurs déclencheurs internes.
+
+    -> ([(carte, mapData, places, x, y, largeur, hauteur)], [(carte, case, carte cible, case cible)]) : cartes en miroir si
+    `mirror` (scripts/flavor_maps.py), décor remplacé (`decor`), coordonnées propres à l'île (`origin`) ;
+    déclencheurs = ceux d'origine entre cartes de l'île + liens ajoutés, cases passées au miroir.
+    """
+    maps = isl["maps"]
+    ids = ",".join(str(m) for m in maps)
+    mirror = bool(isl.get("mirror"))
+    ox, oy = isl.get("origin", [0, 0])
+    decor = {int(k): v for k, v in isl.get("decor", {}).items()}
+    widths, rows = {}, []
+    for mid, w, h, data, places, x, y in db_query(source_db, f"SELECT id, width, height, mapData, IFNULL(places, ''), "
+                                                              f"MAP_X, MAP_Y FROM maps WHERE id IN ({ids}) ORDER BY id"):
+        mid, w = int(mid), int(w)
+        widths[mid] = w
+        nx = ox - int(x) if mirror else int(x) - ox
+        new_places = fm.mirror_places(places, w) if mirror and "|" in places else places
+        rows.append((mid, fm.transform_map(data, w, mirror, decor), new_places, nx, int(y) - oy, w, int(h)))
+    triggers = []
+    for mid, cell, args in db_query(source_db, f"SELECT MAP_ID, CELL_ID, ARGUMENTS FROM MAP_TRIGGER WHERE ACTION = 0 "
+                                               f"AND MAP_ID IN ({ids}) ORDER BY MAP_ID, CELL_ID"):
+        target, tcell = (int(v) for v in args.split(",")[:2])
+        if target in widths:
+            triggers.append((int(mid), int(cell), target, tcell))
+    triggers += list(links)
+    if mirror:
+        triggers = [(m, fm.mirror_cell(c, widths[m]), t, fm.mirror_cell(tc, widths[t])) for m, c, t, tc in triggers]
+    return rows, sorted(triggers)
+
+
+def check_layout(isl: dict, content: dict, rows: list[tuple]) -> None:
+    """Cases du fichier de contenu (cartes finales) : praticables ; images de décor connues du client."""
+    from dofusbot.world import GameMap
+    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
+    errors = []
+    spots = [("départ", isl["start"]["map"], isl["start"]["cell"])]
+    spots += [(f"PNJ {n['id']}", n["map"], n["cell"]) for n in content.get("npcs", [])]
+    for label, mid, cell in spots:
+        if cell not in gms[mid].walkable:
+            errors.append(f"{label} : case {cell} non praticable sur la carte finale {mid}")
+    coords = [(r[3], r[4]) for r in rows]
+    if len(set(coords)) != len(coords):
+        errors.append("deux cartes de l'île aux mêmes coordonnées")
+    if errors:
+        sys.exit("ÉCHEC des assertions de l'agencement :\n  " + "\n  ".join(errors))
+
+
+def build_sql(name: str, content: dict, lang_m: dict, links, layout=None) -> str:  # noqa: C901
     isl = content["island"]
     maps = ",".join(str(m) for m in isl["maps"])
     spell_ids = ",".join(str(s["id"]) for s in content["spells"])
@@ -339,22 +389,30 @@ def build_sql(name: str, content: dict, lang_m: dict, links) -> str:  # noqa: C9
         f"ASTRUB_MAP_ID = {st['map']}, ASTRUB_CELL_ID = {st['cell']};",
         "",
         "-- Île isolée : plus de sortie vers le monde Dofus (bateaux, grottes), plus de PNJ ni de monstres d'origine.",
-        f"DELETE FROM MAP_TRIGGER WHERE MAP_ID IN ({maps}) AND CAST(SUBSTRING_INDEX(ARGUMENTS, ',', 1) AS SIGNED) "
-        f"NOT IN ({maps});",
-        f"UPDATE MAP_TRIGGER SET CONDITIONS = '' WHERE MAP_ID IN ({maps});",
+        f"DELETE FROM MAP_TRIGGER WHERE MAP_ID IN ({maps});",
         f"DELETE FROM NPC WHERE MAP_ID IN ({maps});",
         f"DELETE FROM MONSTER_GROUP_POSITION WHERE MAP_ID IN ({maps});",
         "",
     ]
-    out.append("-- Liens manquants entre cartes voisines de l'île (calculés par build_flavor.py#island_links)")
-    for m, cell, nb, arrival in links:
+    rows, triggers = layout
+    out.append("-- Cartes de l'île (build_flavor.py#island_layout) : miroir, décor remplacé, coordonnées propres ; clé vide =")
+    out.append("-- fichier de carte en clair, écrit dans le client du jeu par scripts/flavor_maps.py (lu ici par ce script).")
+    for mid, data, places, x, y, _w, _h in rows:
+        out.append(f"UPDATE maps SET mapData = '{data}', places = '{places}', `key` = '', MAP_X = {x}, MAP_Y = {y} "
+                   f"WHERE id = {mid};")
+    out.append("")
+    out.append(f"-- Déclencheurs entre cartes de l'île : ceux d'origine + {len(links)} liens ajoutés (build_flavor.py#island_links)")
+    for m, cell, nb, arrival in triggers:
         out.append(f"INSERT INTO MAP_TRIGGER (MAP_ID, CELL_ID, ACTION, ARGUMENTS, CONDITIONS) VALUES "
                    f"({m}, {cell}, 0, '{nb},{arrival}', '') ON DUPLICATE KEY UPDATE ACTION = 0, "
                    f"ARGUMENTS = '{nb},{arrival}', CONDITIONS = '';")
     out.append("")
     for sub, label in isl.get("subarea_names", {}).items():
         out.append(f"UPDATE SUBAREA SET SUBAREA_NAME = {sql(label)} WHERE SUBAREA_ID = {int(sub)};")
-    out.append(f"UPDATE AREA SET AREA_NAME = {sql(isl['name'])} WHERE AREA_ID = {int(isl['area_id'])};")
+    sua = isl.get("superarea", {}).get("id", 0)
+    out.append(f"-- Super-zone {sua} : carte du monde propre au jeu ; téléportation MJ par la carte limitée à cette super-zone.")
+    out.append(f"UPDATE AREA SET AREA_NAME = {sql(isl['name'])}, SUPERAREA_ID = {int(sua)} "
+               f"WHERE AREA_ID = {int(isl['area_id'])};")
     out += ["", "-- Sorts (animations empruntées à des sorts existants)",
             f"DELETE FROM SPELL WHERE SPELL_ID IN ({spell_ids});"]
     for s in content["spells"]:
@@ -448,7 +506,7 @@ def build_sql(name: str, content: dict, lang_m: dict, links) -> str:  # noqa: C9
     return "\n".join(out) + "\n"
 
 
-def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict) -> str:
+def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[tuple]) -> str:
     isl = content["island"]
     lines = [
         "// @flag MOD_FLAVOR_TEXTS",
@@ -456,8 +514,18 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict) -> str:
         "// Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et",
         "// sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.",
         "if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), "
-        "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object()}; }",
+        "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
+        "MAP: new Object(), MIRROR: new Object(), SUA: new Object()}; }",
     ]
+    # Cartes de l'île : coordonnées propres (bandeau, carte du monde), fond retourné pour les cartes en miroir
+    for mid, _data, _places, x, y, _w, _h in rows:
+        lines.append(f'_global.LDDF.ft.MAP["{mid}"] = [{x}, {y}];')
+        if isl.get("mirror"):
+            lines.append(f'_global.LDDF.ft.MIRROR["{mid}"] = true;')
+    sua = isl.get("superarea")
+    if sua:
+        lines.append(f'_global.LDDF.ft.SUPER = {int(sua["id"])};')
+        lines.append(f'_global.LDDF.ft.SUA["{int(sua["id"])}"] = {as2(sua["name"])};')
     for s in content["spells"]:
         lvl = spell_level(s)
         obj = {"n": s["name"], "d": s["description"]}
@@ -501,7 +569,54 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict) -> str:
         "   var L = _global.LDDF;",
         "   L.ftOrig = {M: T.getMonstersText, S: T.getSpellText, SA: T.getMapSubAreaText, A: T.getMapAreaText,",
         "      I: T.getItemUnicText, IS: T.getItemSetText, N: T.getNonPlayableCharactersText,",
-        "      DQ: T.getDialogQuestionText, DR: T.getDialogResponseText};",
+        "      DQ: T.getDialogQuestionText, DR: T.getDialogResponseText, MAP: T.getMapText, AI: T.getMapAreaInfos,",
+        "      SUA: T.getMapSuperAreaText, BUILD: _global.ank.battlefield.MapHandler.prototype.build};",
+        "   // Coordonnées propres à l'île (copie : l'objet d'origine est celui du cache de langue)",
+        "   T.getMapText = function(id)",
+        "   {",
+        "      var o = _global.LDDF.ftOrig.MAP.apply(this, arguments);",
+        "      var p = _global.LDDF.ft.MAP[String(id)];",
+        "      if (p == undefined) { return o; }",
+        "      var r = new Object();",
+        "      for (var k in o) { r[k] = o[k]; }",
+        "      r.x = p[0];",
+        "      r.y = p[1];",
+        "      return r;",
+        "   };",
+        "   // Super-zone du jeu : la carte du monde charge clips/maps/<super-zone>.swf",
+        "   T.getMapAreaInfos = function(sa)",
+        "   {",
+        "      var o = _global.LDDF.ftOrig.AI.apply(this, arguments);",
+        "      var F = _global.LDDF.ft;",
+        "      if (o != undefined && F.SUPER != undefined && F.SA[String(sa)] != undefined)",
+        "      {",
+        "         o.superareaID = F.SUPER;",
+        "         o.superarea = F.SUA[String(F.SUPER)];",
+        "      }",
+        "      return o;",
+        "   };",
+        "   T.getMapSuperAreaText = function(id)",
+        "   {",
+        "      var n = _global.LDDF.ft.SUA[String(id)];",
+        "      return n != undefined ? n : _global.LDDF.ftOrig.SUA.apply(this, arguments);",
+        "   };",
+        "   // Cartes en miroir : les cases le sont déjà (fichiers de carte du jeu), l'image de fond non -> retournée",
+        "   // autour de l'axe central de la carte (cases de x = 0 à (largeur - 1) x CELL_WIDTH).",
+        "   _global.ank.battlefield.MapHandler.prototype.build = function(oMap)",
+        "   {",
+        "      var r = _global.LDDF.ftOrig.BUILD.apply(this, arguments);",
+        "      if (oMap != undefined && _global.LDDF.ft.MIRROR[String(oMap.id)] == true)",
+        "      {",
+        "         var bg = this._mcContainer.ExternalContainer.Ground.background;",
+        "         if (bg != undefined && bg._xscale > 0)",
+        "         {",
+        "            var w = (oMap.width - 1) * _global.ank.battlefield.Constants.CELL_WIDTH;",
+        "            bg._xscale = - bg._xscale;",
+        "            bg._x = w - bg._x;",
+        "         }",
+        "      }",
+        "      return r;",
+        "   };",
         "   T.getNonPlayableCharactersText = function(id)",
         "   {",
         "      var d = _global.LDDF.ft.N[String(id)];",
@@ -592,11 +707,13 @@ def main() -> int:
                     sys.exit(f"ÉCHEC : monstre {m['id']} emprunte le monstre {ref} inconnu du client")
         links, kept = island_links(content["island"]["maps"], args.source_db)
         print(f"{src.name} : {kept} liens d'origine entre cartes voisines, {len(links)} ajoutés")
-        outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links)
+        layout = island_layout(content["island"], args.source_db, links)
+        check_layout(content["island"], content, layout[0])
+        outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links, layout)
         for it in content.get("items", []):
             if it["icon_from"] not in lang_i:
                 sys.exit(f"ÉCHEC : objet {it['id']} emprunte l'icône de l'objet {it['icon_from']} inconnu du client")
-        texts.append(build_as2(src.stem, content, lang_m, lang_i))
+        texts.append(build_as2(src.stem, content, lang_m, lang_i, layout[0]))
     if len(texts) > 1:
         sys.exit("un seul fichier de contenu géré pour l'instant (le mod de textes n'en fusionne pas plusieurs)")
     outputs[fdir / "client" / "as2" / "70-flavor-texts.as"] = texts[0]

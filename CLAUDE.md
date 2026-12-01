@@ -93,6 +93,10 @@ python3 -I scripts/patch-client-fight-move-speed.py [--factor 0.75] [--check] [-
 python3 -I scripts/patch-client-debug-console.py [--check] [--restore]  # /console (puis /fps) pour tout compte ; diagnostic local, hors configure-client.sh
 python3 -I scripts/as2-dis.py client/loader.swf [--find nom | Classe [méthode]]  # désassembleur AS2 (bugs client)
 python3 -I scripts/create-character.py --spells-only         # ajoute/remonte les sorts de The Lynx sans le recréer (serveur ARRÊTÉ)
+python3 scripts/build_flavor_worldmap.py [--flavor flotte] [--preview f.png] [--check]  # carte du monde du jeu
+                                       # (Pillow : SANS -I) -> flavors/<jeu>/client/files/clips/maps/<super-zone>.swf
+python3 -I scripts/flavor_maps.py --flavor flotte --client build/clients/flotte  # fichiers de carte en miroir
+                                       # (appelé par patch-client.sh ; jamais sur client/)
 python3 -I scripts/build_flavor.py [--flavor flotte] [--check]  # contenu d'un jeu (flavors/<jeu>/content/*.json) -> SQL
                                        # (flavors/<jeu>/sql/100-*.sql : départ, île isolée + liens générés, sorts, monstres,
                                        # groupes) + textes client (flavors/<jeu>/client/as2/70-flavor-texts.as) ; puis
@@ -134,7 +138,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   un `config.ini` aux ports 14444/15555 et `DB_NAME=araknemu_flotte` (puis `kill <PID>`, jamais `pkill`).
 
 - **La Deuxième Flotte, île 1 (30/11)** : `flavors/flotte/content/ile-de-la-ferraille.json` (+ dossier de design `.md`).
-  Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 187) : `PLAYER_RACE` est la seule table `PLAYER*`
+  Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 175) : `PLAYER_RACE` est la seule table `PLAYER*`
   que `reset-db.sh` accepte dans un calque SQL. Monstres/sorts 5001+, groupes 90001+, IA Groovy `server/scripts/ai/Fer*.groovy`
   (`fight.ai.scripts.path`, rechargées à chaque combat, erreurs seulement au combat → tester avec le bot :
   `FLAVOR=flotte REALM_PORT=14444 python3 -I scripts/bot.py run --max-group-ratio 3`, zone par jeu dans `dofusbot/bot.py#ZONES_BY_FLAVOR`).
@@ -143,6 +147,18 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   déclencheur dans StarLoco ; `build_flavor.py#island_links` les complète (case praticable la plus proche du bord).
   Instance de test sans couper le serveur de l'humain : JAR + `config.ini` (ports 14444/15555, `fight.ai.scripts.path`
   absolu) dans un dossier temporaire, `DB_NAME=araknemu_flotte` ; `GAME_PORT=15555` pour `move-character.py`.
+  Base de test séparée quand le serveur de l'humain tourne : `FLAVOR=flotte DB_NAME=araknemu_flotte_test
+  SEED=<checkout principal>/build/seed-araknemu.sql ./scripts/reset-db.sh --no-convert` (à supprimer ensuite).
+- **Îles en miroir et carte du monde (1/12)** : l'île est retournée gauche-droite (`mirror`, `origin` du JSON) et son
+  décor Wabbit remplacé (`decor`) par `build_flavor.py` (bibliothèque `scripts/flavor_maps.py`) : `UPDATE maps`
+  (mapData, places, clé vide, coordonnées) dans le SQL généré. Le client lit les cases dans ses fichiers de carte :
+  `patch-client.sh` (client d'un autre jeu que dofus) appelle `flavor_maps.py`, qui écrit `<id>_<date>.swf` **en clair**
+  (clé vide → `GDM|id|date|` → pas de « X ») avec l'en-tête du fichier d'origine. Le fond `backgroundNum` est retourné
+  à l'affichage par `70-flavor-texts.as` (`MapHandler#build`, axe = (largeur - 1) x 53 / 2). Cases du JSON = cartes
+  finales. Format d'une case : `flavor_maps.py#decode_cell` (aller-retour exact vérifié sur les 9135 cartes).
+  Carte du monde : super-zone 10 (`getMapAreaInfos` détourné, `AREA.SUPERAREA_ID`), image `clips/maps/10.swf`
+  dessinée par `python3 scripts/build_flavor_worldmap.py` (Pillow, **sans** `-I`) dans `flavors/<jeu>/client/files/`
+  (copié tel quel dans le client du jeu).
 - **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.

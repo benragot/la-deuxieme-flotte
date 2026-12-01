@@ -2,7 +2,79 @@
 // GÉNÉRÉ par scripts/build_flavor.py depuis content/ile-de-la-ferraille.json : ne pas modifier à la main.
 // Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et
 // sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.
-if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object()}; }
+if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), MAP: new Object(), MIRROR: new Object(), SUA: new Object()}; }
+_global.LDDF.ft.MAP["800"] = [2, -3];
+_global.LDDF.ft.MIRROR["800"] = true;
+_global.LDDF.ft.MAP["801"] = [2, -2];
+_global.LDDF.ft.MIRROR["801"] = true;
+_global.LDDF.ft.MAP["802"] = [2, -1];
+_global.LDDF.ft.MIRROR["802"] = true;
+_global.LDDF.ft.MAP["803"] = [2, 0];
+_global.LDDF.ft.MIRROR["803"] = true;
+_global.LDDF.ft.MAP["804"] = [2, 1];
+_global.LDDF.ft.MIRROR["804"] = true;
+_global.LDDF.ft.MAP["812"] = [1, -4];
+_global.LDDF.ft.MIRROR["812"] = true;
+_global.LDDF.ft.MAP["813"] = [1, -3];
+_global.LDDF.ft.MIRROR["813"] = true;
+_global.LDDF.ft.MAP["814"] = [1, -2];
+_global.LDDF.ft.MIRROR["814"] = true;
+_global.LDDF.ft.MAP["815"] = [1, -1];
+_global.LDDF.ft.MIRROR["815"] = true;
+_global.LDDF.ft.MAP["816"] = [1, 0];
+_global.LDDF.ft.MIRROR["816"] = true;
+_global.LDDF.ft.MAP["817"] = [1, 1];
+_global.LDDF.ft.MIRROR["817"] = true;
+_global.LDDF.ft.MAP["818"] = [1, 2];
+_global.LDDF.ft.MIRROR["818"] = true;
+_global.LDDF.ft.MAP["819"] = [1, 3];
+_global.LDDF.ft.MIRROR["819"] = true;
+_global.LDDF.ft.MAP["825"] = [0, -4];
+_global.LDDF.ft.MIRROR["825"] = true;
+_global.LDDF.ft.MAP["826"] = [0, -3];
+_global.LDDF.ft.MIRROR["826"] = true;
+_global.LDDF.ft.MAP["827"] = [0, -2];
+_global.LDDF.ft.MIRROR["827"] = true;
+_global.LDDF.ft.MAP["829"] = [0, 0];
+_global.LDDF.ft.MIRROR["829"] = true;
+_global.LDDF.ft.MAP["830"] = [0, 1];
+_global.LDDF.ft.MIRROR["830"] = true;
+_global.LDDF.ft.MAP["831"] = [0, 2];
+_global.LDDF.ft.MIRROR["831"] = true;
+_global.LDDF.ft.MAP["832"] = [0, 3];
+_global.LDDF.ft.MIRROR["832"] = true;
+_global.LDDF.ft.MAP["833"] = [0, 4];
+_global.LDDF.ft.MIRROR["833"] = true;
+_global.LDDF.ft.MAP["838"] = [-1, -4];
+_global.LDDF.ft.MIRROR["838"] = true;
+_global.LDDF.ft.MAP["839"] = [-1, -3];
+_global.LDDF.ft.MIRROR["839"] = true;
+_global.LDDF.ft.MAP["840"] = [-1, -2];
+_global.LDDF.ft.MIRROR["840"] = true;
+_global.LDDF.ft.MAP["841"] = [-1, -1];
+_global.LDDF.ft.MIRROR["841"] = true;
+_global.LDDF.ft.MAP["842"] = [-1, 0];
+_global.LDDF.ft.MIRROR["842"] = true;
+_global.LDDF.ft.MAP["843"] = [-1, 1];
+_global.LDDF.ft.MIRROR["843"] = true;
+_global.LDDF.ft.MAP["844"] = [-1, 2];
+_global.LDDF.ft.MIRROR["844"] = true;
+_global.LDDF.ft.MAP["845"] = [-1, 3];
+_global.LDDF.ft.MIRROR["845"] = true;
+_global.LDDF.ft.MAP["852"] = [-2, -3];
+_global.LDDF.ft.MIRROR["852"] = true;
+_global.LDDF.ft.MAP["853"] = [-2, -2];
+_global.LDDF.ft.MIRROR["853"] = true;
+_global.LDDF.ft.MAP["854"] = [-2, -1];
+_global.LDDF.ft.MIRROR["854"] = true;
+_global.LDDF.ft.MAP["855"] = [-2, 0];
+_global.LDDF.ft.MIRROR["855"] = true;
+_global.LDDF.ft.MAP["856"] = [-2, 1];
+_global.LDDF.ft.MIRROR["856"] = true;
+_global.LDDF.ft.MAP["1194"] = [0, -1];
+_global.LDDF.ft.MIRROR["1194"] = true;
+_global.LDDF.ft.SUPER = 10;
+_global.LDDF.ft.SUA["10"] = "L'Archipel de la Coupure";
 _global.LDDF.ft.S["5001"] = {n: "Crachat de Mazout", d: "Projette une boulette visqueuse qui colle aux semelles.", l1: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false], l2: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false], l3: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false], l4: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false], l5: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false], l6: [[[96, 5, 8, null, 0, 0, "1d4+4"], [127, 1, null, null, 1, 0, "0d0+1"]], [[96, 8, 11, null, 0, 0, "1d4+7"], [127, 1, null, null, 1, 0, "0d0+1"]], 3, 1, 4, 50, 0, false, true, false, false, 0, 1, 1, 0, "PaPaPaPa", [], [], 0, false]};
 _global.LDDF.ft.S["5002"] = {n: "Coup d'Aile Gras", d: "Une gifle huileuse suffisante pour faire glisser l'adversaire d'une case.", l1: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false], l2: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false], l3: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false], l4: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false], l5: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false], l6: [[[98, 4, 6, null, 0, 0, "1d3+3"], [5, 1, null, null, 0, 0, ""]], [[98, 7, 9, null, 0, 0, "1d3+6"], [5, 1, null, null, 0, 0, ""]], 3, 1, 1, 50, 0, false, true, false, false, 0, 1, 1, 1, "PaPaPaPa", [], [], 0, false]};
 _global.LDDF.ft.S["5003"] = {n: "Morsure au Tétanos", d: "Croque mollets et bottes sans faire le tri. Rappel de vaccin conseillé.", l1: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false], l2: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false], l3: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false], l4: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false], l5: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false], l6: [[[100, 7, 10, null, 0, 0, "1d4+6"]], [[100, 10, 13, null, 0, 0, "1d4+9"]], 3, 1, 1, 50, 0, false, true, false, false, 0, 2, 2, 0, "PaPa", [], [], 0, false]};
@@ -98,7 +170,54 @@ _global.LDDF.register("flavor-texts", function(loader)
    var L = _global.LDDF;
    L.ftOrig = {M: T.getMonstersText, S: T.getSpellText, SA: T.getMapSubAreaText, A: T.getMapAreaText,
       I: T.getItemUnicText, IS: T.getItemSetText, N: T.getNonPlayableCharactersText,
-      DQ: T.getDialogQuestionText, DR: T.getDialogResponseText};
+      DQ: T.getDialogQuestionText, DR: T.getDialogResponseText, MAP: T.getMapText, AI: T.getMapAreaInfos,
+      SUA: T.getMapSuperAreaText, BUILD: _global.ank.battlefield.MapHandler.prototype.build};
+   // Coordonnées propres à l'île (copie : l'objet d'origine est celui du cache de langue)
+   T.getMapText = function(id)
+   {
+      var o = _global.LDDF.ftOrig.MAP.apply(this, arguments);
+      var p = _global.LDDF.ft.MAP[String(id)];
+      if (p == undefined) { return o; }
+      var r = new Object();
+      for (var k in o) { r[k] = o[k]; }
+      r.x = p[0];
+      r.y = p[1];
+      return r;
+   };
+   // Super-zone du jeu : la carte du monde charge clips/maps/<super-zone>.swf
+   T.getMapAreaInfos = function(sa)
+   {
+      var o = _global.LDDF.ftOrig.AI.apply(this, arguments);
+      var F = _global.LDDF.ft;
+      if (o != undefined && F.SUPER != undefined && F.SA[String(sa)] != undefined)
+      {
+         o.superareaID = F.SUPER;
+         o.superarea = F.SUA[String(F.SUPER)];
+      }
+      return o;
+   };
+   T.getMapSuperAreaText = function(id)
+   {
+      var n = _global.LDDF.ft.SUA[String(id)];
+      return n != undefined ? n : _global.LDDF.ftOrig.SUA.apply(this, arguments);
+   };
+   // Cartes en miroir : les cases le sont déjà (fichiers de carte du jeu), l'image de fond non -> retournée
+   // autour de l'axe central de la carte (cases de x = 0 à (largeur - 1) x CELL_WIDTH).
+   _global.ank.battlefield.MapHandler.prototype.build = function(oMap)
+   {
+      var r = _global.LDDF.ftOrig.BUILD.apply(this, arguments);
+      if (oMap != undefined && _global.LDDF.ft.MIRROR[String(oMap.id)] == true)
+      {
+         var bg = this._mcContainer.ExternalContainer.Ground.background;
+         if (bg != undefined && bg._xscale > 0)
+         {
+            var w = (oMap.width - 1) * _global.ank.battlefield.Constants.CELL_WIDTH;
+            bg._xscale = - bg._xscale;
+            bg._x = w - bg._x;
+         }
+      }
+      return r;
+   };
    T.getNonPlayableCharactersText = function(id)
    {
       var d = _global.LDDF.ft.N[String(id)];

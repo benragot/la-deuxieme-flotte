@@ -43,6 +43,16 @@ fi
 # Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" \
     --as2-extra "$FLAVOR_DIR/client/as2"
+# Fichiers de la flavor, seulement dans un client qui lui est propre (jamais client/ de Dofus) :
+#   - cartes transformées (miroir, décor) lues dans flavors/<jeu>/sql/100-*.sql -> data/maps/<id>_<date>.swf ;
+#   - fichiers fournis tels quels (flavors/<jeu>/client/files/, ex. carte du monde clips/maps/<super-zone>.swf).
+if [[ "$(cd "$CLIENT_DIR" && pwd -P)" != "$(cd "$ROOT/client" 2>/dev/null && pwd -P)" ]]; then
+    python3 -I "$ROOT/scripts/flavor_maps.py" --flavor "$FLAVOR" --client "$CLIENT_DIR"
+    if [[ -d "$FLAVOR_DIR/client/files" ]]; then
+        cp -R "$FLAVOR_DIR/client/files/." "$CLIENT_DIR/"
+        echo "Fichiers de la flavor copiés : $(find "$FLAVOR_DIR/client/files" -type f | wc -l | tr -d ' ')"
+    fi
+fi
 
 echo "Client patché :"
 while read -r hash rel; do
