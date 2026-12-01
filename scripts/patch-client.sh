@@ -59,6 +59,17 @@ if [[ "$(cd "$CLIENT_DIR" && pwd -P)" != "$(cd "$ROOT/client" 2>/dev/null && pwd
         cp -R "$FLAVOR_DIR/client/files/." "$CLIENT_DIR/"
         echo "Fichiers de la flavor copiés : $(find "$FLAVOR_DIR/client/files" -type f | wc -l | tr -d ' ')"
     fi
+    # Icônes d'objets empruntées à un objet d'un autre type (liste générée par scripts/build_flavor.py).
+    if [[ -f "$FLAVOR_DIR/client/item-icons.txt" ]]; then
+        icons=0
+        while read -r src dst; do
+            [[ -z "$src" || "$src" == \#* ]] && continue
+            mkdir -p "$CLIENT_DIR/$(dirname "$dst")"
+            cp "$CLIENT_DIR/$src" "$CLIENT_DIR/$dst"
+            icons=$((icons + 1))
+        done < "$FLAVOR_DIR/client/item-icons.txt"
+        echo "Icônes d'objets copiées : $icons"
+    fi
 fi
 
 step "Terminé"

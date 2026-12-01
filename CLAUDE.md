@@ -159,6 +159,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Carte du monde : super-zone 10 (`getMapAreaInfos` détourné, `AREA.SUPERAREA_ID`), image `clips/maps/10.swf`
   dessinée par `python3 scripts/build_flavor_worldmap.py` (Pillow, **sans** `-I`) dans `flavors/<jeu>/client/files/`
   (copié tel quel dans le client du jeu).
+  Sol **en pente** (slope ≠ 1) : le client affiche l'image n° slope sans rotation puis la retourne si gflip → en
+  miroir, changer slope mais **pas** gflip (sinon double retournement : trous bleus dans l'herbe, vu en jeu le 1/12).
+  Remplaçant de décor : même encombrement que l'original (1652, 237 x 304 px, débordait sur les huttes).
+  **Icônes d'objets** : `clips/items/<type>/<gfx>.swf` (`Item#iconFile`) → emprunter l'icône d'un objet d'un autre
+  type ne s'affiche pas ; `build_flavor.py` génère `flavors/<jeu>/client/item-icons.txt` (copie vers
+  `clips/items/<type>/<id>.swf`, faite par `patch-client.sh`) et donne `g = id` à ces objets seulement.
 - **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.

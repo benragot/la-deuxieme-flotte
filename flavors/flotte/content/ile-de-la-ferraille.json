@@ -12,8 +12,8 @@
     "mirror": true,
     "origin": [24, -6],
     "superarea": {"id": 10, "name": "L'Archipel de la Coupure"},
-    "_decor": "Décor qui rappelait l'île des Wabbits remplacé (calques objets 1 et 2 : image d'origine -> image(s) du client ; liste = choix varié selon la case). 108 maison Wabbit -> 65 maison ; 109/110 piliers tête de Wabbit et carotte -> 1518 fourneau de métal ; 111/192 blocs à oreilles -> 1178 caisse ; 112/113 murets à oreilles -> 544/276 rochers ; 69 plant de carotte -> 1549 touffe sèche ; 723/725 tas de carottes -> 1512 tonneaux / 1178 caisse ; statues de Wabbit 194/198/200 -> 1652 tour à canon, 197 -> 1653 épave / 1512 tonneaux.",
-    "decor": {"108": 65, "109": 1518, "110": 1518, "111": 1178, "192": 1178, "112": [544, 276], "113": [544, 276], "69": 1549, "723": 1512, "725": 1178, "194": 1652, "198": 1652, "200": 1652, "197": [1653, 1512]}
+    "_decor": "Décor qui rappelait l'île des Wabbits remplacé (calques objets 1 et 2 : image d'origine -> image(s) du client ; liste = choix varié selon la case). 108 maison Wabbit -> 65 maison ; 109/110 piliers tête de Wabbit et carotte -> 1518 fourneau de métal ; 111/192 blocs à oreilles -> 1178 caisse ; 112/113 murets à oreilles -> 544/276 rochers ; 69 plant de carotte -> 1549 touffe sèche ; 723/725 tas de carottes -> 1512 tonneaux / 1178 caisse ; statues de Wabbit 194/198/200 (environ 80 x 140 px) -> 1518 fourneau de métal / 276 rochers (même encombrement ; 1652 usine, 237 x 304 px, débordait sur les huttes), 197 -> 1653 épave / 1512 tonneaux.",
+    "decor": {"108": 65, "109": 1518, "110": 1518, "111": 1178, "192": 1178, "112": [544, 276], "113": [544, 276], "69": 1549, "723": 1512, "725": 1178, "194": [1518, 276], "198": [1518, 276], "200": [276, 1518], "197": [1653, 1512]}
   },
   "spells": [
     {"id": 5001, "key": "fer_spell_crachat_mazout", "name": "Crachat de Mazout", "sprite_from": 212, "description": "Projette une boulette visqueuse qui colle aux semelles.", "ap": 3, "range": [1, 4], "los": true, "per_turn": 1, "per_target": 1, "cooldown": 0, "area": "Pa", "effects": [["damage", "water", 5, 8], ["pm_loss", 1, 1]]},

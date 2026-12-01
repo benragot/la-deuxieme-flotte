@@ -1,0 +1,13 @@
+# Généré par scripts/build_flavor.py : icônes d'objets copiées par scripts/patch-client.sh
+# (source = icône de l'objet emprunté, destination = clips/items/<type de l'objet>/<id>.swf)
+clips/items/24/96.swf clips/items/15/50001.swf
+clips/items/24/35.swf clips/items/15/50003.swf
+clips/items/65/521.swf clips/items/15/50004.swf
+clips/items/47/51.swf clips/items/15/50005.swf
+clips/items/107/453.swf clips/items/15/50006.swf
+clips/items/24/75.swf clips/items/15/50007.swf
+clips/items/60/69.swf clips/items/15/50008.swf
+clips/items/39/24.swf clips/items/15/50009.swf
+clips/items/40/660.swf clips/items/15/50010.swf
+clips/items/40/241.swf clips/items/15/50012.swf
+clips/items/24/247.swf clips/items/15/50016.swf

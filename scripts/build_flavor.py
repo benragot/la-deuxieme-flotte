@@ -542,6 +542,11 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
         obj = dict(lang_i[it["icon_from"]])  # icône, animation d'arme, usage : ceux de l'objet emprunté
         for k in ("s", "e", "c"):
             obj.pop(k, None)
+        if int(obj["t"]) != it["type"]:
+            # Icône = clips/items/<type>/<gfx>.swf (Item#iconFile) : rangée sous le type de l'objet emprunté.
+            # Copie à clips/items/<type>/<id>.swf (item_icons, faite par patch-client.sh) ; seulement pour un
+            # type différent : l'apparence portée (coiffe, cape, arme) dépend du gfx, garder celui d'origine.
+            obj["g"] = it["id"]
         obj.update({"n": it["name"], "t": it["type"], "d": it["description"], "l": it["level"], "w": it["weight"],
                     "p": it["price"]})
         if it.get("set"):
@@ -679,6 +684,18 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
     return "\n".join(lines) + "\n"
 
 
+def item_icons(content: dict, lang_i: dict) -> str:
+    """Icônes à copier dans le client du jeu (patch-client.sh) : « source destination » relatifs au client,
+    pour les objets dont le type diffère de celui de l'objet emprunté (cf. build_as2)."""
+    lines = ["# Généré par scripts/build_flavor.py : icônes d'objets copiées par scripts/patch-client.sh",
+             "# (source = icône de l'objet emprunté, destination = clips/items/<type de l'objet>/<id>.swf)"]
+    for it in content.get("items", []):
+        src = lang_i[it["icon_from"]]
+        if int(src["t"]) != it["type"]:
+            lines.append(f"clips/items/{src['t']}/{src['g']}.swf clips/items/{it['type']}/{it['id']}.swf")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--flavor", default="flotte")
@@ -713,6 +730,11 @@ def main() -> int:
         for it in content.get("items", []):
             if it["icon_from"] not in lang_i:
                 sys.exit(f"ÉCHEC : objet {it['id']} emprunte l'icône de l'objet {it['icon_from']} inconnu du client")
+            src_icon = Path(args.client) / "clips" / "items" / str(lang_i[it["icon_from"]]["t"]) / \
+                f"{lang_i[it['icon_from']]['g']}.swf"
+            if not src_icon.exists():
+                sys.exit(f"ÉCHEC : objet {it['id']} : icône {src_icon} absente du client")
+        outputs[fdir / "client" / "item-icons.txt"] = item_icons(content, lang_i)
         texts.append(build_as2(src.stem, content, lang_m, lang_i, layout[0]))
     if len(texts) > 1:
         sys.exit("un seul fichier de contenu géré pour l'instant (le mod de textes n'en fusionne pas plusieurs)")

@@ -103,8 +103,12 @@ def transform_map(data: str, width: int, mirror: bool, decor: dict[int, object])
         j = i
         if mirror:
             j = mirror_cell(i, width)
-            c["slope"] = mirror_slope(c["slope"])
-            if c["gnum"]:
+            if c["slope"] != 1:
+                # Sol en pente : le client affiche l'image de la pente (gotoAndStop(slope)), sans rotation, puis
+                # la retourne si gflip. L'image de la pente miroir est déjà le miroir de l'originale : changer
+                # aussi gflip la retournerait une 2e fois (pente à l'envers, trous laissant voir le fond).
+                c["slope"] = mirror_slope(c["slope"])
+            elif c["gnum"]:
                 c["grot"], c["gflip"] = mirror_rot(c["grot"]), 1 - c["gflip"]
             if c["o1"]:
                 c["o1rot"], c["o1flip"] = mirror_rot(c["o1rot"]), 1 - c["o1flip"]
