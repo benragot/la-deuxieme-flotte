@@ -35,6 +35,7 @@ Usage:
     python3 -I scripts/patch-client-framerate.py --fps 60 --retime --interpolate 110,111 [--spell-speed 0.85]
 """
 import argparse
+import hashlib
 import math
 import shutil
 import struct
@@ -541,6 +542,13 @@ def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_
     backup_root = client / BACKUP_DIR
     stats = Stats()
     files = sorted((client / folder).rglob("*.swf") if recursive else (client / folder).glob("*.swf"))
+    settings = repr((k, "*" if interpolate_names == "*" else sorted(interpolate_names), mode, folder, recursive, root))
+    stamp = stamp_path(client, folder)
+    if not check and stamp.exists() and stamp.read_text() == stamp_text(settings, files):
+        print(f"{folder}: already re-timed with these settings, skipped "
+              f"({len(files)} files unchanged since; delete {stamp.relative_to(client)} to force)")
+        return 0
+    stamp.unlink(missing_ok=True)  # written back only once every file is done
     done = bad = 0
     started = last = time.monotonic()
     for n, path in enumerate(files, 1):
@@ -581,11 +589,30 @@ def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_
           f"({mode}: {'all' if interpolate_names == '*' else ', '.join(sorted(interpolate_names)) or 'none'})")
     for s in stats.skipped:
         print(f"  left untouched: {s}")
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(stamp_text(settings, files))
     return 0
+
+
+def stamp_path(client, folder):
+    """Tampon d'un dossier re-timé : réglages + empreinte des fichiers obtenus (backup dir, hors du jeu)."""
+    return client / BACKUP_DIR / (folder.replace("/", "_") + ".stamp")
+
+
+def stamp_text(settings, files):
+    """Le re-timing (plusieurs minutes) n'est refait que si ce texte change : code de ce script, réglages, ou
+    fichiers du dossier (nom + taille ; un fichier remis à l'original ou un client recloné change les tailles)."""
+    h = hashlib.sha256(Path(__file__).read_bytes())
+    h.update(settings.encode())
+    for path in files:
+        h.update(f"{path.name}:{path.stat().st_size}\n".encode())
+    return h.hexdigest() + "\n"
 
 
 def restore_all(client):
     backup_root = client / BACKUP_DIR
+    for stamp in backup_root.glob("*.stamp") if backup_root.exists() else ():
+        stamp.unlink()
     n = 0
     if backup_root.exists():
         for backup in backup_root.rglob("*.swf"):
@@ -742,6 +769,7 @@ def main():
         wrong += retime_all(client, int(k), names, args.check, args.mode)
     if args.spell_speed == 1.0 and not args.check:
         spell_backup = client / BACKUP_DIR / SPELL_DIR
+        stamp_path(client, SPELL_DIR).unlink(missing_ok=True)
         restored = 0
         for backup in sorted(spell_backup.glob("*.swf")) if spell_backup.exists() else ():
             path = client / SPELL_DIR / backup.name

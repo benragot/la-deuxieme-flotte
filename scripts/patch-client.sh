@@ -27,7 +27,7 @@ if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scro
 # Sprites des 12 classes (gfx = classe x 10 + sexe : 10,11 Féca ... 110,111 Sacrieur, 120,121 Pandawa) : interpolés.
 CLASS_SPRITES=10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100,101,110,111,120,121
 if flag MOD_FPS60; then
-    step "Animations à 60 images/s (l'étape la plus longue : 3 à 5 minutes, progression toutes les 5 s)"
+    step "Animations à 60 images/s (3 à 5 minutes la 1re fois, puis sautée tant que rien n'a changé)"
     SPELL_SPEED="$(sed -n -E 's/^SPELL_ANIM_SPEED=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
     python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$CLASS_SPRITES" \
         --points --points-slowdown 1.5 --points-size 22 --spell-speed "${SPELL_ANIM_SPEED:-${SPELL_SPEED:-1}}"

@@ -219,6 +219,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`) vont ×3.
   Interpoler les sprites (lignes ou Catmull-Rom) n'apporte qu'un gain modeste : ~15 % des changements sont des remplacements
   de dessin non interpolables. Mesurer les vrais FPS : `patch-client-debug-console.py` puis `/console` et `/fps` en jeu.
+  Re-timing (~4 min) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code du script + réglages +
+  nom/taille des fichiers) ; `--restore` les efface ; supprimer le tampon pour forcer.
   Patchs client par insertion : le nom de classe est dans ExportAssets, le code est le DoInitAction suivant.
 - **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
 - **Bot (`scripts/bot.py` + `scripts/dofusbot/`)** : compte `bot` ajouté en base par le script (pas par `reset-db.sh`) ;
