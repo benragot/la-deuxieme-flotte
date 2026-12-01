@@ -324,7 +324,58 @@ def island_links(maps: list[int], source_db: str) -> tuple[list[tuple[int, int, 
     return links, kept
 
 
-def island_layout(isl: dict, source_db: str, links) -> tuple[list[tuple], list[tuple[int, int, int, int]]]:
+def place_cells(places: str) -> list[int]:
+    """Cases de placement de combat (« places » : 2 caractères base 64 par case, équipes séparées par « | »)."""
+    return [fm.HI[t[k]] * 64 + fm.HI[t[k + 1]] for t in places.split("|") for k in range(0, len(t) - 1, 2)]
+
+
+def unblock_paths(free, final_of, spots: set[int], must: set[int] = frozenset()) -> frozenset[int]:
+    """Cases de décor remplacé à laisser praticables (objet retiré) pour qu'aucun point utile de la carte
+    (passages, arrivées, départ, PNJ) ne soit coupé d'un autre qu'il rejoignait sans le décor bloquant.
+
+    must : cases qui doivent seulement rester praticables (placements de combat).
+    free : GameMap sans blocage ; final_of(keep) -> GameMap finale. Chemin choisi = celui qui débloque le moins de
+    cases (Dijkstra 0-1 : 1 par case de décor bloquée traversée).
+    """
+    import heapq
+    from dofusbot.world import RESTRICTED
+    keep: set[int] = set()
+    for _ in range(200):
+        gm = final_of(frozenset(keep))
+        blocked = free.walkable - gm.walkable
+        added = {c for c in spots | set(must) if c in blocked}
+        if not added:
+            for a in sorted(c for c in spots if c in gm.walkable):
+                lost = (set(free.reachable(a)) & spots) - set(gm.reachable(a))
+                if not lost:
+                    continue
+                goal = min(lost)
+                dist, came, heap = {a: 0}, {}, [(0, a)]
+                while heap:
+                    d, cell = heapq.heappop(heap)
+                    if cell == goal or d > dist[cell]:
+                        continue
+                    for direction in RESTRICTED:
+                        nxt = free.neighbor(cell, direction)
+                        if nxt is None or nxt not in free.walkable:
+                            continue
+                        nd = d + (1 if nxt in blocked else 0)
+                        if nd < dist.get(nxt, 1 << 30):
+                            dist[nxt], came[nxt] = nd, cell
+                            heapq.heappush(heap, (nd, nxt))
+                cell = goal
+                while cell != a:
+                    if cell in blocked:
+                        added.add(cell)
+                    cell = came[cell]
+                break
+        if not added:
+            return frozenset(keep)
+        keep |= added
+    raise RuntimeError("unblock_paths : pas de convergence")
+
+
+def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple], list[tuple[int, int, int, int]]]:
     """Cartes finales de l'île et tous leurs déclencheurs internes.
 
     -> ([(carte, mapData, places, x, y, largeur, hauteur)], [(carte, case, carte cible, case cible)]) : cartes en miroir si
@@ -336,14 +387,9 @@ def island_layout(isl: dict, source_db: str, links) -> tuple[list[tuple], list[t
     mirror = bool(isl.get("mirror"))
     ox, oy = isl.get("origin", [0, 0])
     decor = {int(k): v for k, v in isl.get("decor", {}).items()}
-    widths, rows = {}, []
-    for mid, w, h, data, places, x, y in db_query(source_db, f"SELECT id, width, height, mapData, IFNULL(places, ''), "
-                                                              f"MAP_X, MAP_Y FROM maps WHERE id IN ({ids}) ORDER BY id"):
-        mid, w = int(mid), int(w)
-        widths[mid] = w
-        nx = ox - int(x) if mirror else int(x) - ox
-        new_places = fm.mirror_places(places, w) if mirror and "|" in places else places
-        rows.append((mid, fm.transform_map(data, w, mirror, decor), new_places, nx, int(y) - oy, w, int(h)))
+    source = db_query(source_db, f"SELECT id, width, height, mapData, IFNULL(places, ''), MAP_X, MAP_Y "
+                                 f"FROM maps WHERE id IN ({ids}) ORDER BY id")
+    widths = {int(r[0]): int(r[1]) for r in source}
     triggers = []
     for mid, cell, args in db_query(source_db, f"SELECT MAP_ID, CELL_ID, ARGUMENTS FROM MAP_TRIGGER WHERE ACTION = 0 "
                                                f"AND MAP_ID IN ({ids}) ORDER BY MAP_ID, CELL_ID"):
@@ -353,19 +399,93 @@ def island_layout(isl: dict, source_db: str, links) -> tuple[list[tuple], list[t
     triggers += list(links)
     if mirror:
         triggers = [(m, fm.mirror_cell(c, widths[m]), t, fm.mirror_cell(tc, widths[t])) for m, c, t, tc in triggers]
+    # Points utiles par carte finale (passages, arrivées, départ, PNJ) : le décor bloquant ne doit pas les couper.
+    spots: dict[int, set[int]] = {}
+    for m, c, t, tc in triggers:
+        spots.setdefault(m, set()).add(c)
+        spots.setdefault(t, set()).add(tc)
+    for mid, cell in [(isl["start"]["map"], isl["start"]["cell"])] + [(n["map"], n["cell"]) for n in npcs]:
+        spots.setdefault(mid, set()).add(cell)
+    from dofusbot.world import GameMap
+    rows = []
+    for mid, w, h, data, places, x, y in source:
+        mid, w, h = int(mid), int(w), int(h)
+        nx = ox - int(x) if mirror else int(x) - ox
+        new_places = fm.mirror_places(places, w) if mirror and "|" in places else places
+        free = fm.transform_map(data, w, mirror, decor, block=False)
+        keep = unblock_paths(GameMap.parse(mid, w, h, free),
+                             lambda k: GameMap.parse(mid, w, h, fm.transform_map(data, w, mirror, decor, keep=k)),
+                             spots.get(mid, set()), set(place_cells(new_places)))
+        rows.append((mid, fm.transform_map(data, w, mirror, decor, keep=keep), new_places, nx, int(y) - oy, w, h,
+                     free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
     return rows, sorted(triggers)
 
 
-def check_layout(isl: dict, content: dict, rows: list[tuple]) -> None:
-    """Cases du fichier de contenu (cartes finales) : praticables ; images de décor connues du client."""
+DECOR_MARGIN = 12  # px de débordement toléré pour un objet de remplacement (au-delà de l'original et de sa case)
+CELL_HALF_W, CELL_HALF_H = 26.5, 13.5  # demi-case du client (CELL_WIDTH 53, CELL_HEIGHT 27)
+
+
+def check_decor(isl: dict, client: str) -> None:
+    """Garde-fou du décor remplacé : chaque image de remplacement tient dans l'encombrement de l'image d'origine
+    (boîte englobante, ancrage sur la case), élargi à la case elle-même et de DECOR_MARGIN px.
+
+    Sinon l'objet déborde sur les cases voisines praticables et cache les personnages (1/12 : caisse 91 x 91 à la
+    place d'un bloc à oreilles 80 x 60, usine 237 x 304 à la place d'une statue). Tailles : scripts/gfx_bounds.py.
+    """
+    import gfx_bounds
+    bounds = gfx_bounds.object_bounds(client)
+    errors = []
+    for src, repl in isl.get("decor", {}).items():
+        src = int(src)
+        if src not in bounds:
+            errors.append(f"décor {src} : image d'origine inconnue du client")
+            continue
+        x0, x1, y0, y1 = bounds[src]
+        ax0, ax1 = min(x0, -CELL_HALF_W) - DECOR_MARGIN, max(x1, CELL_HALF_W) + DECOR_MARGIN
+        ay0, ay1 = min(y0, -CELL_HALF_H) - DECOR_MARGIN, max(y1, CELL_HALF_H) + DECOR_MARGIN
+        for r in repl if isinstance(repl, list) else [repl]:
+            if r not in bounds:
+                errors.append(f"décor {src} -> {r} : image de remplacement inconnue du client")
+                continue
+            rx0, rx1, ry0, ry1 = bounds[r]
+            if rx0 < ax0 or rx1 > ax1 or ry0 < ay0 or ry1 > ay1:
+                errors.append(f"décor {src} ({x1 - x0:.0f} x {y1 - y0:.0f} px) -> {r} ({rx1 - rx0:.0f} x {ry1 - ry0:.0f} px) : "
+                              f"déborde (x {rx0:.0f}..{rx1:.0f} pour {ax0:.0f}..{ax1:.0f}, "
+                              f"y {ry0:.0f}..{ry1:.0f} pour {ay0:.0f}..{ay1:.0f})")
+    if errors:
+        sys.exit("ÉCHEC du garde-fou de décor (python3 -I scripts/gfx_bounds.py <images> pour les tailles) :\n  "
+                 + "\n  ".join(errors))
+
+
+def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> None:
+    """Cases du fichier de contenu (cartes finales) : praticables ; décor bloquant sans couper de chemin."""
     from dofusbot.world import GameMap
     gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
+    free = {r[0]: GameMap.parse(r[0], r[5], r[6], r[7]) for r in rows}  # même carte, cases de décor non bloquées
     errors = []
     spots = [("départ", isl["start"]["map"], isl["start"]["cell"])]
     spots += [(f"PNJ {n['id']}", n["map"], n["cell"]) for n in content.get("npcs", [])]
+    for m, c, t, tc in triggers:
+        spots += [(f"passage {m}:{c}", m, c), (f"arrivée {m}:{c} -> {t}:{tc}", t, tc)]
     for label, mid, cell in spots:
         if cell not in gms[mid].walkable:
             errors.append(f"{label} : case {cell} non praticable sur la carte finale {mid}")
+    for r in rows:
+        lost = [c for c in place_cells(r[2]) if c in free[r[0]].walkable and c not in gms[r[0]].walkable]
+        if lost:
+            errors.append(f"carte {r[0]} : placements de combat bloqués par le décor : {lost}")
+    # Le décor rendu bloquant ne doit séparer aucun point utile (passages, arrivées, départ, PNJ) qui se
+    # rejoignaient sans lui.
+    important = {}
+    for _, mid, cell in spots:
+        important.setdefault(mid, set()).add(cell)
+    for mid, cells in sorted(important.items()):
+        for cell in sorted(cells):
+            if cell not in free[mid].walkable or cell not in gms[mid].walkable:
+                continue
+            lost = (set(free[mid].reachable(cell)) & cells) - set(gms[mid].reachable(cell))
+            if lost:
+                errors.append(f"carte {mid} : le décor bloquant sépare la case {cell} de {sorted(lost)}")
     coords = [(r[3], r[4]) for r in rows]
     if len(set(coords)) != len(coords):
         errors.append("deux cartes de l'île aux mêmes coordonnées")
@@ -397,7 +517,7 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None) -> str
     rows, triggers = layout
     out.append("-- Cartes de l'île (build_flavor.py#island_layout) : miroir, décor remplacé, coordonnées propres ; clé vide =")
     out.append("-- fichier de carte en clair, écrit dans le client du jeu par scripts/flavor_maps.py (lu ici par ce script).")
-    for mid, data, places, x, y, _w, _h in rows:
+    for mid, data, places, x, y, _w, _h, _free, _keep in rows:
         out.append(f"UPDATE maps SET mapData = '{data}', places = '{places}', `key` = '', MAP_X = {x}, MAP_Y = {y} "
                    f"WHERE id = {mid};")
     out.append("")
@@ -518,7 +638,7 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
         "MAP: new Object(), MIRROR: new Object(), SUA: new Object()}; }",
     ]
     # Cartes de l'île : coordonnées propres (bandeau, carte du monde), fond retourné pour les cartes en miroir
-    for mid, _data, _places, x, y, _w, _h in rows:
+    for mid, _data, _places, x, y, _w, _h, _free, _keep in rows:
         lines.append(f'_global.LDDF.ft.MAP["{mid}"] = [{x}, {y}];')
         if isl.get("mirror"):
             lines.append(f'_global.LDDF.ft.MIRROR["{mid}"] = true;')
@@ -724,8 +844,9 @@ def main() -> int:
                     sys.exit(f"ÉCHEC : monstre {m['id']} emprunte le monstre {ref} inconnu du client")
         links, kept = island_links(content["island"]["maps"], args.source_db)
         print(f"{src.name} : {kept} liens d'origine entre cartes voisines, {len(links)} ajoutés")
-        layout = island_layout(content["island"], args.source_db, links)
-        check_layout(content["island"], content, layout[0])
+        layout = island_layout(content["island"], args.source_db, links, content.get("npcs", []))
+        check_decor(content["island"], args.client)
+        check_layout(content["island"], content, layout[0], layout[1])
         outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links, layout)
         for it in content.get("items", []):
             if it["icon_from"] not in lang_i:

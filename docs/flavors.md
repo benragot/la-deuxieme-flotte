@@ -53,6 +53,7 @@ Fichiers de carte et carte du monde (client du jeu seulement, jamais `client/`) 
 | Outil | Rôle |
 |---|---|
 | `scripts/flavor_maps.py` | bibliothèque du miroir (cases, pentes `1 + coins O=1 N=2 E=4 S=8`, rotations/retournements des calques, placements de combat, directions) et du remplacement de décor ; en outil (`--flavor --client`, appelé par `patch-client.sh`), écrit `data/maps/<id>_<date>.swf` **en clair** à partir des lignes `UPDATE maps SET mapData` du SQL généré et de l'en-tête du fichier d'origine (`…X.swf` : fond, musique). Le serveur envoie une clé vide (`GDM|id|date|`) : le client charge le fichier sans « X » |
+| `scripts/gfx_bounds.py` | taille (boîte englobante, ancrage sur la case) des objets de décor `clips/gfx/o*.swf`, lue dans les SWF sans rendu ; `python3 -I scripts/gfx_bounds.py --client client 111 1178` ; utilisée par le garde-fou `check_decor` |
 | `scripts/build_flavor_worldmap.py` | dessine la carte du monde (Pillow : lancer **sans** `-I`) et l'écrit en `flavors/<jeu>/client/files/clips/maps/<super-zone>.swf` (versionné, copié dans le client par `patch-client.sh`) : symboles `i_j` = morceaux de 15 x 15 cartes, 600 x 345 px (40 x 23 par carte) ; `--preview fichier.png` |
 
 Règles : identifiants propres au jeu (monstres et sorts 5001+, objets 50001+, panoplies 501+, PNJ 9001+, questions et
@@ -92,6 +93,11 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
   Coup-de-Boulon (type Dofus, sans effet pour l'instant). Drops des monstres = taux et prospection du design.
 - PNJ : Jean-Marteau de la Bricole (plage d'arrivée, 819 case 146) et Gertrude du Dégrippant (village, 832 case 256),
   répliques du design et texte d'introduction de leur quête.
+- Panoplies (1/12, hors dossier de design) : Soudeur Fou (intelligence, niv. 11-14, pièces rouges du Piou Rouge,
+  avec l'Amulette Louche-Chaude) et Marée Noire (chance, niv. 13-17, pièces bleues du Piou Bleu, avec l'Anneau
+  Rondelle-du-Bonheur) ; +1 PA à 5 pièces. Pièces en drop sur Marmite, Écrou-Baton et Yvon.
+- Décor remplacé : garde-fous de taille et de blocage dans `build_flavor.py` (`check_decor`, `unblock_paths`,
+  `check_layout`), tailles des objets par `scripts/gfx_bounds.py`.
 - Drops provisoires (1/12) : faute de craft, les 19 objets prévus par recette (équipements, armes, consommables,
   clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×20 (`_drops_sans_craft` du JSON). À retirer
   avec l'arrivée du craft.

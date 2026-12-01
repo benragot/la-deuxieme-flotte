@@ -86,23 +86,35 @@ def pick(choices, cell: int):
     return choices
 
 
-def transform_map(data: str, width: int, mirror: bool, decor: dict[int, object]) -> str:
+def transform_map(data: str, width: int, mirror: bool, decor: dict[int, object], block: bool = True,
+                  keep: frozenset[int] = frozenset()) -> str:
     """mapData en clair -> mapData en miroir (si demandé) avec le décor remplacé (calques objets 1 et 2).
 
     Flash compose rotation puis échelle : miroir ∘ R(θ) ∘ S(sx) = R(-θ) ∘ S(-sx) -> rotation opposée et
     retournement inversé, pour le sol comme pour les objets.
+    block : une case qui reçoit un objet de remplacement devient non praticable (mouvement 0, comme les cases
+    d'objets du jeu) : sinon un personnage s'y arrête « dans » l'objet et se confond avec lui (vu en jeu le 1/12,
+    statues Wabbit posées sur des cases praticables). Ligne de vue inchangée.
+    keep : cases finales qui doivent rester praticables (passage, chemin que le blocage couperait) : l'objet
+    d'origine y est retiré au lieu d'être remplacé (cf. build_flavor.py#island_layout).
     """
     n = len(data) // 10
     cells = [decode_cell(data[i * 10:i * 10 + 10]) for i in range(n)]
     out = [None] * n
     for i, c in enumerate(cells):
         c = dict(c)
+        j = mirror_cell(i, width) if mirror else i
         for layer in ("o1", "o2"):
             if c[layer] in decor:
+                if j in keep:
+                    c[layer] = 0
+                    if layer == "o2":
+                        c["o2flip"] = c["o2int"] = 0
+                    continue
                 c[layer] = int(pick(decor[c[layer]], i))
-        j = i
+                if block:
+                    c["mov"] = 0
         if mirror:
-            j = mirror_cell(i, width)
             if c["slope"] != 1:
                 # Sol en pente : le client affiche l'image de la pente (gotoAndStop(slope)), sans rotation, puis
                 # la retourne si gflip. L'image de la pente miroir est déjà le miroir de l'originale : changer
