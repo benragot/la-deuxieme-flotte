@@ -769,6 +769,10 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
             errors.append(f"carte {r[0]} : placements de combat bloqués par le décor : {lost}")
     # Soleils : chacun doit faire changer de carte (2/12 : 34 soleils d'anciennes sorties coupées ne menaient nulle part).
     start = (arrival_of(isl)["map"], arrival_of(isl)["cell"])
+    target = {(m, c): t for m, c, t, _ in triggers}
+    seen = {target[e] for e in reachable_exits(rows, triggers, start)} | {start[0]}
+    if set(gms) - seen:
+        errors.append(f"cartes inatteignables à pied depuis l'arrivée : {sorted(set(gms) - seen)}")
     errors += [f"soleil inutile carte {m} case {cell} : {why}" for m, cell, why in dead_suns(rows, triggers, start)]
     # Le décor rendu bloquant ne doit séparer aucun point utile (passages, arrivées, départ, PNJ) qui se
     # rejoignaient sans lui.
