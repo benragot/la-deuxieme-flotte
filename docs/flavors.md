@@ -100,7 +100,7 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
 - Décor remplacé : garde-fous de taille et de blocage dans `build_flavor.py` (`check_decor`, `unblock_paths`,
   `check_layout`), tailles des objets par `scripts/gfx_bounds.py`.
 - Drops provisoires (1/12) : faute de craft, les 19 objets prévus par recette (équipements, armes, consommables,
-  clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×20 (`_drops_sans_craft` du JSON). À retirer
+  clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×50 (`_drops_sans_craft` du JSON). À retirer
   avec l'arrivée du craft.
 - Pas encore faits : craft (pas de métiers), conditions d'objets,
   donjon en 4 salles, mécanique « tôle cassée contre un mur », passif et sort du Fruit d'Écho, Navire-Base.

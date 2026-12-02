@@ -1,6 +1,6 @@
 {
   "_doc": "Les Terres du Sel-à-Vie (niv. 15-35), île 2. Données jouables tirées de terres-du-sel-a-vie.md (dossier de design) ; même format que ile-de-la-ferraille.json (voir son _doc). Effets ajoutés : pull cases | po_loss n tours | damage_pct n tours | glyph sort tours couleur (sort de glyphe `hidden`).",
-  "_drops_sans_craft": "Provisoire (2/12/2026, demande de l'humain : tout équipement droppable tant que le craft n'existe pas) : toutes les pièces d'équipement, armes, consommables, la clé et la Coque tombent d'un monstre de leur niveau, à 1-5 % avant le ×20 du jeu. Panoplies du Cochon-Salé (force) et du Goéland Chapardeur (agilité) ajoutées hors dossier de design : une panoplie par élément.",
+  "_drops_sans_craft": "Provisoire (2/12/2026, demande de l'humain : tout équipement droppable tant que le craft n'existe pas) : toutes les pièces d'équipement, armes, consommables, la clé et la Coque tombent d'un monstre de leur niveau, à 1-5 % avant le ×50 du jeu. Panoplies du Cochon-Salé (force) et du Goéland Chapardeur (agilité) ajoutées hors dossier de design : une panoplie par élément.",
   "island": {
     "key": "terres_du_sel_a_vie",
     "name": "Les Terres du Sel-à-Vie",
