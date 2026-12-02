@@ -34,7 +34,9 @@ RES_PCT = {"neutral": 31, "earth": 35, "water": 39, "air": 43, "fire": 47}
 # Effets d'objets (Effect.java, hexadécimal dans ITEM_TEMPLATE.ITEM_EFFECTS)
 ITEM_STAT = {"strength": 118, "agility": 119, "chance": 123, "wisdom": 124, "vitality": 125, "intelligence": 126,
              "initiative": 174, "crit": 115, "prospection": 176, "flatDamage": 112, "percentDamage": 138, "pa": 111, "po": 117,
-             "pm": 128}
+             "pm": 128, "heal": 178, "summons": 182, "thorns": 220, "dodge_pa": 160, "dodge_pm": 161,
+             "res_earth": 240, "res_water": 241, "res_air": 242, "res_fire": 243, "res_neutral": 244,
+             "res_pct_earth": 210, "res_pct_water": 211, "res_pct_air": 212, "res_pct_fire": 213, "res_pct_neutral": 214}
 WEAPON_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98, "lifesteal_water": 91,
                  "lifesteal_earth": 92, "lifesteal_air": 93, "lifesteal_fire": 94, "lifesteal_neutral": 95}
 HEAL_EFFECT = 110
@@ -110,13 +112,16 @@ def effect(e: list, crit: bool) -> list:
     if kind == "damage":
         lo, hi = e[2] + bonus, e[3] + bonus
         return [ELEMENT_DAMAGE[e[1]], lo, hi if hi > lo else None, None, 0, 0, dice(lo, hi)]
+    if kind == "steal":  # vol de vie
+        lo, hi = e[2] + bonus, e[3] + bonus
+        return [WEAPON_DAMAGE["lifesteal_" + e[1]], lo, hi if hi > lo else None, None, 0, 0, dice(lo, hi)]
     if kind == "heal":
         lo, hi = e[1] + bonus, e[2] + bonus
         return [108, lo, hi if hi > lo else None, None, 0, 0, dice(lo, hi)]
-    if kind in ("pm_loss", "pa_loss", "pm_bonus", "shield"):
+    if kind in ("pm_loss", "pa_loss", "pm_bonus", "pa_bonus", "shield"):
         # Bouclier = vitalité temporaire (125) : absorbe N points au total. La réduction 265 s'appliquerait à CHAQUE
         # coup (N x (200 + Intel + boost élément) / 200, ReduceDamageHandler) : un Crabe niv. 9 était intuable au niv. 13.
-        eid = {"pm_loss": 127, "pa_loss": 101, "pm_bonus": 128, "shield": 125}[kind]
+        eid = {"pm_loss": 127, "pa_loss": 101, "pm_bonus": 128, "pa_bonus": 111, "shield": 125}[kind]
         return [eid, e[1], None, None, e[2], 0, dice(e[1], e[1])]
     if kind in ("po_loss", "damage_pct"):
         eid = {"po_loss": 116, "damage_pct": 138}[kind]
@@ -137,7 +142,7 @@ def effect(e: list, crit: bool) -> list:
 def spell_level(sp: dict) -> list:
     """Sort du contenu -> niveau au format client (20 champs, même ordre qu'Araknemu)."""
     normal = [effect(e, False) for e in sp["effects"]]
-    crit = [effect(e, True) for e in sp["effects"]] if any(e[0] in ("damage", "heal") for e in sp["effects"]) else []
+    crit = [effect(e, True) for e in sp["effects"]] if any(e[0] in ("damage", "heal", "steal") for e in sp["effects"]) else []
     if sp.get("hidden"):
         crit = []  # sort de glyphe : appliqué tel quel
     areas = sp["area"] * (len(normal) + len(crit))
@@ -323,6 +328,9 @@ def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
                           "responses": [[R + 6, "Rappelle-moi ce qu'il faut faire.", ["NEXT", B + 3]],
                                         [R + 7, "J'y retourne.", ["LEAVE"]]]})
         reqs = q["require"]
+        for iid, _, _ in reqs:
+            if iid not in all_items:
+                sys.exit(f"ÉCHEC : quête {q['key']} : objet {iid} inconnu")
         consumed = [(iid, qty) for iid, qty, consume in reqs if consume]
         shown = ", ".join(f"{qty} × {all_items[iid]['name']}" for iid, qty, _ in reqs)
         rewards = [(iid, qty) for iid, qty in q["rewards"].get("items", [])]
@@ -368,6 +376,8 @@ def resolve(arg: str, ctx: dict) -> str:
     try:
         return ctx[kind][key]
     except KeyError:
+        if ctx.get("only"):
+            return "0,0"
         sys.exit(f"ÉCHEC : référence {arg} inconnue (îles : {sorted(ctx.get('arrival', {}))})")
 
 
@@ -393,8 +403,9 @@ def dungeon_rooms(dungeon: dict, source_db: str) -> list[dict]:
         placements = set(place_cells(places)) if "|" in places else set()
         if len(placements) < 2:
             sys.exit(f"ÉCHEC : salle {room['map']} sans placements de combat")
-        if fm.suns_of(data):  # les salles n'ont aucun passage (on en sort en gagnant le combat)
-            sys.exit(f"ÉCHEC : salle {room['map']} : soleils inutiles, cases {fm.suns_of(data)}")
+        # Les salles n'ont aucun passage (on en sort en gagnant le combat) : soleils retirés, carte réécrite en clair
+        suns = fm.suns_of(data)
+        clean = fm.edit_suns(data, suns) if suns else None
         cands = sorted(zone - placements)
         pts = [screen(c, gm.width) for c in cands]
         cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
@@ -402,7 +413,7 @@ def dungeon_rooms(dungeon: dict, source_db: str) -> list[dict]:
                                                             + (screen(c, gm.width)[1] - cy) ** 2, c))
         if cell not in zone:
             sys.exit(f"ÉCHEC : salle {room['map']} : case d'arrivée {cell} hors de la zone praticable")
-        out.append({**room, "cell": cell, "subarea": int(sub)})
+        out.append({**room, "cell": cell, "subarea": int(sub), "clean": clean})
     return out
 
 
@@ -448,7 +459,13 @@ def side_rank(gm, cell: int, side: str, maxx: int, maxy: int) -> tuple[int, int]
     return dist, perp
 
 
-def island_links(maps: list[int], source_db: str) -> tuple[list[tuple[int, int, int, int]], int]:
+def shifts_of(isl: dict) -> dict[int, tuple[int, int]]:
+    """Décalage des coordonnées d'origine par carte (`blocks` : [{"maps": […], "shift": [dx, dy]}]) : colle côte à côte
+    des morceaux de plusieurs zones d'origine ; island_links relie alors les voisines."""
+    return {m: tuple(b["shift"]) for b in isl.get("blocks", []) for m in b["maps"]}
+
+
+def island_links(maps: list[int], source_db: str, shifts=None) -> tuple[list[tuple[int, int, int, int]], int]:
     """Déclencheurs à ajouter [(carte, case, carte cible, case cible)] et nombre de liens d'origine gardés."""
     from dofusbot.world import GameMap
     ids = ",".join(str(m) for m in maps)
@@ -456,7 +473,8 @@ def island_links(maps: list[int], source_db: str) -> tuple[list[tuple[int, int, 
     for mid, w, h, data, x, y in db_query(source_db, f"SELECT id, width, height, mapData, MAP_X, MAP_Y FROM maps "
                                                       f"WHERE id IN ({ids})"):
         gms[int(mid)] = GameMap.parse(int(mid), int(w), int(h), data)
-        info[int(mid)] = (int(x), int(y))
+        dx, dy = (shifts or {}).get(int(mid), (0, 0))
+        info[int(mid)] = (int(x) + dx, int(y) + dy)
     missing = sorted(set(maps) - set(gms))
     if missing:
         sys.exit(f"ÉCHEC : cartes de l'île absentes de {source_db} : {missing}")
@@ -587,6 +605,8 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
     rows = []
     for mid, w, h, data, places, x, y in source:
         mid, w, h = int(mid), int(w), int(h)
+        dx, dy = shifts_of(isl).get(mid, (0, 0))
+        x, y = int(x) + dx, int(y) + dy
         nx = ox - int(x) if mirror else int(x) - ox
         new_places = fm.mirror_places(places, w) if mirror and "|" in places else places
         free = fm.transform_map(data, w, mirror, decor, block=False)
@@ -595,7 +615,32 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
                              spots.get(mid, set()), set(place_cells(new_places)))
         rows.append((mid, fm.transform_map(data, w, mirror, decor, keep=keep), new_places, nx, int(y) - oy, w, h,
                      free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
-    return tidy_suns(isl, rows, triggers), sorted(triggers)
+    rows = tidy_suns(isl, rows, triggers)
+    if isl.get("sun_links"):
+        rows = sun_links(isl, rows, triggers)
+    return rows, sorted(triggers)
+
+
+def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
+    """Au moins un soleil visible par carte voisine (`sun_links`) : sinon un passage ajouté est introuvable en jeu."""
+    reach = reachable_exits(rows, triggers, (arrival_of(isl)["map"], arrival_of(isl)["cell"]))
+    out = []
+    for r in rows:
+        data, suns = r[1], set(fm.suns_of(r[1]))
+        exits: dict[int, list[int]] = {}
+        for m, cell, t, _ in triggers:
+            if m == r[0] and t != m and (m, cell) in reach:
+                exits.setdefault(t, []).append(cell)
+        for t, cells in sorted(exits.items()):
+            if suns & set(cells):
+                continue
+            for cell in sorted(cells):
+                c = fm.decode_cell(data[cell * 10:cell * 10 + 10])
+                if c["active"] and not (c["o1"] and c["o2"]):
+                    data = fm.edit_suns(data, [], [cell])
+                    break
+        out.append((r[0], data, *r[2:]))
+    return out
 
 
 def reachable_exits(rows: list[tuple], triggers, start: tuple[int, int]) -> set[tuple[int, int]]:
@@ -822,7 +867,8 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=No
                    f"ARGUMENTS = '{nb},{arrival}', CONDITIONS = '';")
     out.append("")
     for sub, label in isl.get("subarea_names", {}).items():
-        out.append(f"UPDATE SUBAREA SET SUBAREA_NAME = {sql(label)} WHERE SUBAREA_ID = {int(sub)};")
+        out.append(f"UPDATE SUBAREA SET SUBAREA_NAME = {sql(label)}, AREA_ID = {int(isl['area_id'])} "
+                   f"WHERE SUBAREA_ID = {int(sub)};")
     sua = isl.get("superarea", {}).get("id", 0)
     out.append(f"-- Super-zone {sua} : carte du monde propre au jeu ; téléportation MJ par la carte limitée à cette super-zone.")
     out.append(f"UPDATE AREA SET AREA_NAME = {sql(isl['name'])}, SUPERAREA_ID = {int(sua)} "
@@ -943,6 +989,9 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=No
                 f"DELETE FROM MONSTER_GROUP_POSITION WHERE MAP_ID IN ({room_maps});",
                 f"DELETE FROM MONSTER_GROUP_POSITION WHERE MONSTER_GROUP_ID IN ({gids});",
                 f"DELETE FROM MONSTER_GROUP WHERE MONSTER_GROUP_ID IN ({gids});"]
+        for r in rooms:
+            if r["clean"]:
+                out.append(f"UPDATE maps SET mapData = '{r['clean']}', `key` = '' WHERE id = {r['map']};")
         for i, r in enumerate(rooms):
             nxt = rooms[i + 1] if i + 1 < len(rooms) else dg["exit"]
             monsters = "|".join(str(mid) for mid, count in r["monsters"] for _ in range(count))
@@ -1024,6 +1073,7 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
             lines.append(f'_global.LDDF.ft.QO["{oid}"] = {as2({**text, "x": x, "y": y})};')
     for sub, label in isl.get("subarea_names", {}).items():
         lines.append(f'_global.LDDF.ft.SA["{int(sub)}"] = {as2(label)};')
+        lines.append(f'_global.LDDF.ft.SAA["{int(sub)}"] = {int(isl["area_id"])};')
     lines.append(f'_global.LDDF.ft.A["{int(isl["area_id"])}"] = {as2(isl["name"])};')
     dg = content.get("dungeon")
     if dg:
@@ -1036,7 +1086,25 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
     return lines
 
 
-def as2_file(parts: list[list[str]]) -> str:
+AS2_CHUNK = 40000  # octets par bloc : table de constantes d'un DoAction limitée à 65535 octets
+
+
+def as2_data_files(stem: str, lines: list[str]) -> dict[str, str]:
+    """Textes d'une île en fichiers « // @data » : un DoAction chacun (patch-client-mods.py)."""
+    chunks, size = [[]], 0
+    for line in lines:
+        n = len(line.encode("utf-8")) + 1
+        if size + n > AS2_CHUNK:
+            chunks.append([])
+            size = 0
+        chunks[-1].append(line)
+        size += n
+    head = ("// @flag MOD_FLAVOR_TEXTS\n// @data\n"
+            "// GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.\n")
+    return {f"71-{stem}-{i + 1}.as": head + "\n".join(c) + "\n" for i, c in enumerate(chunks)}
+
+
+def as2_file() -> str:
     lines = [
         "// @flag MOD_FLAVOR_TEXTS",
         "// GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.",
@@ -1046,8 +1114,6 @@ def as2_file(parts: list[list[str]]) -> str:
         "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
         "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object()}; }",
     ]
-    for part in parts:
-        lines += part
     lines += [
         '_global.LDDF.register("flavor-texts", function(loader)',
         "{",
@@ -1199,7 +1265,7 @@ def item_icons(contents: list[dict], lang_i: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def check_all(contents: list[tuple[Path, dict]], source_db: str) -> None:
+def check_all(contents: list[tuple[Path, dict]], source_db: str, only: bool = False) -> None:
     """Assertions entre îles : identifiants uniques, apparences de PNJ existantes."""
     errors = []
     for kind, key in (("sort", "spells"), ("monstre", "monsters"), ("objet", "items"), ("panoplie", "item_sets"),
@@ -1224,8 +1290,43 @@ def check_all(contents: list[tuple[Path, dict]], source_db: str) -> None:
     keys = [c["island"]["key"] for _, c in contents]
     if len(set(keys)) != len(keys):
         errors.append("deux îles avec la même clé")
-    if sum(1 for _, c in contents if c["island"].get("start")) != 1:
+    if not only and sum(1 for _, c in contents if c["island"].get("start")) != 1:
         errors.append("une et une seule île doit porter le départ des classes (island.start)")
+    # Retours en jeu des îles 1 et 2 : tout objet tombe d'un monstre ; pas de sosies ; une panoplie par élément
+    map_of: dict[int, str] = {}
+    gfx_of: dict[int, str] = {}
+    sub_of: dict[str, str] = {}
+    for src, content in contents:
+        dropped = {d[0] for m in content["monsters"] for d in m.get("drops", [])}
+        errors += [f"{src.name} : objet {it['id']} « {it['name']} » ne tombe d'aucun monstre"
+                   for it in content.get("items", []) if it["id"] not in dropped]
+        rooms = [r["map"] for r in (content.get("dungeon") or {}).get("rooms", [])]
+        for mid in content["island"]["maps"] + rooms:
+            if mid in map_of:
+                errors.append(f"carte {mid} utilisée deux fois ({map_of[mid]}, {src.name})")
+            map_of[mid] = src.name
+        for sub in content["island"].get("subarea_names", {}):
+            if sub in sub_of:
+                errors.append(f"sous-zone {sub} renommée par {sub_of[sub]} et {src.name}")
+            sub_of[sub] = src.name
+        for m in content["monsters"]:
+            if m["gfx_from"] in gfx_of:
+                errors.append(f"monstre {m['id']} : apparence {m['gfx_from']} déjà prise par {gfx_of[m['gfx_from']]}")
+            gfx_of[m["gfx_from"]] = m["name"]
+        if content["island"].get("order", 1) >= 3:
+            for st in content.get("item_sets", []):
+                n = sum(it.get("set") == st["id"] for it in content["items"])
+                if n != max(int(k) for k in st["bonus_by_count"]):
+                    errors.append(f"panoplie {st['id']} : {n} pièces, bonus prévus jusqu'à {max(st['bonus_by_count'])}")
+            for elem in ("strength", "intelligence", "chance", "agility"):
+                if not any(elem in st["bonus_by_count"]["2"] for st in content.get("item_sets", [])):
+                    errors.append(f"{src.name} : aucune panoplie {elem}")
+            icons: dict[tuple, int] = {}
+            for it in content["items"]:
+                key = (it["icon_from"],)
+                if key in icons:
+                    errors.append(f"objets {icons[key]} et {it['id']} : même icône ({it['icon_from']})")
+                icons[key] = it["id"]
     looks = {int(n["look_from"]) for _, c in contents for n in c.get("npcs", [])}
     if looks:
         found = {int(r[0]) for r in db_query(source_db, "SELECT NPC_TEMPLATE_ID FROM NPC_TEMPLATE WHERE NPC_TEMPLATE_ID IN "
@@ -1242,10 +1343,14 @@ def main() -> int:
     ap.add_argument("--source-db", default="araknemu_clean",
                     help="base de référence pour les cartes et leurs déclencheurs (seed seul, sans calque de flavor)")
     ap.add_argument("--check", action="store_true", help="échoue si les fichiers générés ne sont pas à jour")
+    ap.add_argument("--only", help="contrôle une seule île (nom du JSON sans extension), sans toucher aux fichiers générés")
+    ap.add_argument("--out", help="avec --only : dossier où écrire le SQL et les textes de cette île")
     args = ap.parse_args()
 
     fdir = ROOT / "flavors" / args.flavor
-    sources = sorted((fdir / "content").glob("*.json"))
+    if bool(args.only) != bool(args.out):
+        sys.exit("--only et --out vont ensemble")
+    sources = sorted((fdir / "content").glob(f"{args.only or '*'}.json"))
     if not sources:
         print(f"{fdir}/content : aucun contenu")
         return 0
@@ -1254,11 +1359,22 @@ def main() -> int:
     lang_i = client_items(lang_dir)
     contents = [(src, json.loads(src.read_text(encoding="utf-8"))) for src in sources]
     all_items = {it["id"]: it for _, c in contents for it in c.get("items", [])}
+    if args.only:  # noms des objets des autres îles (trophées) : les autres fichiers peuvent être en cours d'écriture
+        for p in sorted((fdir / "content").glob("*.json")):
+            try:
+                for it in json.loads(p.read_text(encoding="utf-8")).get("items", []):
+                    all_items.setdefault(it["id"], it)
+            except (ValueError, KeyError):
+                continue
     for _, content in contents:
         expand_quests(content, all_items)
-    check_all(contents, args.source_db)
+    contents.sort(key=lambda c: (c[1]["island"].get("order", 0), c[0].name))
+    check_all(contents, args.source_db, bool(args.only))
     # Références entre îles et donjons (« @arrival:<île> », « @dungeon:<île> ») : résolues avant le SQL
     ctx: dict[str, dict[str, str]] = {"arrival": {}, "dungeon": {}}
+    if args.only:
+        ctx["only"] = {}
+        ctx["only"]["1"] = "1"
     rooms_of: dict[str, list[dict]] = {}
     for _, content in contents:
         isl = content["island"]
@@ -1281,7 +1397,7 @@ def main() -> int:
                 if ref not in lang_m:
                     sys.exit(f"ÉCHEC : monstre {m['id']} emprunte le monstre {ref} inconnu du client")
         isl = content["island"]
-        links, kept = island_links(isl["maps"], args.source_db)
+        links, kept = island_links(isl["maps"], args.source_db, shifts_of(isl))
         print(f"{src.name} : {kept} liens d'origine entre cartes voisines, {len(links)} ajoutés")
         spots_npcs = list(content.get("npcs", []))
         if content.get("dungeon"):
@@ -1299,11 +1415,28 @@ def main() -> int:
                 f"{lang_i[it['icon_from']]['g']}.swf"
             if not src_icon.exists():
                 sys.exit(f"ÉCHEC : objet {it['id']} : icône {src_icon} absente du client")
-        texts.append(build_as2(src.stem, content, lang_m, lang_i, layout[0], rooms))
+        texts.append((src.stem, build_as2(src.stem, content, lang_m, lang_i, layout[0], rooms)))
     outputs[fdir / "client" / "item-icons.txt"] = item_icons([c for _, c in contents], lang_i)
-    outputs[fdir / "client" / "as2" / "70-flavor-texts.as"] = as2_file(texts)
+    as2_dir = fdir / "client" / "as2"
+    outputs[as2_dir / "70-flavor-texts.as"] = as2_file()
+    for stem, lines in texts:
+        for name, text in as2_data_files(stem, lines).items():
+            outputs[as2_dir / name] = text
 
+    if args.only:
+        for path, text in outputs.items():
+            dst = Path(args.out) / path.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(text, encoding="utf-8")
+        print(f"OK : {args.only} écrit dans {args.out}")
+        return 0
     stale = []
+    for path in sorted(as2_dir.glob("71-*.as")):
+        if path not in outputs:
+            print(f"{path.relative_to(ROOT)} : bloc en trop")
+            stale.append(path)
+            if not args.check:
+                path.unlink()
     for path, text in outputs.items():
         current = path.read_text(encoding="utf-8") if path.exists() else None
         if current != text:
