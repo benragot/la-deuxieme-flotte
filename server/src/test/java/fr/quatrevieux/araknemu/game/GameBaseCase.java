@@ -53,6 +53,7 @@ import fr.quatrevieux.araknemu.data.living.entity.account.BankItem;
 import fr.quatrevieux.araknemu.data.living.entity.account.ConnectionLog;
 import fr.quatrevieux.araknemu.data.living.entity.player.Player;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerItem;
+import fr.quatrevieux.araknemu.data.living.entity.player.PlayerQuest;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerSpell;
 import fr.quatrevieux.araknemu.data.living.repository.BanIpRepository;
 import fr.quatrevieux.araknemu.data.living.repository.account.AccountBankRepository;
@@ -63,7 +64,10 @@ import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepos
 import fr.quatrevieux.araknemu.data.living.repository.implementation.sql.SqlLivingRepositoriesModule;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerSpellRepository;
+import fr.quatrevieux.araknemu.data.world.entity.quest.QuestTemplate;
+import fr.quatrevieux.araknemu.data.world.repository.quest.QuestTemplateRepository;
 import fr.quatrevieux.araknemu.data.value.Position;
 import fr.quatrevieux.araknemu.data.world.entity.SpellTemplate;
 import fr.quatrevieux.araknemu.data.world.entity.character.PlayerExperience;
@@ -299,6 +303,8 @@ public class GameBaseCase extends DatabaseTestCase {
             .declare(PlayerItem.class, PlayerItemRepository.class)
             .declare(ItemSet.class, ItemSetRepository.class)
             .declare(SpellTemplate.class, SpellTemplateRepository.class)
+            .declare(PlayerQuest.class, PlayerQuestRepository.class)
+            .declare(QuestTemplate.class, QuestTemplateRepository.class)
             .declare(PlayerSpell.class, PlayerSpellRepository.class)
             .declare(PlayerExperience.class, PlayerExperienceRepository.class)
             .declare(ItemType.class, ItemTypeRepository.class)

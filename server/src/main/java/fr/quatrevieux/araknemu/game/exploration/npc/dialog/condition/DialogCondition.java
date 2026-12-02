@@ -22,6 +22,8 @@ package fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition;
 
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
+import fr.quatrevieux.araknemu.game.quest.QuestService;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,8 @@ import java.util.function.Predicate;
  * - PO=id : the player has at least one item of template id
  * - PO=id,n : the player has at least n items of template id
  * - PO!id : the player has no item of template id
+ * - QE=id, QE!id : the quest is (or not) in progress
+ * - QT=id, QT!id : the quest is (or not) finished
  * - PL=n, PL!n, PL>n, PL<n : player level
  *
  * Any unsupported part is considered as true (same behavior as before : no condition checked)
@@ -48,6 +52,16 @@ public final class DialogCondition {
      * @param condition The condition. Empty string means always true
      */
     public static Predicate<ExplorationPlayer> parse(String condition) {
+        return parse(condition, null);
+    }
+
+    /**
+     * Parse the condition string
+     *
+     * @param condition The condition. Empty string means always true
+     * @param quests Service for check quests. If null, quests conditions are considered as true
+     */
+    public static Predicate<ExplorationPlayer> parse(String condition, @Nullable QuestService quests) {
         final String trimmed = condition.trim();
 
         if (trimmed.isEmpty()) {
@@ -60,7 +74,7 @@ public final class DialogCondition {
             Predicate<ExplorationPlayer> all = player -> true;
 
             for (String atom : alternative.split("&")) {
-                all = all.and(atom(atom.trim()));
+                all = all.and(atom(atom.trim(), quests));
             }
 
             alternatives.add(all);
@@ -69,7 +83,7 @@ public final class DialogCondition {
         return player -> alternatives.stream().anyMatch(predicate -> predicate.test(player));
     }
 
-    private static Predicate<ExplorationPlayer> atom(String atom) {
+    private static Predicate<ExplorationPlayer> atom(String atom, @Nullable QuestService quests) {
         if (atom.length() < 4) {
             return player -> true;
         }
@@ -88,12 +102,30 @@ public final class DialogCondition {
 
                     return player -> compare(player.player().properties().experience().level(), operator, level);
 
+                case "QE":
+                case "QT":
+                    return quest(key, operator, Integer.parseInt(value), quests);
+
                 default:
                     return player -> true;
             }
         } catch (NumberFormatException e) {
             return player -> true;
         }
+    }
+
+    private static Predicate<ExplorationPlayer> quest(String key, char operator, int questId, @Nullable QuestService quests) {
+        if (quests == null || (operator != '=' && operator != '!')) {
+            return player -> true;
+        }
+
+        final boolean expected = operator == '=';
+
+        return player -> quests.template(questId) == null || expected == (
+            "QE".equals(key)
+                ? quests.isActive(player.player(), questId)
+                : quests.isFinished(player.player(), questId)
+        );
     }
 
     private static Predicate<ExplorationPlayer> items(char operator, String value) {

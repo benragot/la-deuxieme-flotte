@@ -54,6 +54,8 @@ class PlayingLoaderTest extends LoaderTestCase {
         assertHandlePacket(ObjectMoveRequest.class, handlers);
         assertHandlePacket(AskBoost.class, handlers);
         assertHandlePacket(ObjectDeleteRequest.class, handlers);
+        assertHandlePacket(fr.quatrevieux.araknemu.network.game.in.quest.AskQuestList.class, handlers);
+        assertHandlePacket(fr.quatrevieux.araknemu.network.game.in.quest.AskQuestStep.class, handlers);
         assertHandlePacket(SpellMove.class, handlers);
         assertHandlePacket(SpellUpgrade.class, handlers);
         assertHandlePacket(LeaveFightRequest.class, handlers);

@@ -31,6 +31,7 @@ import fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondi
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.dialog.LeaveDialog;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.dialog.NextQuestion;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.parameter.ParametersResolver;
+import fr.quatrevieux.araknemu.game.quest.QuestService;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.logging.log4j.Logger;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -54,6 +55,7 @@ public final class DialogService implements PreloadableService {
     private final ParametersResolver parametersResolver;
     private final Logger logger;
     private final boolean conditionsEnabled;
+    private final @Nullable QuestService questService;
 
     private final Map<String, ActionFactory> actionFactories = new HashMap<>();
     private final Map<Integer, NpcQuestion> questions = new ConcurrentHashMap<>();
@@ -67,6 +69,15 @@ public final class DialogService implements PreloadableService {
      * @param conditionsEnabled Evaluate questions conditions (NPC_QUESTION.CONDITIONS, see DialogCondition) ?
      */
     public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger, boolean conditionsEnabled) {
+        this(questionRepository, responseActionRepository, actionFactories, parametersResolver, logger, conditionsEnabled, null);
+    }
+
+    /**
+     * @param conditionsEnabled Evaluate questions conditions (NPC_QUESTION.CONDITIONS, see DialogCondition) ?
+     * @param questService Used by quests conditions. If null, they are ignored
+     */
+    public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger, boolean conditionsEnabled, @Nullable QuestService questService) {
+        this.questService = questService;
         this.conditionsEnabled = conditionsEnabled;
         this.questionRepository = questionRepository;
         this.responseActionRepository = responseActionRepository;
@@ -127,7 +138,7 @@ public final class DialogService implements PreloadableService {
                 entity,
                 responsesByQuestion(entity, fromDatabase),
                 parametersResolver,
-                conditionsEnabled ? DialogCondition.parse(entity.condition()) : player -> true
+                conditionsEnabled ? DialogCondition.parse(entity.condition(), questService) : player -> true
             )
         );
     }

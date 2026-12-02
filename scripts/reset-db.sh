@@ -35,7 +35,7 @@ fi
 if [[ $KEEP_PLAYERS == 1 ]]; then
     mariadb -N "$DB_NAME" -e "SELECT 1 FROM PLAYER LIMIT 1" >/dev/null \
         || { echo "Base $DB_NAME absente : lancer sans --keep-players" >&2; exit 1; }
-    if grep -qE '^(DROP|CREATE|ALTER|TRUNCATE)|^DELETE FROM `(ACCOUNT|PLAYER|PLAYER_ITEM|PLAYER_SPELL|BANK|BANK_ITEM)`' "$SEED"; then
+    if grep -qE '^(DROP|CREATE|ALTER|TRUNCATE)|^DELETE FROM `(ACCOUNT|PLAYER|PLAYER_ITEM|PLAYER_SPELL|PLAYER_QUEST|BANK|BANK_ITEM)`' "$SEED"; then
         echo "REFUS : le seed touche le schéma ou des données joueur" >&2; exit 1
     fi
 fi
@@ -72,6 +72,9 @@ for mod in "$ROOT"/mods/sql/*.sql "$FLAVOR_DIR"/sql/*.sql; do
     echo "==> Mod SQL ${mod#"$ROOT/"}"
     mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$mod"
 done
+
+echo "==> Mise à niveau (tables et état des quêtes)"
+"$ROOT/scripts/migrate-db.sh"
 
 if [[ $KEEP_PLAYERS == 0 ]]; then
 echo "==> Compte de test '$TEST_USER'"

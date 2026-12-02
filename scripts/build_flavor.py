@@ -44,10 +44,9 @@ CRIT_RATE = 50       # 1/50
 AI_NAME_MAX = 12     # MONSTER_TEMPLATE.AI VARCHAR(12)
 # Actions de réponse PNJ gérées par le serveur (DialogService ; ADD_*, REM_OBJECTS et SAVE_POS : mod quêtes).
 # Une seule action de chaque type par réponse (clé primaire RESPONSE_ID, ACTION), appliquées dans l'ordre
-# alphabétique : ADD_KAMAS, ADD_OBJECTS, ADD_XP, LEAVE, NEXT, REM_OBJECT(S), SAVE_POS, TELEPORT.
+# alphabétique : ADD_KAMAS, ADD_OBJECTS, ADD_XP, LEAVE, NEXT, QUEST_*, REM_OBJECT(S), SAVE_POS, TELEPORT.
 RESPONSE_ACTIONS = {"NEXT", "LEAVE", "TELEPORT", "REM_OBJECT", "REM_OBJECTS", "ADD_OBJECTS", "ADD_XP", "ADD_KAMAS",
-                    "SAVE_POS"}
-QUEST_ITEM_TYPE = 24  # Objet de quête (super-type QUEST : onglet « quêtes » de l'inventaire)
+                    "SAVE_POS", "QUEST_START", "QUEST_END"}
 
 
 def actions_of(action) -> list[list]:
@@ -94,7 +93,7 @@ def as2(v) -> str:
     if isinstance(v, (int, float)):
         return str(v)
     if isinstance(v, str):
-        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
     if isinstance(v, dict):
         return "{" + ", ".join(f"{k}: {as2(x)}" for k, x in v.items()) + "}"
     return "[" + ", ".join(as2(x) for x in v) + "]"
@@ -282,38 +281,27 @@ def arrival_of(isl: dict) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------
-# Quêtes (mod quêtes, 2/12) : Araknemu ne suit pas les quêtes. Une quête du contenu devient un dialogue
-# à états lus dans l'inventaire (conditions de questions, npc.dialog.conditions) :
-#   - « Mission : <titre> » (objet de quête) = quête en cours ; « Mission accomplie : <titre> » = quête finie ;
-#   - le donneur pose la première question d'ouverture dont la condition passe : rendu (tout est réuni),
-#     en cours, proposition (sans mission ni souvenir, quête précédente finie), puis ses répliques habituelles ;
+# Quêtes (2/12) : état par personnage dans PLAYER_QUEST (QuestService), affiché par la fenêtre « Tes quêtes » du
+# client (paquets QL / QS). Une quête du contenu (id = identifiant, une étape) devient :
+#   - une ligne QUEST_TEMPLATE et les textes client Q.q / Q.s / Q.o (getQuest*Text) : objectifs aux formats du
+#     vrai jeu (type 3 « Ramener à », 2 « Montrer à », 9 « Retourner voir »), boussole vers le PNJ ; un objectif
+#     d'objet est coché tant que le personnage possède l'objet ;
+#   - un dialogue à états (conditions QE = en cours, QT = finie, PO = objet ; npc.dialog.conditions) : le donneur
+#     pose la première question d'ouverture dont la condition passe : rendu (tout est réuni), en cours,
+#     proposition (jamais commencée, quête précédente finie), puis ses répliques habituelles ;
 #   - étapes « tuer » / « vaincre » = rapporter la preuve qui tombe du monstre ; « fabriquer » = montrer l'objet.
-# Rendu : REM_OBJECTS (objets consommés + mission), ADD_OBJECTS (récompenses + souvenir), ADD_XP, ADD_KAMAS.
-# Identifiants : questions question_base + 0..8, réponses response_base + 0..14 (voir expand_quests).
+# Acceptation : QUEST_START. Rendu : REM_OBJECTS (objets consommés), ADD_OBJECTS, ADD_XP, ADD_KAMAS, QUEST_END.
+# Identifiants : questions question_base + 0..8, réponses response_base + 0..14, objectifs id x 10 + 0..9.
 # ------------------------------------------------------------------------------------------------
 def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
-    """Ajoute au contenu les objets de mission et les questions/réponses générées des quêtes (en place)."""
+    """Ajoute au contenu les questions/réponses générées des quêtes (en place)."""
     npcs = {n["id"]: n for n in content.get("npcs", [])}
     quests = {q["key"]: q for q in content.get("quests", [])}
     for q in content.get("quests", []):
         n = npcs[q["npc"]]
         B, R = q["question_base"], q["response_base"]
-        order, done = q["order_item"]["id"], q["done_item"]["id"]
-        objectives = " ".join(f"• {o}" for o in q["objectives"])
-        content["items"].append({
-            "id": order, "key": q["key"] + "_mission", "name": f"Mission : {q['title']}"[:50],
-            "description": f"{q['summary']} Objectifs : {objectives} À rapporter à {n['name']}.",
-            "icon_from": q["order_item"]["icon_from"], "type": QUEST_ITEM_TYPE, "level": q["level"], "weight": 0,
-            "price": 0})
-        content["items"].append({
-            "id": done, "key": q["key"] + "_souvenir", "name": f"Mission accomplie : {q['title']}"[:50],
-            "description": f"Souvenir de la quête « {q['title']} » ({n['name']}). Prouve qu'elle est terminée : "
-                           "ne pas jeter.",
-            "icon_from": q["done_item"]["icon_from"], "type": QUEST_ITEM_TYPE, "level": q["level"], "weight": 0,
-            "price": 0})
-        for it in content["items"][-2:]:
-            all_items[it["id"]] = it
-        prereq = quests[q["prerequisite"]]["done_item"]["id"] if q.get("prerequisite") else None
+        qid = q["id"]
+        prereq = quests[q["prerequisite"]]["id"] if q.get("prerequisite") else None
         intro = q["intro"]
         if not 1 <= len(intro) <= 3 or not 1 <= len(q["completion"]) <= 3:
             sys.exit(f"ÉCHEC : quête {q['key']} : 1 à 3 répliques d'introduction et de fin")
@@ -322,30 +310,32 @@ def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
             if i < len(intro) - 1:
                 responses = [[R + i, q.get("listen", "Je t'écoute."), ["NEXT", B + i + 1]]]
             else:
-                responses = [[R + 3, f"J'accepte : « {q['title']} »", [["ADD_OBJECTS", f"{order},1"], ["NEXT", B + 3]]],
+                responses = [[R + 3, f"J'accepte : « {q['title']} »", [["QUEST_START", str(qid)], ["NEXT", B + 3]]],
                              [R + 4, "Pas maintenant.", ["LEAVE"]]]
             qd = {"id": B + i, "text": text, "responses": responses}
             if i == 0:
-                qd["condition"] = f"PO!{order}&PO!{done}" + (f"&PO={prereq}" if prereq else "")
+                qd["condition"] = f"QE!{qid}&QT!{qid}" + (f"&QT={prereq}" if prereq else "")
             questions.append(qd)
         steps = " ".join(f"{k + 1}) {o}" for k, o in enumerate(q["objectives"]))
         questions.append({"id": B + 3, "text": f"« {q['title']} » : {steps}",
                           "responses": [[R + 5, "Compris, j'y vais !", ["LEAVE"]]]})
-        questions.append({"id": B + 4, "condition": f"PO={order}", "text": q["in_progress"],
+        questions.append({"id": B + 4, "condition": f"QE={qid}", "text": q["in_progress"],
                           "responses": [[R + 6, "Rappelle-moi ce qu'il faut faire.", ["NEXT", B + 3]],
                                         [R + 7, "J'y retourne.", ["LEAVE"]]]})
         reqs = q["require"]
-        consumed = [(iid, qty) for iid, qty, consume in reqs if consume] + [(order, 1)]
+        consumed = [(iid, qty) for iid, qty, consume in reqs if consume]
         shown = ", ".join(f"{qty} × {all_items[iid]['name']}" for iid, qty, _ in reqs)
-        rewards = [(iid, qty) for iid, qty in q["rewards"].get("items", [])] + [(done, 1)]
-        turn_in = [["REM_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in consumed)],
-                   ["ADD_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in rewards)],
-                   ["NEXT", B + 6]]
+        rewards = [(iid, qty) for iid, qty in q["rewards"].get("items", [])]
+        turn_in = [["QUEST_END", str(qid)], ["NEXT", B + 6]]
+        if consumed:
+            turn_in.append(["REM_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in consumed)])
+        if rewards:
+            turn_in.append(["ADD_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in rewards)])
         if q["rewards"].get("xp"):
             turn_in.append(["ADD_XP", str(q["rewards"]["xp"])])
         if q["rewards"].get("kamas"):
             turn_in.append(["ADD_KAMAS", str(q["rewards"]["kamas"])])
-        questions.append({"id": B + 5, "condition": "&".join([f"PO={order}"] + [f"PO={iid},{qty}" for iid, qty, _ in reqs]),
+        questions.append({"id": B + 5, "condition": "&".join([f"QE={qid}"] + [f"PO={iid},{qty}" for iid, qty, _ in reqs]),
                           "text": q.get("ready", "Alors, montre-moi ce que tu rapportes !"),
                           "responses": [[R + 8, f"Voici : {shown}."[:250], turn_in],
                                         [R + 9, "Pas tout de suite.", ["LEAVE"]]]})
@@ -357,6 +347,17 @@ def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
             questions.append({"id": B + 6 + i, "text": text, "responses": responses})
         n["opening"] = [B + 5, B + 4, B] + npc_opening(n)
         n["questions"] = n["questions"] + questions
+
+
+def quest_objectives(q: dict) -> list[tuple[int, dict, str]]:
+    """Objectifs d'une quête : (identifiant, texte client {t, p}, définition serveur « id[,objet,quantité] »)."""
+    out = []
+    for iid, qty, consume in q["require"]:
+        oid = q["id"] * 10 + len(out)
+        out.append((oid, {"t": 3 if consume else 2, "p": [q["npc"], iid, qty]}, f"{oid},{iid},{qty}"))
+    oid = q["id"] * 10 + len(out)
+    out.append((oid, {"t": 9, "p": [q["npc"]]}, str(oid)))
+    return out
 
 
 def resolve(arg: str, ctx: dict) -> str:
@@ -764,6 +765,18 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=No
                 arg = resolve(str(a[1]), ctx) if len(a) > 1 else ""
                 out.append(f"INSERT INTO NPC_RESPONSE_ACTION (RESPONSE_ID, ACTION, ARGUMENTS) VALUES "
                            f"({rid}, '{a[0]}', {sql(arg)});")
+    quests = content.get("quests", [])
+    if quests:
+        out += ["", "-- Quêtes (fenêtre « Tes quêtes ») : OBJECTIVES = « id,objet,quantité;… », sans objet = coché à la fin",
+                "CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER PRIMARY KEY, STEP_ID INTEGER, DIALOG_ID INTEGER, "
+                "OBJECTIVES VARCHAR(255));",
+                f"DELETE FROM QUEST_TEMPLATE WHERE QUEST_ID IN ({','.join(str(q['id']) for q in quests)});"]
+        for q in quests:
+            # Rappel du dialogue (bulle de la fenêtre) : la réplique qui donne la mission
+            dialog = q["question_base"] + max(0, len(q["intro"]) - 2)
+            objectives = ";".join(o for _, _, o in quest_objectives(q))
+            out.append("INSERT INTO QUEST_TEMPLATE (QUEST_ID, STEP_ID, DIALOG_ID, OBJECTIVES) VALUES "
+                       f"({q['id']}, {q['id']}, {dialog}, {sql(objectives)});")
     out += ["", "-- Monstres (un grade chacun, sprites recyclés)",
             f"DELETE FROM MONSTER_TEMPLATE WHERE MONSTER_ID IN ({monster_ids});",
             f"DELETE FROM MONSTER_REWARD WHERE MONSTER_ID IN ({monster_ids});",
@@ -882,6 +895,17 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
             lines.append(f'_global.LDDF.ft.DQ["{q["id"]}"] = {as2(q["text"])};')
             for rid, label, _ in q["responses"]:
                 lines.append(f'_global.LDDF.ft.DR["{rid}"] = {as2(label)};')
+    coords = {r[0]: (r[3], r[4]) for r in rows}
+    npcs = {n["id"]: n for n in content.get("npcs", [])}
+    for q in content.get("quests", []):
+        rw = q["rewards"]
+        x, y = coords[npcs[q["npc"]]["map"]]
+        lines.append(f'_global.LDDF.ft.QQ["{q["id"]}"] = {as2(q["title"])};')
+        step = {"n": q["title"], "d": q["summary"] + "\n" + "\n".join(f"- {o}" for o in q["objectives"]),
+                "r": [rw.get("xp"), rw.get("kamas"), rw.get("items") or None, None, None, None]}
+        lines.append(f'_global.LDDF.ft.QS["{q["id"]}"] = {as2(step)};')
+        for oid, text, _ in quest_objectives(q):
+            lines.append(f'_global.LDDF.ft.QO["{oid}"] = {as2({**text, "x": x, "y": y})};')
     for sub, label in isl.get("subarea_names", {}).items():
         lines.append(f'_global.LDDF.ft.SA["{int(sub)}"] = {as2(label)};')
     lines.append(f'_global.LDDF.ft.A["{int(isl["area_id"])}"] = {as2(isl["name"])};')
@@ -904,7 +928,7 @@ def as2_file(parts: list[list[str]]) -> str:
         "// sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.",
         "if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), "
         "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
-        "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object()}; }",
+        "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object()}; }",
     ]
     for part in parts:
         lines += part
@@ -917,6 +941,25 @@ def as2_file(parts: list[list[str]]) -> str:
         "      I: T.getItemUnicText, IS: T.getItemSetText, N: T.getNonPlayableCharactersText,",
         "      DQ: T.getDialogQuestionText, DR: T.getDialogResponseText, MAP: T.getMapText, AI: T.getMapAreaInfos,",
         "      SUA: T.getMapSuperAreaText, BUILD: _global.ank.battlefield.MapHandler.prototype.build};",
+        "   L.ftOrig.QQ = T.getQuestText;",
+        "   L.ftOrig.QS = T.getQuestStepText;",
+        "   L.ftOrig.QO = T.getQuestObjectiveText;",
+        "   // Quêtes : noms, étapes (description, récompenses) et objectifs de la fenêtre « Tes quêtes »",
+        "   T.getQuestText = function(id)",
+        "   {",
+        "      var d = _global.LDDF.ft.QQ[String(id)];",
+        "      return d != undefined ? d : _global.LDDF.ftOrig.QQ.apply(this, arguments);",
+        "   };",
+        "   T.getQuestStepText = function(id)",
+        "   {",
+        "      var d = _global.LDDF.ft.QS[String(id)];",
+        "      return d != undefined ? d : _global.LDDF.ftOrig.QS.apply(this, arguments);",
+        "   };",
+        "   T.getQuestObjectiveText = function(id)",
+        "   {",
+        "      var d = _global.LDDF.ft.QO[String(id)];",
+        "      return d != undefined ? d : _global.LDDF.ftOrig.QO.apply(this, arguments);",
+        "   };",
         "   // Coordonnées propres à l'île (copie : l'objet d'origine est celui du cache de langue)",
         "   T.getMapText = function(id)",
         "   {",
@@ -1044,7 +1087,7 @@ def check_all(contents: list[tuple[Path, dict]], source_db: str) -> None:
     """Assertions entre îles : identifiants uniques, apparences de PNJ existantes."""
     errors = []
     for kind, key in (("sort", "spells"), ("monstre", "monsters"), ("objet", "items"), ("panoplie", "item_sets"),
-                      ("PNJ", "npcs"), ("groupe", "groups")):
+                      ("PNJ", "npcs"), ("groupe", "groups"), ("quête", "quests")):
         seen: dict[int, str] = {}
         for src, content in contents:
             for x in content.get(key, []):

@@ -55,6 +55,7 @@ import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterGroupPositio
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterRewardItemRepository;
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterRewardRepository;
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterTemplateRepository;
+import fr.quatrevieux.araknemu.data.world.repository.quest.QuestTemplateRepository;
 import fr.quatrevieux.araknemu.data.world.transformer.BoostStatsDataTransformer;
 import fr.quatrevieux.araknemu.data.world.transformer.ColorsTransformer;
 import fr.quatrevieux.araknemu.data.world.transformer.EffectAreaTransformer;
@@ -168,6 +169,11 @@ public final class SqlWorldRepositoriesModule implements ContainerModule {
         configurator.persist(
             QuestionRepository.class,
             container -> new SqlQuestionRepository(executor)
+        );
+
+        configurator.persist(
+            QuestTemplateRepository.class,
+            container -> new SqlQuestTemplateRepository(executor)
         );
 
         configurator.persist(

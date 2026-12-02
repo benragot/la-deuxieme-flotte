@@ -37,7 +37,7 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 | Craft des clefs et équipements | à vérifier dans Araknemu | moteur, commun aux deux jeux |
 | Navire-Base (banque, atelier, carte) | une carte + PNJ banquier (corrigé) | données ; atelier dépend du craft |
 | Îles débloquées par améliorations du navire | conditions de questions PNJ (`npc.dialog.conditions`, 2/12) | fait : la traversée exige l'objet d'amélioration |
-| Quêtes | dialogues à états + objets de mission (`expand_quests`), actions `ADD_OBJECTS`/`REM_OBJECTS`/`ADD_XP`/`ADD_KAMAS`/`SAVE_POS` | fait (2 par île) ; « tuer N » = rapporter une preuve |
+| Quêtes | `QuestService` (fenêtre « Tes quêtes », état dans `PLAYER_QUEST`) + dialogues à états (`expand_quests`), actions `QUEST_START`/`QUEST_END`/`ADD_OBJECTS`/`REM_OBJECTS`/`ADD_XP`/`ADD_KAMAS`/`SAVE_POS` | fait (2 par île) ; « tuer N » = rapporter une preuve |
 | Fruits d'Écho (passif + sort signature) | emplacements Dofus du 1.29 | moteur : effet « l'objet donne un sort » + passifs (option neutre) |
 
 ## Contenu d'un jeu : `scripts/build_flavor.py` (30/11)
@@ -102,7 +102,7 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
 - Drops provisoires (1/12) : faute de craft, les 19 objets prévus par recette (équipements, armes, consommables,
   clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×20 (`_drops_sans_craft` du JSON). À retirer
   avec l'arrivée du craft.
-- Pas encore faits : quêtes suivies (Araknemu ne gère pas les quêtes), craft (pas de métiers), conditions d'objets,
+- Pas encore faits : craft (pas de métiers), conditions d'objets,
   donjon en 4 salles, mécanique « tôle cassée contre un mur », passif et sort du Fruit d'Écho, Navire-Base.
   Le fond (image `backgroundNum`) des cartes en miroir est retourné par le mod client : à vérifier en jeu.
 
@@ -112,16 +112,21 @@ Moteur (commun aux jeux, neutre par défaut) :
 - `npc.dialog.conditions` (`DIALOG_CONDITIONS`, `true` dans `flavors/flotte/flavor.env`) : la condition d'une question
   (`NPC_QUESTION.CONDITIONS`, `DialogCondition`) est évaluée ; le PNJ pose la **première** question d'ouverture
   (`NPC.QUESTIONS`, 32 caractères max) dont la condition passe. Syntaxe : `PO=objet[,n]` (au moins n), `PO!objet`
-  (aucun), `PL>n`/`PL<n`/`PL=n`, `&` puis `|` (pas de parenthèses) ; tout le reste = vrai (ancien comportement).
+  (aucun), `QE=quête`/`QE!quête` (en cours), `QT=quête`/`QT!quête` (finie), `PL>n`/`PL<n`/`PL=n`, `&` puis `|` (pas de parenthèses) ; tout le reste = vrai (ancien comportement).
 - Actions de réponse ajoutées : `ADD_OBJECTS id,n;id,n`, `REM_OBJECTS id,n;…` (réponse visible seulement si tout est
   en inventaire), `ADD_XP n`, `ADD_KAMAS n`, `SAVE_POS carte,case` (point de retour, comme un zaap). Une action de
   chaque type par réponse (clé primaire) ; appliquées dans l'ordre alphabétique (ADD_* avant REM_* : `build_flavor.py`
   refuse un objet à la fois donné et repris).
+- Quêtes suivies (`game/quest/QuestService`) : définitions `QUEST_TEMPLATE` (vide = fenêtre vide, jeu inchangé), état par
+  personnage `PLAYER_QUEST` ; actions `QUEST_START id` / `QUEST_END id` (messages `Im054` / `Im056`) ; paquets du vrai
+  client : `QL` -> `QL+id;finie;ordre|…`, `QS<id>` -> `QS quête|étape|objectif,coché;…|précédentes|suivantes|dialogue;`.
+  Objectif d'objet coché tant que le personnage possède l'objet. Pas faits : étapes multiples, `Im055` (mise à jour).
+  Tables créées et anciens objets « Mission » convertis par `scripts/migrate-db.sh` (`start-server.sh`, `reset-db.sh`).
 - Objets de quête (type 24, super-type QUEST) : fabrique ajoutée (sinon `NoSuchElementException` à la création).
 
 Contenu (`build_flavor.py`) :
-- `quests` : un donneur, `require` [objet, n, consommé ?], `rewards`, répliques `intro` / `in_progress` / `ready` /
-  `completion` → objets « Mission : … » (en cours) et « Mission accomplie : … » (finie, prérequis de la suivante),
+- `quests` : `id` (aussi l'étape ; objectifs `id x 10 + n`), un donneur, `require` [objet, n, consommé ?], `rewards`, répliques `intro` / `in_progress` / `ready` /
+  `completion` → ligne `QUEST_TEMPLATE`, textes client `QQ`/`QS`/`QO` (`getQuest*Text`, boussole vers le donneur),
   questions `question_base + 0..8`, réponses `response_base + 0..14` (`expand_quests`). Étapes « tuer » = preuve qui
   tombe du monstre ; « fabriquer » = montrer l'objet (pas de craft).
 - Réponses PNJ à plusieurs actions : `[[type, argument], …]` ; `@arrival:<île>` (arrivée du bateau) et
@@ -132,7 +137,7 @@ Contenu (`build_flavor.py`) :
   zone de l'île.
 - Plusieurs fichiers de contenu (une île chacun) : un SQL par île, textes client et icônes fusionnés ; une seule île
   porte `start` (départ des classes), les autres `arrival`.
-- Test par protocole : `scripts/test-dialog.py --npc N --path q:r,q:r --end q --items id:+n --xp n --kamas n --map m`
+- Test par protocole : `scripts/test-dialog.py --npc N --path q:r,q:r --end q --items id:+n --xp n --kamas n --map m --quest id:active|finished|none [--objectives 1,0]`
   (inventaire préparé par `give-items.py [--with-effects]`, serveur arrêté).
 
 ### Île 1 (corrections du 2/12)

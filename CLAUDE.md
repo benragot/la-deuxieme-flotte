@@ -60,9 +60,10 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
 python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
                                        # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
-python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,90152:90153 --end 90153 --items 50043:+1
+python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,90152:90153 --end 90153 --quest 1001:active
                                        # testeur de dialogue (quêtes, traversées, donjons) : suit « question:réponse »,
-                                       # vérifie objets (--items id:+n), --xp, --kamas, --map (serveur lancé)
+                                       # vérifie objets (--items id:+n), --xp, --kamas, --map, « Tes quêtes » (--quest id:active|finished|none,
+                                       # --objectives 1,0,0) (serveur lancé)
 python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--with-effects] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
@@ -153,9 +154,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Base de test séparée quand le serveur de l'humain tourne : `FLAVOR=flotte DB_NAME=araknemu_flotte_test
   SEED=<checkout principal>/build/seed-araknemu.sql ./scripts/reset-db.sh --no-convert` (à supprimer ensuite).
 - **Quêtes, traversées, donjons, île 2 (2/12)** : `npc.dialog.conditions` (`DIALOG_CONDITIONS=true` pour flotte) évalue
-  `NPC_QUESTION.CONDITIONS` (`DialogCondition` : `PO=objet[,n]`, `PO!objet`, `PL>n`, `&`, `|`) ; actions PNJ ajoutées
+  `NPC_QUESTION.CONDITIONS` (`DialogCondition` : `PO=objet[,n]`, `PO!objet`, `QE=`/`QT=quête` en cours/finie, `PL>n`, `&`, `|`) ; actions PNJ ajoutées
   `ADD_OBJECTS`, `REM_OBJECTS`, `ADD_XP`, `ADD_KAMAS`, `SAVE_POS` ; fabrique d'objets de quête (type 24). Quêtes =
-  `quests` du JSON (objets « Mission » / « Mission accomplie », `build_flavor.py#expand_quests`) ; donjons = `dungeon`
+  `quests` du JSON (`build_flavor.py#expand_quests`), suivies par `QuestService` (`QUEST_TEMPLATE`, `PLAYER_QUEST`) et
+  affichées dans « Tes quêtes » (`QL`/`QS`, actions `QUEST_START`/`QUEST_END`) ; **jamais** par des objets d'inventaire
+  (refusé par l'humain le 2/12). `scripts/migrate-db.sh` (idempotent, appelé au démarrage) met la base à niveau ; donjons = `dungeon`
   (salles recyclées, `WIN_FIGHT_TELEPORT`) ; plusieurs îles = plusieurs JSON (`@arrival:<île>`, `@dungeon:<île>`).
   Île 2 : `content/terres-du-sel-a-vie.json`. Détails : `docs/flavors.md`. Test : `scripts/test-dialog.py`.
   **`sync-config.sh` (corrigé le 2/12)** ajoutait les clés en fin de fichier, donc dans `[admin]` : ignorées par le
@@ -184,7 +187,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **Maven JDK 17** : toujours `-P!checkerframework` (`mvn package -DskipTests=true` seul échoue sur Checker Framework). `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
 - **Client `config.xml`** : `<connserver name="Local" ip="127.0.0.1" port="4444" />` **dans** `<conf>` ; `<server/>` racine ignoré ; garder `<dataserver url="data/" type="local" priority="3" />`.
 - **FlashPlayerTrust** : `~/Library/Preferences/Macromedia/Flash Player/#Security/FlashPlayerTrust/dofus-local.cfg` doit contenir le chemin absolu de `client/`.
-- **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`) et `Ag` (AskGift) sont normaux avec le client 1.29.1. Idem `QL` (quêtes), `CWJ`/`CWV` (carte du monde), `ScreenInfo` : non implémentés par Araknemu, sans impact. Ne pas masquer globalement `UndefinedPacketException`.
+- **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`) et `Ag` (AskGift) sont normaux avec le client 1.29.1. Idem `CWJ`/`CWV` (carte du monde), `ScreenInfo` : non implémentés par Araknemu, sans impact. Ne pas masquer globalement `UndefinedPacketException`.
 - **Noms de monstres « undefined » (cause réelle, 29/11)** : bug du client 1.29.1 (`DofusLoader#updateNextXtra`,
   `if (!(_aXtraList.length > 0 && cur[2])) continue;`) qui saute toujours le **dernier** fichier de la liste. En local,
   la liste vient de `for (k in VERSIONS.fr)` de `client/data/lang/versions.swf` (ordre inverse d'insertion) → `monsters`
@@ -238,7 +241,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Re-timing (~4 min) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code du script + réglages +
   nom/taille des fichiers) ; `--restore` les efface ; supprimer le tampon pour forcer.
   Patchs client par insertion : le nom de classe est dans ExportAssets, le code est le DoInitAction suivant.
-- **Conditions PNJ** : Araknemu n'évalue pas les conditions de questions (`NpcQuestion.check()` renvoie `true`) ; seule la question initiale est assignée au PNJ.
+- **Conditions PNJ** : sans `npc.dialog.conditions` (jeu dofus), les conditions de questions ne sont pas évaluées ; seule la question initiale est assignée au PNJ.
 - **Bot (`scripts/bot.py` + `scripts/dofusbot/`)** : compte `bot` ajouté en base par le script (pas par `reset-db.sh`) ;
   `make reset-db` l'efface avec son perso, le prochain lancement recrée les deux. Spawn Cra = Incarnam 10300 case 320 ; route vers
   Astrub (14 cartes) par le graphe `MAP_TRIGGER` (bords de carte inclus). Case praticable = `movement > 1` (ArakneUtils

@@ -50,6 +50,7 @@ import fr.quatrevieux.araknemu.data.living.repository.account.BanishmentReposito
 import fr.quatrevieux.araknemu.data.living.repository.account.BankItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerSpellRepository;
 import fr.quatrevieux.araknemu.data.world.repository.SpellTemplateRepository;
@@ -72,6 +73,7 @@ import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterGroupPositio
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterRewardItemRepository;
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterRewardRepository;
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterTemplateRepository;
+import fr.quatrevieux.araknemu.data.world.repository.quest.QuestTemplateRepository;
 import fr.quatrevieux.araknemu.game.account.AccountService;
 import fr.quatrevieux.araknemu.game.account.CharactersService;
 import fr.quatrevieux.araknemu.game.account.TokenService;
@@ -123,6 +125,8 @@ import fr.quatrevieux.araknemu.game.exploration.npc.NpcService;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.DialogService;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.exchange.OpenBank;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.object.RemoveObject;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.FinishQuest;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.StartQuest;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.teleport.GoToAstrub;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.parameter.BankCostResolver;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.parameter.GetterResolver;
@@ -255,6 +259,7 @@ import fr.quatrevieux.araknemu.game.player.experience.PlayerExperienceService;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryService;
 import fr.quatrevieux.araknemu.game.player.race.PlayerRaceService;
 import fr.quatrevieux.araknemu.game.player.spell.SpellBookService;
+import fr.quatrevieux.araknemu.game.quest.QuestService;
 import fr.quatrevieux.araknemu.game.spell.SpellService;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffectService;
 import fr.quatrevieux.araknemu.network.game.GameExceptionConfigurator;
@@ -732,6 +737,14 @@ public final class GameModule implements ContainerModule {
         );
 
         configurator.persist(
+            QuestService.class,
+            container -> new QuestService(
+                container.get(QuestTemplateRepository.class),
+                container.get(PlayerQuestRepository.class)
+            )
+        );
+
+        configurator.persist(
             DialogService.class,
             container -> new DialogService(
                 container.get(QuestionRepository.class),
@@ -748,10 +761,13 @@ public final class GameModule implements ContainerModule {
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddExperience.Factory(),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddKamas.Factory(),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.SavePosition.Factory(),
+                    new StartQuest.Factory(container.get(QuestService.class)),
+                    new FinishQuest.Factory(container.get(QuestService.class)),
                 },
                 container.get(ParametersResolver.class),
                 container.get(Logger.class),
-                container.get(GameConfiguration.class).npcDialogConditions()
+                container.get(GameConfiguration.class).npcDialogConditions(),
+                container.get(QuestService.class)
             )
         );
 

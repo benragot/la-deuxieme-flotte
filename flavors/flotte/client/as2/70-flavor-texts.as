@@ -2,7 +2,7 @@
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
 // Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et
 // sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.
-if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object()}; }
+if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object()}; }
 // --- ile-de-la-ferraille.json : L'Île de la Ferraille
 _global.LDDF.ft.MAP["800"] = [2, -3];
 _global.LDDF.ft.MIRROR["800"] = true;
@@ -140,10 +140,6 @@ _global.LDDF.ft.I["50039"] = {n: "Collier de Bouchons Flottants", t: 1, d: "Si t
 _global.LDDF.ft.I["50040"] = {n: "Ceinture de Bouée Crevée", t: 10, d: "Elle ne flotte plus, mais elle couine joyeusement quand on se baisse.", ep: 1, g: 97, l: 15, wd: true, fm: true, w: 8, p: 700, s: 504};
 _global.LDDF.ft.I["50041"] = {n: "Suroît Goudronné", t: 16, d: "Le chapeau de pluie des vieux loups de mer. Celui-ci a surtout pris l'averse de mazout.", ep: 1, g: 138, l: 16, wd: true, fm: true, w: 8, p: 750, s: 504};
 _global.LDDF.ft.I["50042"] = {n: "Bottes de Pêcheur Percées", t: 11, d: "Elles laissent entrer l'eau par les trous et la font ressortir par d'autres. Très bonne circulation.", ep: 1, g: 79, l: 17, wd: true, fm: true, w: 8, p: 800, s: 504};
-_global.LDDF.ft.I["50043"] = {n: "Mission : Des Plumes dans l'Engrenage", t: 24, d: "Gertrude du Dégrippant veut calmer les Pious Mazoutés qui sabotent son garde-manger. Objectifs : • Déplumer des Pious Mazoutés autour des épaves et rapporter 5 Plumes Mazoutées • Se procurer un Sandwich à la Sardine Rouillée (les Pious en traînent) • Montrer le tout à Gertrude du Dégrippant (village) À rapporter à Gertrude du Dégrippant.", ep: 1, g: 26, l: 4, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50044"] = {n: "Mission accomplie : Des Plumes dans l'Engrenage", t: 24, d: "Souvenir de la quête « Des Plumes dans l'Engrenage » (Gertrude du Dégrippant). Prouve qu'elle est terminée : ne pas jeter.", ep: 2, g: 65, l: 4, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50045"] = {n: "Mission : Vis-à-Vis avec Yvon", t: 24, d: "Jean-Marteau a besoin de l'Écrou Sacré d'Yvon Rouiller et de voiles pour quitter enfin l'Île de la Ferraille. Objectifs : • Entrer dans La Casse aux Vis-Sans-Fin (Clé de la Casse, Vigile tout au nord) et vaincre Yvon Rouiller dans la 4e salle • Rapporter l'Écrou Sacré d'Yvon • Rapporter des Voiles de Fortune-de-Pot (Yvon les garde dans sa casse) • Installer les voiles avec Jean-Marteau de la Bricole (ponton) À rapporter à Jean-Marteau de la Bricole.", ep: 1, g: 26, l: 15, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50046"] = {n: "Mission accomplie : Vis-à-Vis avec Yvon", t: 24, d: "Souvenir de la quête « Vis-à-Vis avec Yvon » (Jean-Marteau de la Bricole). Prouve qu'elle est terminée : ne pas jeter.", ep: 2, g: 65, l: 15, wd: true, fm: true, w: 0, p: 0};
 _global.LDDF.ft.IS["501"] = {n: "Panoplie Goudron-et-Plumes", i: [50021, 50022, 50023, 50024, 50025]};
 _global.LDDF.ft.IS["502"] = {n: "Panoplie Brico-Lourd", i: [50026, 50027, 50028, 50029, 50030]};
 _global.LDDF.ft.IS["503"] = {n: "Panoplie du Soudeur Fou", i: [50031, 50035, 50036, 50037, 50038]};
@@ -220,6 +216,16 @@ _global.LDDF.ft.DR["90302"] = "Où trouver cette clé ?";
 _global.LDDF.ft.DR["90103"] = "Au revoir.";
 _global.LDDF.ft.DQ["90302"] = "Gertrude du Dégrippant en donne une à qui la débarrasse de ses Pious. Sinon, les Écrous-Batons du Parvis en cachent parfois une dans leurs boulons.";
 _global.LDDF.ft.DR["90103"] = "Au revoir.";
+_global.LDDF.ft.QQ["1001"] = "Des Plumes dans l'Engrenage";
+_global.LDDF.ft.QS["1001"] = {n: "Des Plumes dans l'Engrenage", d: "Gertrude du Dégrippant veut calmer les Pious Mazoutés qui sabotent son garde-manger.\n- Déplumer des Pious Mazoutés autour des épaves et rapporter 5 Plumes Mazoutées\n- Se procurer un Sandwich à la Sardine Rouillée (les Pious en traînent)\n- Montrer le tout à Gertrude du Dégrippant (village)", r: [220, 90, [[50015, 1], [50014, 2]], null, null, null]};
+_global.LDDF.ft.QO["10010"] = {t: 3, p: [9001, 50001, 5], x: 0, y: 3};
+_global.LDDF.ft.QO["10011"] = {t: 2, p: [9001, 50013, 1], x: 0, y: 3};
+_global.LDDF.ft.QO["10012"] = {t: 9, p: [9001], x: 0, y: 3};
+_global.LDDF.ft.QQ["1002"] = "Vis-à-Vis avec Yvon";
+_global.LDDF.ft.QS["1002"] = {n: "Vis-à-Vis avec Yvon", d: "Jean-Marteau a besoin de l'Écrou Sacré d'Yvon Rouiller et de voiles pour quitter enfin l'Île de la Ferraille.\n- Entrer dans La Casse aux Vis-Sans-Fin (Clé de la Casse, Vigile tout au nord) et vaincre Yvon Rouiller dans la 4e salle\n- Rapporter l'Écrou Sacré d'Yvon\n- Rapporter des Voiles de Fortune-de-Pot (Yvon les garde dans sa casse)\n- Installer les voiles avec Jean-Marteau de la Bricole (ponton)", r: [650, 250, [[50032, 1]], null, null, null]};
+_global.LDDF.ft.QO["10020"] = {t: 2, p: [9002, 50012, 1], x: 1, y: 3};
+_global.LDDF.ft.QO["10021"] = {t: 2, p: [9002, 50016, 1], x: 1, y: 3};
+_global.LDDF.ft.QO["10022"] = {t: 9, p: [9002], x: 1, y: 3};
 _global.LDDF.ft.SA["161"] = "L'Île de la Ferraille";
 _global.LDDF.ft.SA["162"] = "L'Îlot du Mazout";
 _global.LDDF.ft.SA["163"] = "Le Récif aux Squelettes de Coques";
@@ -402,10 +408,6 @@ _global.LDDF.ft.I["50141"] = {n: "Amulette Bec-de-Goéland", t: 1, d: "Le bec d'
 _global.LDDF.ft.I["50142"] = {n: "Cape du Goéland Chapardeur", t: 17, d: "On ne sait jamais d'où elle vient, ni à qui elle appartenait hier.", ep: 3, g: 97, l: 23, wd: true, fm: true, w: 5, p: 1380, s: 514};
 _global.LDDF.ft.I["50147"] = {n: "Ceinture de Ficelle à Sardines", t: 10, d: "Tressée par des goélands avec la ficelle des sardines qu'ils ont chapardées.", ep: 3, g: 89, l: 24, wd: true, fm: true, w: 5, p: 1440, s: 514};
 _global.LDDF.ft.I["50148"] = {n: "Pantoufles de Pont", t: 11, d: "Pour courir sur un pont mouillé sans glisser, ou presque.", ep: 3, g: 73, l: 26, wd: true, fm: true, w: 5, p: 1560, s: 514};
-_global.LDDF.ft.I["50143"] = {n: "Mission : Mettre son Grain de Sel", t: 24, d: "Alain Gourmand en a assez de se faire poursuivre par des navets rancuniers et veut tester ton palais avant de te confier la clé de la Marmite Royale. Objectifs : • Calmer des Navets Navrants dans les potagers noyés et rapporter 5 Fanes Salines • Rapporter 6 Gros Sels Gris • Se procurer un Bol de Bouillon Tiède (les Navets en traînent) • Faire goûter le bouillon à Alain Gourmand (ponton) À rapporter à Alain Gourmand.", ep: 1, g: 26, l: 18, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50144"] = {n: "Mission accomplie : Mettre son Grain de Sel", t: 24, d: "Souvenir de la quête « Mettre son Grain de Sel » (Alain Gourmand). Prouve qu'elle est terminée : ne pas jeter.", ep: 2, g: 65, l: 18, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50145"] = {n: "Mission : La Moutarde qui Monte au Nez", t: 24, d: "Maître Pot-au-Feu t'aide à détrôner le Duc de la Moutarde-au-Nez pour récupérer son pot ducal et blinder ton navire en Chêne-et-en-Os. Objectifs : • Entrer dans La Marmite Royale (Clé de la Marmite Royale, Portier) et vaincre le Duc de la Moutarde-au-Nez dans la 4e salle • Rapporter le Pot de Moutarde Ducale • Rapporter une Coque en Chêne-et-en-Os (le Duc la garde dans sa cuisine) • Poser le blindage avec Maître Pot-au-Feu (Moulin à l'Envers) À rapporter à Maître Pot-au-Feu.", ep: 1, g: 26, l: 30, wd: true, fm: true, w: 0, p: 0};
-_global.LDDF.ft.I["50146"] = {n: "Mission accomplie : La Moutarde qui Monte au Nez", t: 24, d: "Souvenir de la quête « La Moutarde qui Monte au Nez » (Maître Pot-au-Feu). Prouve qu'elle est terminée : ne pas jeter.", ep: 2, g: 65, l: 30, wd: true, fm: true, w: 0, p: 0};
 _global.LDDF.ft.IS["511"] = {n: "Panoplie Cul-Salé", i: [50123, 50124, 50125, 50126, 50127]};
 _global.LDDF.ft.IS["512"] = {n: "Panoplie Chou-Fleur-de-Lys", i: [50128, 50129, 50130, 50131, 50132]};
 _global.LDDF.ft.IS["513"] = {n: "Panoplie du Cochon-Salé", i: [50134, 50136, 50137, 50138, 50139]};
@@ -479,6 +481,17 @@ _global.LDDF.ft.DR["91202"] = "Où trouver cette clé ?";
 _global.LDDF.ft.DR["91003"] = "Au revoir.";
 _global.LDDF.ft.DQ["91202"] = "Alain Gourmand, au ponton, la donne à qui lui prépare un bouillon digne de ce nom. Les Marmitons du Bouillon-Cube en cachent aussi dans leur tablier.";
 _global.LDDF.ft.DR["91003"] = "Au revoir.";
+_global.LDDF.ft.QQ["1101"] = "Mettre son Grain de Sel";
+_global.LDDF.ft.QS["1101"] = {n: "Mettre son Grain de Sel", d: "Alain Gourmand en a assez de se faire poursuivre par des navets rancuniers et veut tester ton palais avant de te confier la clé de la Marmite Royale.\n- Calmer des Navets Navrants dans les potagers noyés et rapporter 5 Fanes Salines\n- Rapporter 6 Gros Sels Gris\n- Se procurer un Bol de Bouillon Tiède (les Navets en traînent)\n- Faire goûter le bouillon à Alain Gourmand (ponton)", r: [1200, 320, [[50116, 1], [50115, 2]], null, null, null]};
+_global.LDDF.ft.QO["11010"] = {t: 3, p: [9011, 50101, 5], x: 6, y: 3};
+_global.LDDF.ft.QO["11011"] = {t: 3, p: [9011, 50102, 6], x: 6, y: 3};
+_global.LDDF.ft.QO["11012"] = {t: 2, p: [9011, 50114, 1], x: 6, y: 3};
+_global.LDDF.ft.QO["11013"] = {t: 9, p: [9011], x: 6, y: 3};
+_global.LDDF.ft.QQ["1102"] = "La Moutarde qui Monte au Nez";
+_global.LDDF.ft.QS["1102"] = {n: "La Moutarde qui Monte au Nez", d: "Maître Pot-au-Feu t'aide à détrôner le Duc de la Moutarde-au-Nez pour récupérer son pot ducal et blinder ton navire en Chêne-et-en-Os.\n- Entrer dans La Marmite Royale (Clé de la Marmite Royale, Portier) et vaincre le Duc de la Moutarde-au-Nez dans la 4e salle\n- Rapporter le Pot de Moutarde Ducale\n- Rapporter une Coque en Chêne-et-en-Os (le Duc la garde dans sa cuisine)\n- Poser le blindage avec Maître Pot-au-Feu (Moulin à l'Envers)", r: [2800, 650, [[50133, 1]], null, null, null]};
+_global.LDDF.ft.QO["11020"] = {t: 2, p: [9012, 50113, 1], x: 11, y: 2};
+_global.LDDF.ft.QO["11021"] = {t: 2, p: [9012, 50117, 1], x: 11, y: 2};
+_global.LDDF.ft.QO["11022"] = {t: 9, p: [9012], x: 11, y: 2};
 _global.LDDF.ft.SA["98"] = "Les Champs du Bouillon-Cube";
 _global.LDDF.ft.SA["335"] = "Les Marais Salants";
 _global.LDDF.ft.A["18"] = "Les Terres du Sel-à-Vie";
@@ -502,6 +515,25 @@ _global.LDDF.register("flavor-texts", function(loader)
       I: T.getItemUnicText, IS: T.getItemSetText, N: T.getNonPlayableCharactersText,
       DQ: T.getDialogQuestionText, DR: T.getDialogResponseText, MAP: T.getMapText, AI: T.getMapAreaInfos,
       SUA: T.getMapSuperAreaText, BUILD: _global.ank.battlefield.MapHandler.prototype.build};
+   L.ftOrig.QQ = T.getQuestText;
+   L.ftOrig.QS = T.getQuestStepText;
+   L.ftOrig.QO = T.getQuestObjectiveText;
+   // Quêtes : noms, étapes (description, récompenses) et objectifs de la fenêtre « Tes quêtes »
+   T.getQuestText = function(id)
+   {
+      var d = _global.LDDF.ft.QQ[String(id)];
+      return d != undefined ? d : _global.LDDF.ftOrig.QQ.apply(this, arguments);
+   };
+   T.getQuestStepText = function(id)
+   {
+      var d = _global.LDDF.ft.QS[String(id)];
+      return d != undefined ? d : _global.LDDF.ftOrig.QS.apply(this, arguments);
+   };
+   T.getQuestObjectiveText = function(id)
+   {
+      var d = _global.LDDF.ft.QO[String(id)];
+      return d != undefined ? d : _global.LDDF.ftOrig.QO.apply(this, arguments);
+   };
    // Coordonnées propres à l'île (copie : l'objet d'origine est celui du cache de langue)
    T.getMapText = function(id)
    {

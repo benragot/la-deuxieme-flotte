@@ -35,8 +35,11 @@ import fr.quatrevieux.araknemu.game.handler.fight.LeaveSpectatorFight;
 import fr.quatrevieux.araknemu.game.handler.game.CreateGame;
 import fr.quatrevieux.araknemu.game.handler.object.MoveObject;
 import fr.quatrevieux.araknemu.game.handler.object.RemoveObject;
+import fr.quatrevieux.araknemu.game.handler.quest.ListQuests;
+import fr.quatrevieux.araknemu.game.handler.quest.ShowQuestStep;
 import fr.quatrevieux.araknemu.game.handler.spell.MoveSpell;
 import fr.quatrevieux.araknemu.game.handler.spell.UpgradeSpell;
+import fr.quatrevieux.araknemu.game.quest.QuestService;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 
 /**
@@ -60,6 +63,8 @@ public final class PlayingLoader implements Loader {
             new EnsureInactiveFight<>(new BoostCharacteristic()),
             new EnsureInactiveFight<>(new UpgradeSpell()),
             new MoveSpell(),
+            new ListQuests(container.get(QuestService.class)),
+            new ShowQuestStep(container.get(QuestService.class)),
             new EnsureFightingOrSpectator(new LeaveFight(), new LeaveSpectatorFight()), // @todo ? how to handle this case
         };
     }

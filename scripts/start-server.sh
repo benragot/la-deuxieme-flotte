@@ -20,6 +20,8 @@ if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:4444 -sTCP
     exit 1
 fi
 
+"$ROOT/scripts/migrate-db.sh"
+
 # Rates et options moteur : déjà chargés par env.sh depuis flavors/$FLAVOR/flavor.env
 export RATE_XP="${RATE_XP:-1.0}" RATE_DROP="${RATE_DROP:-1.0}" RATE_PODS="${RATE_PODS:-1.0}"
 export DB_NAME CRITICAL_FAILURE="${CRITICAL_FAILURE:-true}" RESTORE_LIFE="${RESTORE_LIFE:-false}"

@@ -7,11 +7,11 @@ et proposer la réponse choisie. Contrôles ensuite : objets gagnés/perdus (OAK
 carte d'arrivée (GDM) après un téléport.
 
 Exemples (serveur lancé ; instance de test : REALM_PORT=14444 DB_NAME=araknemu_flotte_test FLAVOR=flotte) :
-  # quête de Gertrude : proposition puis acceptation -> objet de mission 50043
-  python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,90152:90153 --end 90153 --items 50043:+1
+  # quête de Gertrude : proposition puis acceptation -> quête 1001 en cours dans « Tes quêtes »
+  python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,90152:90153 --end 90153 --quest 1001:active
   # rendu : objets consommés, récompenses, XP et kamas
   python3 -I scripts/test-dialog.py --npc 9001 --path 90155:90158,90156:90160 --end 90157 \\
-      --items 50001:-5,50043:-1,50044:+1,50015:+1,50014:+2 --xp 220 --kamas 90
+      --items 50001:-5,50015:+1,50014:+2 --quest 1001:finished --xp 220 --kamas 90
   # simple vérification de la question d'ouverture
   python3 -I scripts/test-dialog.py --npc 9002 --path 90205 --map 10175
 Pour préparer l'inventaire : scripts/give-items.py (serveur ARRÊTÉ).
@@ -44,6 +44,8 @@ def main() -> int:  # noqa: C901
     ap.add_argument("--items", default="", help="variations attendues « objet:+n,objet:-n »")
     ap.add_argument("--xp", type=int, help="XP gagnée attendue (exacte)")
     ap.add_argument("--kamas", type=int, help="kamas gagnés attendus (exacts)")
+    ap.add_argument("--quest", help="état attendu dans « Tes quêtes » (QL/QS) : « id:active », « id:finished » ou « id:none »")
+    ap.add_argument("--objectives", help="avec --quest id:active : objectifs attendus, ex. « 1,0,0 » (1 = coché)")
     ap.add_argument("--map", type=int, help="carte attendue à la fin (téléport)")
     ap.add_argument("--user", default="bot")
     ap.add_argument("--password", default="bot")
@@ -132,6 +134,15 @@ def main() -> int:  # noqa: C901
         after = {iid: count(bot, iid) for iid in expected}
         end_map, end_cell = bot.map.id, bot.cell
         xp1, kamas1 = bot.xp, bot.kamas
+        quest_list, quest_step = "", ""
+        if args.quest:
+            bot.c.send("QL")
+            quest_list = bot.wait("QL", timeout=5)
+            log(f"liste des quêtes : {quest_list}")
+            if args.quest.endswith(":active"):
+                bot.c.send(f"QS{args.quest.split(':')[0]}")
+                quest_step = bot.wait("QS", timeout=5)
+                log(f"étape : {quest_step}")
         bot.c.close()
     except net.ProtocolError as e:
         print(f"ÉCHEC : {e}")
@@ -145,6 +156,16 @@ def main() -> int:  # noqa: C901
         problems.append(f"XP {xp0} -> {xp1} (+{args.xp} attendu)")
     if args.kamas is not None and kamas1 - kamas0 != args.kamas:
         problems.append(f"kamas {kamas0} -> {kamas1} (+{args.kamas} attendu)")
+    if args.quest:
+        qid, _, wanted = args.quest.partition(":")
+        states = {e.split(";")[0]: e.split(";")[1] for e in quest_list[3:].split("|") if e}
+        state = {"0": "active", "1": "finished"}.get(states.get(qid), "none")
+        if state != wanted:
+            problems.append(f"quête {qid} : état {state}, {wanted} attendu")
+        if args.objectives and quest_step:
+            got = ",".join(o.split(",")[1] for o in quest_step.split("|")[2].split(";"))
+            if got != args.objectives:
+                problems.append(f"objectifs {got}, {args.objectives} attendus")
     if args.map is not None and end_map != args.map:
         problems.append(f"carte {end_map}, {args.map} attendue")
     if problems:
@@ -154,6 +175,7 @@ def main() -> int:  # noqa: C901
           + (f" ; objets {', '.join(f'{i}:{after[i] - before[i]:+d}' for i in expected)}" if expected else "")
           + (f" ; XP +{xp1 - xp0}" if args.xp is not None else "")
           + (f" ; kamas +{kamas1 - kamas0}" if args.kamas is not None else "")
+          + (f" ; quête {args.quest}" if args.quest else "")
           + (f" ; carte {end_map} case {end_cell}" if args.map is not None else ""))
     return 0
 

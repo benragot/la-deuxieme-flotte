@@ -68,6 +68,8 @@ import fr.quatrevieux.araknemu.network.game.in.info.ScreenInfo;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectDeleteRequest;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectMoveRequest;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectUseRequest;
+import fr.quatrevieux.araknemu.network.game.in.quest.AskQuestList;
+import fr.quatrevieux.araknemu.network.game.in.quest.AskQuestStep;
 import fr.quatrevieux.araknemu.network.game.in.spell.SpellMove;
 import fr.quatrevieux.araknemu.network.game.in.spell.SpellUpgrade;
 
@@ -106,6 +108,8 @@ public final class GameParserLoader implements ParserLoader {
             new AskBoost.Parser(),
             new ObjectDeleteRequest.Parser(),
             new ObjectUseRequest.Parser(),
+            new AskQuestList.Parser(),
+            new AskQuestStep.Parser(),
             new SpellMove.Parser(),
             new SpellUpgrade.Parser(),
             new FighterChangePlace.Parser(),
