@@ -64,6 +64,8 @@ python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,9015
                                        # testeur de dialogue (quêtes, traversées, donjons) : suit « question:réponse »,
                                        # vérifie objets (--items id:+n), --xp, --kamas, --map, « Tes quêtes » (--quest id:active|finished|none,
                                        # --objectives 1,0,0) (serveur lancé)
+python3 -I scripts/test-suns.py        # testeur de soleils (serveur lancé) : Bug-Testeur marche sur chaque soleil des cartes accessibles à pied,
+                                       # le serveur doit changer la carte (~5 min par île ; placer le perso sur l'île avec move-character.py)
 python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--with-effects] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
@@ -183,6 +185,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   blocage couperait un passage, une arrivée, le départ, un PNJ ou un placement de combat ; `check_layout` le vérifie.
   **PNJ visibles (2/12)** : `check_npcs_visible` refuse un PNJ dont plus de 25 % de la silhouette passe sous un décor
   (Portier de la Marmite caché par un pilier) et liste les cases dégagées proches.
+  **Soleils (2/12)** : images 1030/4088 (jaune), 1029 (rouge), 745 (terrier à soleil) = `flavor_maps.py#SUNS`. Les
+  anciennes sorties coupées laissaient 34 soleils morts. `tidy_suns` les retire (ou déplace sur un passage voisin sans
+  soleil) ; `dead_suns` (dans `check_layout`) fait échouer la génération si un soleil n'a pas de passage, ramène sur
+  la même carte ou est inatteignable (une case de passage ne se traverse pas) ; salles de donjon : aucun soleil.
+  L'inverse n'est pas garanti : 49 passages ajoutés par `island_links` n'ont pas de soleil. Test réel : `test-suns.py`.
   **Icônes d'objets** : `clips/items/<type>/<gfx>.swf` (`Item#iconFile`) → emprunter l'icône d'un objet d'un autre
   type ne s'affiche pas ; `build_flavor.py` génère `flavors/<jeu>/client/item-icons.txt` (copie vers
   `clips/items/<type>/<id>.swf`, faite par `patch-client.sh`) et donne `g = id` à ces objets seulement.

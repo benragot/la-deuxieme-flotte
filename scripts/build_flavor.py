@@ -393,6 +393,8 @@ def dungeon_rooms(dungeon: dict, source_db: str) -> list[dict]:
         placements = set(place_cells(places)) if "|" in places else set()
         if len(placements) < 2:
             sys.exit(f"ÉCHEC : salle {room['map']} sans placements de combat")
+        if fm.suns_of(data):  # les salles n'ont aucun passage (on en sort en gagnant le combat)
+            sys.exit(f"ÉCHEC : salle {room['map']} : soleils inutiles, cases {fm.suns_of(data)}")
         cands = sorted(zone - placements)
         pts = [screen(c, gm.width) for c in cands]
         cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
@@ -593,7 +595,72 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
                              spots.get(mid, set()), set(place_cells(new_places)))
         rows.append((mid, fm.transform_map(data, w, mirror, decor, keep=keep), new_places, nx, int(y) - oy, w, h,
                      free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
-    return rows, sorted(triggers)
+    return tidy_suns(isl, rows, triggers), sorted(triggers)
+
+
+def reachable_exits(rows: list[tuple], triggers, start: tuple[int, int]) -> set[tuple[int, int]]:
+    """Passages (carte, case) qu'un joueur parti de `start` peut prendre, à pied et de carte en carte.
+
+    Une case de passage ne se traverse pas (le serveur y arrête le personnage et le téléporte) : un passage caché
+    derrière un autre n'est donc pas atteignable."""
+    from dofusbot.world import GameMap, Trigger
+    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
+    for m, cell, t, tc in triggers:
+        gms[m].triggers[cell] = Trigger(cell, t, tc)
+    seen, exits, todo = {start}, set(), [start]
+    while todo:
+        mid, cell = todo.pop()
+        for trig in gms[mid].reachable_triggers(cell):
+            exits.add((mid, trig.cell))
+            if (trig.map, trig.target_cell) not in seen:
+                seen.add((trig.map, trig.target_cell))
+                todo.append((trig.map, trig.target_cell))
+    return exits
+
+
+def dead_suns(rows: list[tuple], triggers, start: tuple[int, int]) -> list[tuple[int, int, str]]:
+    """Soleils inutiles [(carte, case, raison)] : le joueur clique dessus et ne change pas de carte."""
+    target = {(m, cell): t for m, cell, t, _ in triggers}
+    reach = reachable_exits(rows, triggers, start)
+    out = []
+    for r in rows:
+        for cell in fm.suns_of(r[1]):
+            key = (r[0], cell)
+            if key not in target:
+                out.append((*key, "aucun passage sur cette case"))
+            elif target[key] == r[0]:
+                out.append((*key, "le passage ramène sur la même carte"))
+            elif key not in reach:
+                out.append((*key, "case que le joueur ne peut pas atteindre"))
+    return out
+
+
+SUN_EDGE = 2  # demi-cases : un soleil à cette distance d'un bord annonce la carte voisine de ce côté
+
+
+def tidy_suns(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
+    """Retire les soleils inutiles (anciennes sorties vers le monde Dofus, coupées). Un soleil inutile au bord, face
+    à un passage sans soleil vers la carte voisine de ce côté, est déplacé sur ce passage au lieu d'être retiré."""
+    dead: dict[int, list[int]] = {}
+    for m, cell, _ in dead_suns(rows, triggers, (arrival_of(isl)["map"], arrival_of(isl)["cell"])):
+        dead.setdefault(m, []).append(cell)
+    by_pos = {(r[3], r[4]): r[0] for r in rows}
+    out = []
+    for r in rows:
+        mid, data, w = r[0], r[1], r[5]
+        pts = [screen(i, w) for i in range(len(data) // 10)]
+        maxx, maxy = max(p[0] for p in pts), max(p[1] for p in pts)
+        suns, moved = set(fm.suns_of(data)), set()
+        for cell in dead.get(mid, []):
+            x, y = pts[cell]
+            dist = {"right": maxx - x, "left": x, "up": y, "down": maxy - y}
+            for (dx, dy), side in SIDES.items():
+                nb = by_pos.get((r[3] + dx, r[4] + dy))
+                exits = [c for m, c, t, _ in triggers if m == mid and t == nb]
+                if nb is not None and dist[side] <= SUN_EDGE and exits and not suns & set(exits):
+                    moved.add(min(exits, key=lambda c: (abs(pts[c][0] - x) + abs(pts[c][1] - y), c)))
+        out.append((*r[:1], fm.edit_suns(data, dead.get(mid, []), sorted(moved)), *r[2:]))
+    return out
 
 
 DECOR_MARGIN = 12  # px de débordement toléré pour un objet de remplacement (au-delà de l'original et de sa case)
@@ -649,6 +716,9 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
         lost = [c for c in place_cells(r[2]) if c in free[r[0]].walkable and c not in gms[r[0]].walkable]
         if lost:
             errors.append(f"carte {r[0]} : placements de combat bloqués par le décor : {lost}")
+    # Soleils : chacun doit faire changer de carte (2/12 : 34 soleils d'anciennes sorties coupées ne menaient nulle part).
+    start = (arrival_of(isl)["map"], arrival_of(isl)["cell"])
+    errors += [f"soleil inutile carte {m} case {cell} : {why}" for m, cell, why in dead_suns(rows, triggers, start)]
     # Le décor rendu bloquant ne doit séparer aucun point utile (passages, arrivées, départ, PNJ) qui se
     # rejoignaient sans lui.
     important = {}

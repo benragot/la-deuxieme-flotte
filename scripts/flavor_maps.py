@@ -130,6 +130,37 @@ def transform_map(data: str, width: int, mirror: bool, decor: dict[int, object],
     return "".join(out)
 
 
+# « Soleils » au sol (images des calques objets 1 et 2) : le joueur y lit « clique ici pour changer de carte ».
+# 1030 et 4088 : soleil jaune ; 1029 : soleil rouge ; 745 : terrier avec un soleil dessiné dans l'image.
+SUNS = frozenset({1030, 4088, 1029, 745})
+
+
+def suns_of(data: str) -> list[int]:
+    """Cases de la carte (mapData en clair) qui affichent un soleil (une case inactive n'est pas dessinée)."""
+    cells = (decode_cell(data[i:i + 10]) for i in range(0, len(data), 10))
+    return [i for i, c in enumerate(cells) if c["active"] and (c["o1"] in SUNS or c["o2"] in SUNS)]
+
+
+def edit_suns(data: str, remove, add=()) -> str:
+    """mapData sans les soleils des cases `remove`, avec un soleil jaune sur les cases `add` (mouvement inchangé)."""
+    out = [data[i:i + 10] for i in range(0, len(data), 10)]
+    for i in remove:
+        c = decode_cell(out[i])
+        if c["o1"] in SUNS:
+            c["o1"] = c["o1rot"] = c["o1flip"] = 0
+        if c["o2"] in SUNS:
+            c["o2"] = c["o2flip"] = c["o2int"] = 0
+        out[i] = encode_cell(c)
+    for i in add:
+        c = decode_cell(out[i])
+        layer = "o1" if not c["o1"] else "o2"
+        if c[layer]:
+            raise ValueError(f"case {i} : pas de calque libre pour un soleil")
+        c[layer] = 1030
+        out[i] = encode_cell(c)
+    return "".join(out)
+
+
 def mirror_places(places: str, width: int) -> str:
     teams = []
     for team in places.split("|"):

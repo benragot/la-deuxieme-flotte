@@ -99,6 +99,8 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
   Rondelle-du-Bonheur) ; +1 PA à 5 pièces. Pièces en drop sur Marmite, Écrou-Baton et Yvon.
 - Décor remplacé : garde-fous de taille et de blocage dans `build_flavor.py` (`check_decor`, `unblock_paths`,
   `check_layout`), tailles des objets par `scripts/gfx_bounds.py`.
+- Soleils : les deux îles passent le garde-fou `dead_suns` de `build_flavor.py` (chaque soleil visible change de carte) ;
+  test réel avec un personnage : `scripts/test-suns.py`.
 - Drops provisoires (1/12) : faute de craft, les 19 objets prévus par recette (équipements, armes, consommables,
   clé, voiles) tombent du monstre de leur niveau, à 1-5 % avant le ×50 (`_drops_sans_craft` du JSON). À retirer
   avec l'arrivée du craft.
