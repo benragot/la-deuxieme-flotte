@@ -24,6 +24,9 @@ restore_originals
 step "Correctifs du client"
 if flag FIX_LANG_VERSIONS; then python3 -I "$ROOT/scripts/patch-client-lang-versions.py" --client "$CLIENT_DIR"; fi
 if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scroll.py"   --client "$CLIENT_DIR"; fi
+# Avant le 60 FPS, qui régénère les sprites (une seule fois de plus quand ce correctif vient d'être appliqué).
+if flag FIX_SPRITE_GHOSTS; then python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR"
+else python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR" --restore; fi
 # Sprites des 12 classes (gfx = classe x 10 + sexe : 10,11 Féca ... 110,111 Sacrieur, 120,121 Pandawa) : interpolés.
 CLASS_SPRITES=10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100,101,110,111,120,121
 if flag MOD_FPS60; then

@@ -215,6 +215,10 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   réécrit tout l'historique à chaque ligne ; avec Flash Player 32 `scroll` revient à 1 avant le test « lecteur près du
   bas ? ». `scripts/patch-client-chat-scroll.py` sauve/restaure `scroll` autour de la réécriture (insertion de bytecode
   AS2 avec recalcul des sauts ; sauvegardes `*.orig`). En cas de souci client : remettre les `.orig`.
+- **Monstre affiché en plusieurs exemplaires (2/12)** : 6 sprites d'origine (1089 Marmiton, 1460, 1507, 1632 Tentacules,
+  9001, 9077) ont des instances oubliées sur leur scène principale, à 260-540 px du vrai monstre (copies figées, pâles
+  au survol du vrai). `FIX_SPRITE_GHOSTS` (`scripts/patch-client-sprite-ghosts.py [--check | --restore]`) les
+  neutralise, aussi dans `clips.fps-orig/` et **avant** le 60 FPS (re-timing refait une fois). Le serveur n'y est pour rien.
 - **Sort Dopeul** : « Invocation de Dopeul <classe> » = sort `1900 + id de classe` (Sacrieur 1911), à donner
   explicitement (le client l'affiche dans le grimoire même si le perso ne l'a pas → `Im1169` au lancement).
 - **Cache de langue périmé** : le client lit les textes de langue dans ses caches Flash (`~/Library/Preferences/Macromedia/Flash Player/#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol`), pas directement dans `client/data/lang`. Un cache vide (ex. `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé. Correctif (client fermé, action humaine) : déplacer ces fichiers dans un dossier de sauvegarde, relancer le client et accepter le stockage local illimité si Flash le demande. Sauvegarde du 28/11 : `#SharedObjects/backup-lang-cache-20261128/`.
