@@ -45,23 +45,25 @@ public final class DefaultFighterFactory implements FighterFactory {
     private final AtomicInteger lastId = new AtomicInteger();
     private final int minId;
     private final boolean restoreLife;
+    private final boolean restoreDeadLife;
 
     public DefaultFighterFactory(Dispatcher dispatcher) {
-        this(dispatcher, MIN_ID, false);
+        this(dispatcher, false, false);
     }
 
-    public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife) {
-        this(dispatcher, MIN_ID, restoreLife);
+    public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife, boolean restoreDeadLife) {
+        this(dispatcher, MIN_ID, restoreLife, restoreDeadLife);
     }
 
     public DefaultFighterFactory(Dispatcher dispatcher, int minId) {
-        this(dispatcher, minId, false);
+        this(dispatcher, minId, false, false);
     }
 
-    public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife) {
+    public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife, boolean restoreDeadLife) {
         this.dispatcher = dispatcher;
         this.minId = minId;
         this.restoreLife = restoreLife;
+        this.restoreDeadLife = restoreDeadLife;
     }
 
     @Override
@@ -69,7 +71,7 @@ public final class DefaultFighterFactory implements FighterFactory {
         final PlayerFighter fighter = new PlayerFighter(player);
 
         fighter.dispatcher().add(new SendFightJoined(fighter));
-        fighter.dispatcher().register(new StopFightSession(fighter, restoreLife));
+        fighter.dispatcher().register(new StopFightSession(fighter, restoreLife, restoreDeadLife));
         fighter.dispatcher().add(new SendFightLeaved(fighter));
         fighter.dispatcher().add(new LeaveOnDisconnect(fighter));
         fighter.dispatcher().add(new SendStats(fighter));

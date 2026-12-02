@@ -464,11 +464,21 @@ public final class GameConfiguration {
         }
 
         /**
-         * Restore all life points when a player leaves a fight (a dead player stays dead) ?
+         * Restore all life points when a player leaves a fight ?
+         * A dead player stays dead, unless {@link #restoreDeadLifeAfterFight()} is also enabled.
          * Default value : false
          */
         public boolean restoreLifeAfterFight() {
             return pool.bool("fight.restoreLife.enabled", false);
+        }
+
+        /**
+         * Also restore life points of players who died in the fight (i.e. on defeat) ?
+         * Has no effect if {@link #restoreLifeAfterFight()} is disabled.
+         * Default value : false
+         */
+        public boolean restoreDeadLifeAfterFight() {
+            return pool.bool("fight.restoreLife.dead", false);
         }
 
         /**

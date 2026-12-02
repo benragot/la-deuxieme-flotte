@@ -123,6 +123,14 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void restoreDeadLifeAfterFight() {
+        assertFalse(configuration.fight().restoreDeadLifeAfterFight());
+
+        setConfigValue("fight.restoreLife.dead", "true");
+        assertTrue(configuration.fight().restoreDeadLifeAfterFight());
+    }
+
+    @Test
     void npcDialogConditions() {
         assertFalse(configuration.npcDialogConditions());
 

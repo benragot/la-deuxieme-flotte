@@ -44,6 +44,8 @@ fight.rate.drop = ${RATE_DROP:-1.0}
 fight.criticalFailure.enabled = ${CRITICAL_FAILURE:-true}
 ; Vie restaurée à la sortie du combat (vanilla = false). Mod : mods/rates.env met RESTORE_LIFE=true
 fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
+; Vie restaurée aussi pour un joueur mort au combat, donc à la défaite (vanilla = false). flavors/flotte/flavor.env met RESTORE_LIFE_DEAD=true
+fight.restoreLife.dead = ${RESTORE_LIFE_DEAD:-false}
 
 fight.ai.scripts.path = scripts/ai
 

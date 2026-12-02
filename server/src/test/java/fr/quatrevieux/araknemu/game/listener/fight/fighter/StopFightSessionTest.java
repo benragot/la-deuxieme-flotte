@@ -77,7 +77,7 @@ class StopFightSessionTest extends FightBaseCase {
     @Test
     void restoreLifeOnFightLeaved() {
         listener = new DefaultListenerAggregate();
-        listener.register(new StopFightSession(fighter, true));
+        listener.register(new StopFightSession(fighter, true, false));
         player.properties().life().set(50);
         listener.dispatch(new FightLeaved());
 
@@ -88,7 +88,7 @@ class StopFightSessionTest extends FightBaseCase {
     @Test
     void restoreLifeOnFightFinished() {
         listener = new DefaultListenerAggregate();
-        listener.register(new StopFightSession(fighter, true));
+        listener.register(new StopFightSession(fighter, true, false));
         player.properties().life().set(50);
         listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
 
@@ -99,7 +99,40 @@ class StopFightSessionTest extends FightBaseCase {
     @Test
     void restoreLifeDeadPlayerStaysDead() {
         listener = new DefaultListenerAggregate();
-        listener.register(new StopFightSession(fighter, true));
+        listener.register(new StopFightSession(fighter, true, false));
+        player.properties().life().set(0);
+        listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(0, entity.life());
+    }
+
+    @Test
+    void restoreLifeDeadPlayerWhenEnabled() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true, true));
+        player.properties().life().set(0);
+        listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(player.properties().life().max(), entity.life());
+    }
+
+    @Test
+    void restoreLifeDeadPlayerOnLeaveWhenEnabled() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true, true));
+        player.properties().life().set(0);
+        listener.dispatch(new FightLeaved());
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(player.properties().life().max(), entity.life());
+    }
+
+    @Test
+    void restoreDeadLifeIgnoredWhenRestoreLifeDisabled() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, false, true));
         player.properties().life().set(0);
         listener.dispatch(new FightFinished(Mockito.mock(FightReward.class)));
 

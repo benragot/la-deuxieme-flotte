@@ -34,17 +34,20 @@ public final class StopFightSession implements EventsSubscriber {
     private final Listener[] listeners;
 
     private final boolean restoreLife;
+    private final boolean restoreDeadLife;
 
     public StopFightSession(PlayerFighter fighter) {
-        this(fighter, false);
+        this(fighter, false, false);
     }
 
     /**
      * @param restoreLife true to restore all life points when leaving the fight (mod), false for the vanilla behavior
+     * @param restoreDeadLife true to also restore players who died in the fight. Ignored if restoreLife is false
      */
-    public StopFightSession(PlayerFighter fighter, boolean restoreLife) {
+    public StopFightSession(PlayerFighter fighter, boolean restoreLife, boolean restoreDeadLife) {
         this.fighter = fighter;
         this.restoreLife = restoreLife;
+        this.restoreDeadLife = restoreDeadLife;
         this.listeners = new Listener[] { new OnLeave(), new OnFinish() };
     }
 
@@ -59,12 +62,12 @@ public final class StopFightSession implements EventsSubscriber {
 
     /**
      * Restore all life points when leaving the fight.
-     * A player who died in the fight (life = 0) stays dead.
+     * A player who died in the fight (life = 0) stays dead, unless restoreDeadLife is enabled.
      */
     private void restoreLife() {
         final PlayerLife life = fighter.player().properties().life();
 
-        if (life.current() > 0) {
+        if (restoreDeadLife || life.current() > 0) {
             life.set(life.max());
         }
     }
