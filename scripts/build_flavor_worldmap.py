@@ -47,7 +47,10 @@ SHALLOW = (158, 197, 204)
 INK = (66, 48, 34)
 ZONE_COLORS = {"village": (214, 189, 140), "beach": (232, 214, 160), "dunes": (205, 172, 110),
                "graveyard": (160, 146, 128), "north": (150, 110, 86),
-               "marsh": (214, 216, 204), "fields": (218, 190, 108), "farm": (176, 150, 98)}
+               "marsh": (214, 216, 204), "fields": (218, 190, 108), "farm": (176, 150, 98),
+               "gothic": (112, 112, 124), "stone": (184, 180, 164), "lava": (206, 96, 44), "ash": (110, 92, 84),
+               "jungle": (110, 142, 78), "canopy": (148, 124, 82), "snow": (236, 241, 244), "ice": (176, 212, 228),
+               "ruin": (170, 160, 186), "void": (104, 88, 140)}
 # Teinte des zones (nom du groupe de monstres du contenu) ; carte sans groupe : `default_zone` de l'île ou règle
 # de l'île 1 (village au sud de la plage, nord sinon)
 ZONE_OF_GROUP = {"Plage aux Pious": "beach", "Dunes de la Casse": "dunes", "Cimetière des Coques": "graveyard",
@@ -129,7 +132,7 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
         own: dict[int, str] = {}
         for g in content["groups"]:
             for m in g["maps"]:
-                own.setdefault(m, ZONE_OF_GROUP.get(g["name"], "north"))
+                own.setdefault(m, g.get("zone") or ZONE_OF_GROUP.get(g["name"], "north"))
         for m in content["island"]["maps"]:
             if m in coords:
                 groups.setdefault(m, zone_of(own, m, coords, content["island"].get("default_zone")))
@@ -222,7 +225,7 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
     # Îles encore inconnues : silhouettes dans la brume
     fog = Image.new("L", img.size, 0)
     df = ImageDraw.Draw(fog)
-    unknown = [(-17, -12), (20, -12), (-12, 13), (17, 11), (-25, 1), (5, -21)]
+    unknown = [(-17, -12), (20, -12), (-12, 13), (17, 11), (-25, 1), (5, -21)] if len(contents) < 8 else []
     for k, (ux, uy) in enumerate(unknown):
         a, b = px(ux, uy)
         for _ in range(7):
@@ -253,10 +256,10 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
     if sua:
         a, b = px(-28, -28)
         d.text((a, b), sua, font=font(24 * S), fill=(48, 70, 84), anchor="lm")
-    a, b = px(-6, 9)
+    a, b = px(9, -8)
     d.text((a, b), "Mer inexplorée", font=font(13 * S), fill=(60, 88, 104), anchor="mm")
     # Rose des vents
-    cx, cy = px(22, -22)
+    cx, cy = px(26.5, 26)
     r = 30 * S
     for ang, ln in ((0, 1.0), (90, 1.0), (180, 1.0), (270, 1.0), (45, 0.55), (135, 0.55), (225, 0.55), (315, 0.55)):
         t = math.radians(ang)
@@ -310,8 +313,8 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="échoue si le fichier versionné n'est pas à jour")
     args = ap.parse_args()
     fdir = ROOT / "flavors" / args.flavor
-    sources = sorted((fdir / "content").glob("*.json"))
-    contents = [json.loads(p.read_text(encoding="utf-8")) for p in sources]
+    contents = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((fdir / "content").glob("*.json"))]
+    contents.sort(key=lambda c: c["island"].get("order", 0))
     if not contents:
         sys.exit("aucun contenu")
     sua = contents[0]["island"].get("superarea")
@@ -320,11 +323,12 @@ def main() -> int:
     if not sua:
         print("pas de super-zone dans le contenu : rien à dessiner")
         return 0
-    maps = fm.flavor_maps(args.flavor)
+    on_island = {m for c in contents for m in c["island"]["maps"]}  # sans les salles de donjon réécrites
+    maps = {m: d for m, d in fm.flavor_maps(args.flavor).items() if m in on_island}
     sql_text = "\n".join(p.read_text(encoding="utf-8") for p in sorted((fdir / "sql").glob("100-*.sql")))
     coords = {}
     for line in sql_text.splitlines():
-        if line.startswith("UPDATE maps SET mapData"):
+        if line.startswith("UPDATE maps SET mapData") and "MAP_X" in line:
             mid = int(line.rsplit("WHERE id = ", 1)[1].rstrip(";"))
             x = int(line.split("MAP_X = ", 1)[1].split(",")[0])
             y = int(line.split("MAP_Y = ", 1)[1].split(" ")[0])

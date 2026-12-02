@@ -3,6 +3,7 @@
   "_drops_sans_craft": "Provisoire (1/12/2026, demande de l'humain) : Araknemu n'a pas de métiers, donc les 19 objets que le dossier prévoit par craft (équipements, armes, consommables, clé, voiles) tombent des monstres de leur niveau, comme les 8 pièces des panoplies Soudeur Fou et Marée Noire (ajoutées le 1/12, hors dossier de design). Taux 1 à 5 % avant le ×50 du jeu (1 -> 50 %, 2 et plus -> 100 %). À retirer quand le craft existera.",
   "island": {
     "key": "ile_de_la_ferraille",
+    "order": 1,
     "name": "L'Île de la Ferraille",
     "area_id": 1,
     "subarea_names": {"161": "L'Île de la Ferraille", "162": "L'Îlot du Mazout", "163": "Le Récif aux Squelettes de Coques", "25": "Les Soutes Englouties"},

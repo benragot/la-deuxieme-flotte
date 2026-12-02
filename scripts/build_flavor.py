@@ -353,6 +353,12 @@ def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
             else:
                 responses = [list(r) for r in q.get("completion_responses", [])] + [[R + 14, "Merci, au revoir !", ["LEAVE"]]]
             questions.append({"id": B + 6 + i, "text": text, "responses": responses})
+        # Passeur : la traversée de retour reste possible pendant la quête (sinon on est coincé sur l'île)
+        travel = {r[0]: r for qd in n["questions"] if not qd.get("condition") for r in qd["responses"]
+                  if any(x[0] == "TELEPORT" and str(x[1]).startswith("@arrival:") for x in actions_of(r[2]))}
+        for qd in questions:
+            if qd["id"] in (B, B + 4):
+                qd["responses"] = qd["responses"] + [list(r) for r in travel.values()]
         n["opening"] = [B + 5, B + 4, B] + npc_opening(n)
         n["questions"] = n["questions"] + questions
 
