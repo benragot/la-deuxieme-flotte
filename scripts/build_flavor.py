@@ -668,6 +668,52 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
         sys.exit("ÉCHEC des assertions de l'agencement :\n  " + "\n  ".join(errors))
 
 
+NPC_HALF_W, NPC_HEIGHT = 17, 65  # silhouette d'un PNJ (px), pieds au centre de sa case
+NPC_HIDDEN_MAX = 0.25            # part de la silhouette qui peut passer sous des décors
+
+
+def hidden_ratio(cells: list[dict], width: int, cell: int, bounds: dict) -> float:
+    """Part de la silhouette d'un personnage posé sur `cell` couverte par la boîte des objets dessinés devant lui
+    (calque objet 2 des cases de numéro supérieur ou égal). Boîte englobante : pessimiste pour les arbres ajourés."""
+    def pos(c: int) -> tuple[float, float]:
+        x, y = screen(c, width)
+        return x * CELL_HALF_W, y * CELL_HALF_H - 20 * (cells[c]["glvl"] - 7)
+    nx, ny = pos(cell)
+    boxes = []
+    for c in range(cell, len(cells)):
+        gfx = cells[c]["o2"]
+        if gfx in bounds:
+            x0, x1, y0, y1 = bounds[gfx]
+            if cells[c]["o2flip"]:
+                x0, x1 = -x1, -x0
+            ox, oy = pos(c)
+            boxes.append((ox + x0, ox + x1, oy + y0, oy + y1))
+    points = [(nx + NPC_HALF_W * (i / 5 - 0.9), ny - NPC_HEIGHT * (j + 0.5) / 20) for i in range(10) for j in range(20)]
+    return sum(any(x0 < x < x1 and y0 < y < y1 for x0, x1, y0, y1 in boxes) for x, y in points) / len(points)
+
+
+def check_npcs_visible(content: dict, rows: list[tuple], client: str) -> None:
+    """Garde-fou : aucun PNJ caché par le décor (2/12 : Portier de la Marmite derrière un pilier)."""
+    import gfx_bounds
+    from dofusbot.world import GameMap
+    bounds = gfx_bounds.object_bounds(client)
+    by_map = {r[0]: r for r in rows}
+    errors = []
+    for n in content.get("npcs", []):
+        mid, data, _places, _x, _y, w, h = by_map[n["map"]][:7]
+        cells = [fm.decode_cell(data[i:i + 10]) for i in range(0, len(data), 10)]
+        ratio = hidden_ratio(cells, w, n["cell"], bounds)
+        if ratio > NPC_HIDDEN_MAX:
+            x, y = screen(n["cell"], w)
+            free = [c for c in GameMap.parse(mid, w, h, data).reachable(n["cell"])
+                    if hidden_ratio(cells, w, c, bounds) == 0]
+            free.sort(key=lambda c: abs(screen(c, w)[0] - x) + abs(screen(c, w)[1] - y))
+            errors.append(f"PNJ {n['id']} ({n['name']}), carte {mid} case {n['cell']} : caché à {ratio:.0%} par le décor ; "
+                          f"cases dégagées proches : {free[:8]}")
+    if errors:
+        sys.exit("ÉCHEC du garde-fou de visibilité des PNJ :\n  " + "\n  ".join(errors))
+
+
 def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=None, rooms=()) -> str:  # noqa: C901
     isl = content["island"]
     ctx = ctx or {}
@@ -1173,6 +1219,7 @@ def main() -> int:
         layout = island_layout(isl, args.source_db, links, spots_npcs)
         check_decor(isl, args.client)
         check_layout(isl, {**content, "npcs": spots_npcs}, layout[0], layout[1])
+        check_npcs_visible(content, layout[0], args.client)
         rooms = rooms_of.get(isl["key"], [])
         outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links, layout, ctx, rooms)
         for it in content.get("items", []):

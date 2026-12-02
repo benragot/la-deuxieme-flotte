@@ -181,6 +181,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   lues dans `clips/gfx/o*.swf` sans ffdec) ; toute case qui reçoit un remplaçant devient non praticable (sinon le
   personnage s'y confond avec l'objet, vu le 1/12) ; `unblock_paths` retire l'objet (au lieu de bloquer) là où le
   blocage couperait un passage, une arrivée, le départ, un PNJ ou un placement de combat ; `check_layout` le vérifie.
+  **PNJ visibles (2/12)** : `check_npcs_visible` refuse un PNJ dont plus de 25 % de la silhouette passe sous un décor
+  (Portier de la Marmite caché par un pilier) et liste les cases dégagées proches.
   **Icônes d'objets** : `clips/items/<type>/<gfx>.swf` (`Item#iconFile`) → emprunter l'icône d'un objet d'un autre
   type ne s'affiche pas ; `build_flavor.py` génère `flavors/<jeu>/client/item-icons.txt` (copie vers
   `clips/items/<type>/<id>.swf`, faite par `patch-client.sh`) et donne `g = id` à ces objets seulement.
