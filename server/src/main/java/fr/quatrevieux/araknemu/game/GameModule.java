@@ -743,9 +743,15 @@ public final class GameModule implements ContainerModule {
                     new GoToAstrub.Factory(container.get(ExplorationMapService.class)),
                     new RemoveObject.Factory(),
                     new OpenBank.Factory(container.get(BankService.class)),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddObjects.Factory(container.get(ItemService.class)),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.RemoveObjects.Factory(),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddExperience.Factory(),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddKamas.Factory(),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.SavePosition.Factory(),
                 },
                 container.get(ParametersResolver.class),
-                container.get(Logger.class)
+                container.get(Logger.class),
+                container.get(GameConfiguration.class).npcDialogConditions()
             )
         );
 
@@ -874,6 +880,7 @@ public final class GameModule implements ContainerModule {
             ItemFactory.class,
             container -> new DefaultItemFactory(
                 new ResourceFactory(container.get(EffectToSpecialMapping.class)),
+                new ResourceFactory(container.get(EffectToSpecialMapping.class), SuperType.QUEST),
                 new UsableFactory(
                     container.get(EffectToUseMapping.class),
                     container.get(EffectToSpecialMapping.class)

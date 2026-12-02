@@ -30,13 +30,14 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 | Idée du pitch | Ce que le moteur sait déjà faire | Travail à prévoir |
 |---|---|---|
 | Combat PA/PM/PO/ligne de vue/poussée, IA | natif | données |
-| Îles par tranche de niveau | cartes 1.29 existantes, isolées, retournées en miroir, décor remplacé (`build_flavor.py`, `flavor_maps.py`) ; carte du monde dessinée (`build_flavor_worldmap.py`) | fait pour l'île 1 ; cartes dessinées de zéro = plus tard |
+| Îles par tranche de niveau | cartes 1.29 existantes, isolées, retournées en miroir, décor remplacé (`build_flavor.py`, `flavor_maps.py`) ; carte du monde dessinée (`build_flavor_worldmap.py`) ; voyage en bateau par PNJ | îles 1 et 2 ; cartes dessinées de zéro = plus tard |
 | Monstres, sorts, objets humoristiques | tables SQL + mod de textes client ; graphismes existants réutilisés | monstres et sorts faits pour l'île 1 ; objets à faire |
 | Panoplies | natif | données |
-| Donjons à clef (3-4 salles + boss) | `REM_OBJECT` + `TELEPORT` (déjà utilisé) | données ; boss = sorts/IA |
+| Donjons à clef (3-4 salles + boss) | `REM_OBJECT` + `TELEPORT`, groupe fixe par salle, `WIN_FIGHT_TELEPORT` (natif) | fait (îles 1 et 2) |
 | Craft des clefs et équipements | à vérifier dans Araknemu | moteur, commun aux deux jeux |
 | Navire-Base (banque, atelier, carte) | une carte + PNJ banquier (corrigé) | données ; atelier dépend du craft |
-| Îles débloquées par améliorations du navire | conditions PNJ non évaluées | moteur : évaluer les conditions (commun) |
+| Îles débloquées par améliorations du navire | conditions de questions PNJ (`npc.dialog.conditions`, 2/12) | fait : la traversée exige l'objet d'amélioration |
+| Quêtes | dialogues à états + objets de mission (`expand_quests`), actions `ADD_OBJECTS`/`REM_OBJECTS`/`ADD_XP`/`ADD_KAMAS`/`SAVE_POS` | fait (2 par île) ; « tuer N » = rapporter une preuve |
 | Fruits d'Écho (passif + sort signature) | emplacements Dofus du 1.29 | moteur : effet « l'objet donne un sort » + passifs (option neutre) |
 
 ## Contenu d'un jeu : `scripts/build_flavor.py` (30/11)
@@ -104,3 +105,51 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
 - Pas encore faits : quêtes suivies (Araknemu ne gère pas les quêtes), craft (pas de métiers), conditions d'objets,
   donjon en 4 salles, mécanique « tôle cassée contre un mur », passif et sort du Fruit d'Écho, Navire-Base.
   Le fond (image `backgroundNum`) des cartes en miroir est retourné par le mod client : à vérifier en jeu.
+
+## Quêtes, voyages et donjons (2/12)
+
+Moteur (commun aux jeux, neutre par défaut) :
+- `npc.dialog.conditions` (`DIALOG_CONDITIONS`, `true` dans `flavors/flotte/flavor.env`) : la condition d'une question
+  (`NPC_QUESTION.CONDITIONS`, `DialogCondition`) est évaluée ; le PNJ pose la **première** question d'ouverture
+  (`NPC.QUESTIONS`, 32 caractères max) dont la condition passe. Syntaxe : `PO=objet[,n]` (au moins n), `PO!objet`
+  (aucun), `PL>n`/`PL<n`/`PL=n`, `&` puis `|` (pas de parenthèses) ; tout le reste = vrai (ancien comportement).
+- Actions de réponse ajoutées : `ADD_OBJECTS id,n;id,n`, `REM_OBJECTS id,n;…` (réponse visible seulement si tout est
+  en inventaire), `ADD_XP n`, `ADD_KAMAS n`, `SAVE_POS carte,case` (point de retour, comme un zaap). Une action de
+  chaque type par réponse (clé primaire) ; appliquées dans l'ordre alphabétique (ADD_* avant REM_* : `build_flavor.py`
+  refuse un objet à la fois donné et repris).
+- Objets de quête (type 24, super-type QUEST) : fabrique ajoutée (sinon `NoSuchElementException` à la création).
+
+Contenu (`build_flavor.py`) :
+- `quests` : un donneur, `require` [objet, n, consommé ?], `rewards`, répliques `intro` / `in_progress` / `ready` /
+  `completion` → objets « Mission : … » (en cours) et « Mission accomplie : … » (finie, prérequis de la suivante),
+  questions `question_base + 0..8`, réponses `response_base + 0..14` (`expand_quests`). Étapes « tuer » = preuve qui
+  tombe du monstre ; « fabriquer » = montrer l'objet (pas de craft).
+- Réponses PNJ à plusieurs actions : `[[type, argument], …]` ; `@arrival:<île>` (arrivée du bateau) et
+  `@dungeon:<île>` (salle 1) résolus à la génération. Traversée = `TELEPORT` + `SAVE_POS` + `LEAVE`.
+- `dungeon` : salles = cartes de donjon Dofus recyclées (pas sur l'île), case d'arrivée calculée (grande zone
+  praticable, hors placements), un groupe fixe par salle (`MAX_SIZE` 0), victoire → salle suivante, la dernière →
+  `exit` ; coordonnées affichées = celles de la carte d'entrée (`coords_from`) ; sous-zone renommée, rattachée à la
+  zone de l'île.
+- Plusieurs fichiers de contenu (une île chacun) : un SQL par île, textes client et icônes fusionnés ; une seule île
+  porte `start` (départ des classes), les autres `arrival`.
+- Test par protocole : `scripts/test-dialog.py --npc N --path q:r,q:r --end q --items id:+n --xp n --kamas n --map m`
+  (inventaire préparé par `give-items.py [--with-effects]`, serveur arrêté).
+
+### Île 1 (corrections du 2/12)
+- Quêtes jouables : « Des Plumes dans l'Engrenage » (Gertrude : 5 Plumes Mazoutées + un Sandwich → Clé de la Casse,
+  2 grogs, 220 XP, 90 kamas) puis « Vis-à-Vis avec Yvon » (Jean-Marteau : Écrou Sacré d'Yvon + Voiles de
+  Fortune-de-Pot → Anneau Rondelle-du-Bonheur, 650 XP, 250 kamas).
+- Sortie de l'île : Jean-Marteau propose la traversée vers les Terres du Sel-à-Vie dès que le personnage a les Voiles.
+- Donjon « La Casse aux Vis-Sans-Fin » : Vigile de la Casse (pointe nord, 825), 4 salles du donjon des Rats du Château
+  d'Amakna (10142, 10144, 10146, 10148), Yvon en salle 4 ; le groupe provisoire d'Yvon sur 825 est retiré.
+
+### Île 2 : les Terres du Sel-à-Vie (`content/terres-du-sel-a-vie.json`, niv. 15-35)
+- Cartes : Champs d'Astrub (98) + calanques d'Astrub (335), 50 cartes en miroir (`origin` [18, -26] : x 5..14,
+  y -3..3, à l'est de l'île 1). Arrivée : Ponton du Marais Salant (10175 case 239, Alain Gourmand).
+- Zones (ouest → est) : Potagers Noyés (Navets), Marais Salants (Navets, Goélands), Champs des Épouvantails,
+  Cuisines du Bouillon-Cube (Épouvantails, Marmitons), Saloir du Duc (Marmitons, Cochons-Salés).
+- PNJ : Alain Gourmand (quête 1, retour vers l'île 1), Maître Pot-au-Feu (7454, quête 2), Portier de la Marmite (7453).
+- Donjon « La Marmite Royale » : salles 9768-9771 (donjon des Champs), Duc de la Moutarde-au-Nez (IA `SELDUC`).
+- 4 panoplies, une par élément : Cul-Salé (chance), Chou-Fleur-de-Lys (intelligence), Cochon-Salé (force) et Goéland
+  Chapardeur (agilité) ajoutées hors dossier de design. Tout équipement, la clé et la Coque tombent des monstres.
+- Pas encore : mécanique « Moutarde qui Monte » au contact, Fruit d'Écho actif, île 3 (Détroit des Cloches Sonnées).

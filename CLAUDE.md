@@ -60,8 +60,11 @@ python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [-
                                        # (make bot-run FIGHTS=… ; test banque : --bank-ratio 0.0005 --expect-bank, pods ×67 sinon jamais atteint)
 python3 -I scripts/test-npc-response.py --response 2801   # testeur de réponse PNJ (serveur lancé) : Bug-Testeur marche jusqu'au PNJ,
                                        # choisit la réponse, vérifie TELEPORT (GDM) et REM_OBJECT (quantité) ; objet requis via give-items
+python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,90152:90153 --end 90153 --items 50043:+1
+                                       # testeur de dialogue (quêtes, traversées, donjons) : suit « question:réponse »,
+                                       # vérifie objets (--items id:+n), --xp, --kamas, --map (serveur lancé)
 python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
-python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--dry-run]
+python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--with-effects] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
 python3 -I scripts/test-spell.py [--spell 370] [--level N] [--far] [--errors-log …/server/logs/errors.log] [-v]
@@ -149,6 +152,15 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   absolu) dans un dossier temporaire, `DB_NAME=araknemu_flotte` ; `GAME_PORT=15555` pour `move-character.py`.
   Base de test séparée quand le serveur de l'humain tourne : `FLAVOR=flotte DB_NAME=araknemu_flotte_test
   SEED=<checkout principal>/build/seed-araknemu.sql ./scripts/reset-db.sh --no-convert` (à supprimer ensuite).
+- **Quêtes, traversées, donjons, île 2 (2/12)** : `npc.dialog.conditions` (`DIALOG_CONDITIONS=true` pour flotte) évalue
+  `NPC_QUESTION.CONDITIONS` (`DialogCondition` : `PO=objet[,n]`, `PO!objet`, `PL>n`, `&`, `|`) ; actions PNJ ajoutées
+  `ADD_OBJECTS`, `REM_OBJECTS`, `ADD_XP`, `ADD_KAMAS`, `SAVE_POS` ; fabrique d'objets de quête (type 24). Quêtes =
+  `quests` du JSON (objets « Mission » / « Mission accomplie », `build_flavor.py#expand_quests`) ; donjons = `dungeon`
+  (salles recyclées, `WIN_FIGHT_TELEPORT`) ; plusieurs îles = plusieurs JSON (`@arrival:<île>`, `@dungeon:<île>`).
+  Île 2 : `content/terres-du-sel-a-vie.json`. Détails : `docs/flavors.md`. Test : `scripts/test-dialog.py`.
+  **`sync-config.sh` (corrigé le 2/12)** ajoutait les clés en fin de fichier, donc dans `[admin]` : ignorées par le
+  serveur (`fight.restoreLife.enabled`, `fight.criticalFailure.enabled` inactives chez l'humain). Il insère maintenant
+  chaque clé dans sa section et déplace celles mal placées.
 - **Îles en miroir et carte du monde (1/12)** : l'île est retournée gauche-droite (`mirror`, `origin` du JSON) et son
   décor Wabbit remplacé (`decor`) par `build_flavor.py` (bibliothèque `scripts/flavor_maps.py`) : `UPDATE maps`
   (mapData, places, clé vide, coordonnées) dans le SQL généré. Le client lit les cases dans ses fichiers de carte :

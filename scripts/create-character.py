@@ -22,6 +22,7 @@ Usage : python3 -I scripts/create-character.py [--name "The Lynx"] [--account te
 """
 import argparse
 import re
+import os
 import socket
 import struct
 import subprocess
@@ -166,7 +167,7 @@ def serialize(entries):
 def server_running():
     with socket.socket() as s:
         s.settimeout(0.5)
-        return s.connect_ex(("127.0.0.1", 5555)) == 0
+        return s.connect_ex(("127.0.0.1", int(os.environ.get("GAME_PORT", "5555")))) == 0  # instance de test : GAME_PORT=15555
 
 
 def main():

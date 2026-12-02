@@ -47,6 +47,9 @@ fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
 
 fight.ai.scripts.path = scripts/ai
 
+; Conditions des questions PNJ (vanilla = false : ignorées). Mod quêtes : flavors/flotte/flavor.env met DIALOG_CONDITIONS=true
+npc.dialog.conditions = ${DIALOG_CONDITIONS:-false}
+
 ; Préchargement (désactiver pour un démarrage plus rapide)
 preload.map = ${PRELOAD:-true}
 preload.monster = ${PRELOAD:-true}

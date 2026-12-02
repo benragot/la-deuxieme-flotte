@@ -8,7 +8,8 @@ détournée par le mod des textes de la flavor (70-flavor-texts.as, voir build_f
 
 Dessin : mer, contours de l'île tirés des cases praticables des cartes FINALES (miroir compris, lues dans
 flavors/<jeu>/sql/100-*.sql), teinte par zone (groupes de monstres du contenu), repères (épave, village,
-cimetière des coques, casse d'Yvon), noms. Sortie versionnée : flavors/<jeu>/client/files/clips/maps/<id>.swf
+cimetière des coques, entrées de donjon, moulin), route maritime entre les îles, noms. Plusieurs îles
+(un fichier de contenu chacune) sur la même carte. Sortie versionnée : flavors/<jeu>/client/files/clips/maps/<id>.swf
 (copiée dans le client par scripts/patch-client.sh). Aucune donnée du client n'y entre.
 
 Pillow requis (site-packages utilisateur) -> lancer SANS -I :
@@ -45,7 +46,13 @@ SEA_DEEP = (96, 140, 163)
 SHALLOW = (158, 197, 204)
 INK = (66, 48, 34)
 ZONE_COLORS = {"village": (214, 189, 140), "beach": (232, 214, 160), "dunes": (205, 172, 110),
-               "graveyard": (160, 146, 128), "north": (150, 110, 86)}
+               "graveyard": (160, 146, 128), "north": (150, 110, 86),
+               "marsh": (214, 216, 204), "fields": (218, 190, 108), "farm": (176, 150, 98)}
+# Teinte des zones (nom du groupe de monstres du contenu) ; carte sans groupe : `default_zone` de l'île ou règle
+# de l'île 1 (village au sud de la plage, nord sinon)
+ZONE_OF_GROUP = {"Plage aux Pious": "beach", "Dunes de la Casse": "dunes", "Cimetière des Coques": "graveyard",
+                 "Potagers Noyés": "marsh", "Marais Salants": "marsh", "Champs des Épouvantails": "fields",
+                 "Cuisines du Bouillon-Cube": "farm", "Saloir du Duc": "farm"}
 # Défaut de l'en-tête de forme : rectangle 600 x 345 rempli par le bitmap (remplissage bitmap borné, échelle 20).
 SHAPE_TEMPLATE = bytes.fromhex("0000" "780005dc00000d7a00" "0141" "0000"
                                "d94000050000000010" "15ebb80d7a7d289078ca19e8bb83c5af4000")
@@ -58,16 +65,17 @@ def font(size: int):
     return ImageFont.load_default()
 
 
-def zone_of(group_maps: dict[int, str], mid: int, coords: dict[int, tuple[int, int]]) -> str:
-    """Zone d'une carte : celle de ses monstres ; sans monstres, village au sud de la plage, nord sinon."""
+def zone_of(group_maps: dict[int, str], mid: int, coords: dict[int, tuple[int, int]], default: str | None = None) -> str:
+    """Zone d'une carte : celle de ses monstres ; sans monstres, `default` ou village au sud de la plage, nord sinon."""
     if mid in group_maps:
         return group_maps[mid]
+    if default:
+        return default
     beach = [coords[m][1] for m, z in group_maps.items() if z == "beach" and m in coords]
     return "village" if beach and coords[mid][1] > max(beach) else "north"
 
 
-def draw_world(content: dict, maps: dict[int, str], coords: dict[int, tuple[int, int]]) -> Image.Image:
-    isl = content["island"]
+def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tuple[int, int]]) -> Image.Image:
     x0, y0 = CHUNKS[0] * CHUNK, CHUNKS[0] * CHUNK
     W, H = len(CHUNKS) * CHUNK * MAP_W, len(CHUNKS) * CHUNK * MAP_H
     S = SCALE
@@ -115,19 +123,21 @@ def draw_world(content: dict, maps: dict[int, str], coords: dict[int, tuple[int,
     img.paste(Image.new("RGB", img.size, SHALLOW), mask=shallow)
 
     # Terre : teinte par zone (rectangle de chaque carte, fondu), découpée par le masque
-    groups = {}
-    labels = {"Plage aux Pious": "beach", "Dunes de la Casse": "dunes", "Cimetière des Coques": "graveyard"}
-    for g in content["groups"]:
-        z = labels.get(g["name"], "north")
-        for m in g["maps"]:
-            groups.setdefault(m, z)
-    village = {n["map"] for n in content.get("npcs", [])}
+    groups: dict[int, str] = {}
+    default_of: dict[int, str | None] = {}
+    for content in contents:
+        own: dict[int, str] = {}
+        for g in content["groups"]:
+            for m in g["maps"]:
+                own.setdefault(m, ZONE_OF_GROUP.get(g["name"], "north"))
+        for m in content["island"]["maps"]:
+            if m in coords:
+                groups.setdefault(m, zone_of(own, m, coords, content["island"].get("default_zone")))
     tint = Image.new("RGB", img.size, ZONE_COLORS["village"])
     dt = ImageDraw.Draw(tint)
     for mid, (gx, gy) in coords.items():
         a, b = px(gx, gy)
-        dt.rectangle((a, b, a + MAP_W * S, b + MAP_H * S),
-                     fill=ZONE_COLORS[zone_of(groups, mid, coords)])
+        dt.rectangle((a, b, a + MAP_W * S, b + MAP_H * S), fill=ZONE_COLORS[groups.get(mid, "north")])
     tint = tint.filter(ImageFilter.GaussianBlur(10 * S))
     grain = Image.effect_noise(img.size, 24).filter(ImageFilter.GaussianBlur(S))
     tint = ImageChops.multiply(tint, Image.merge("RGB", [grain.point(lambda v: 205 + v // 5)] * 3))
@@ -146,26 +156,7 @@ def draw_world(content: dict, maps: dict[int, str], coords: dict[int, tuple[int,
         d.rectangle((x - s, y, x + s, y + s * 1.2), fill=(150, 110, 70), outline=INK, width=S)
         d.polygon([(x - s * 1.4, y), (x, y - s * 1.3), (x + s * 1.4, y)], fill=(196, 160, 70), outline=INK)
 
-    start = isl["start"]["map"]
-    for k, mid in enumerate(sorted(village | {start})):
-        x, y = at(mid)
-        hut(x - 6 * S + k * 9 * S, y - 2 * S, 4 * S)
-    # Épave (coque renversée + mât) au sud de la plage d'arrivée
-    x, y = at(start, 0.5, 1.15)
-    d.chord((x - 16 * S, y - 9 * S, x + 16 * S, y + 7 * S), 0, 180, fill=(110, 78, 52), outline=INK, width=S)
-    d.line((x + 2 * S, y - 1 * S, x + 9 * S, y - 16 * S), fill=INK, width=2 * S)
-    d.polygon([(x + 9 * S, y - 16 * S), (x + 17 * S, y - 12 * S), (x + 8 * S, y - 9 * S)], fill=(225, 215, 190),
-              outline=INK)
-    # Cimetière des coques : côtes de navires
-    for mid, z in groups.items():
-        if z == "graveyard" and (coords[mid][0] + coords[mid][1]) % 2 == 0:
-            x, y = at(mid)
-            for k in range(3):
-                d.arc((x - 8 * S + k * 4 * S, y - 6 * S, x + k * 4 * S, y + 6 * S), 180, 360, fill=INK, width=S)
-    # Casse d'Yvon (roue dentée) : carte du groupe d'Yvon
-    yvon = next((g["maps"][0] for g in content["groups"] if g.get("fixed")), None)
-    if yvon in coords:
-        x, y = at(yvon)
+    def gear(x: float, y: float) -> None:
         r = 6 * S
         for k in range(8):
             a = k * math.pi / 4
@@ -173,10 +164,65 @@ def draw_world(content: dict, maps: dict[int, str], coords: dict[int, tuple[int,
         d.ellipse((x - r, y - r, x + r, y + r), fill=(120, 116, 110), outline=INK, width=S)
         d.ellipse((x - r / 3, y - r / 3, x + r / 3, y + r / 3), fill=SHALLOW)
 
+    def pot(x: float, y: float) -> None:
+        r = 6 * S
+        d.ellipse((x - r * 1.2, y - r * 0.4, x + r * 1.2, y + r * 1.1), fill=(70, 66, 60), outline=INK, width=S)
+        d.rectangle((x - r * 1.5, y - r * 0.2, x - r * 1.1, y + r * 0.1), fill=INK)
+        d.rectangle((x + r * 1.1, y - r * 0.2, x + r * 1.5, y + r * 0.1), fill=INK)
+        d.ellipse((x - r, y - r * 0.6, x + r, y), fill=(214, 178, 40), outline=INK, width=S)
+
+    def mill(x: float, y: float) -> None:
+        s_ = 4 * S
+        d.polygon([(x - s_, y + 2 * s_), (x - s_ * 0.6, y - s_), (x + s_ * 0.6, y - s_), (x + s_, y + 2 * s_)],
+                  fill=(226, 214, 186), outline=INK)
+        for k in range(4):  # ailes à l'envers (sens antihoraire)
+            a = -k * math.pi / 2 - math.pi / 4
+            d.line((x, y - s_, x + math.cos(a) * s_ * 2.6, y - s_ + math.sin(a) * s_ * 2.6), fill=INK, width=2 * S)
+
+    landing = []
+    for content in contents:
+        isl = content["island"]
+        arrival = (isl.get("start") or isl["arrival"])["map"]
+        landing.append(arrival)
+        village = {n["map"] for n in content.get("npcs", [])} - {(content.get("dungeon") or {}).get("coords_from")}
+        for k, mid in enumerate(sorted(village | {arrival})):
+            if mid in coords:
+                x, y = at(mid)
+                hut(x - 6 * S + k * 9 * S, y - 2 * S, 4 * S)
+        if isl.get("start"):
+            # Épave (coque renversée + mât) au sud de la plage d'arrivée
+            x, y = at(arrival, 0.5, 1.15)
+            d.chord((x - 16 * S, y - 9 * S, x + 16 * S, y + 7 * S), 0, 180, fill=(110, 78, 52), outline=INK, width=S)
+            d.line((x + 2 * S, y - 1 * S, x + 9 * S, y - 16 * S), fill=INK, width=2 * S)
+            d.polygon([(x + 9 * S, y - 16 * S), (x + 17 * S, y - 12 * S), (x + 8 * S, y - 9 * S)],
+                      fill=(225, 215, 190), outline=INK)
+        for m in isl.get("landmarks", {}).get("mill", []):
+            if m in coords:
+                mill(*at(m, 0.3, 0.4))
+        dg = content.get("dungeon")
+        if dg and dg["coords_from"] in coords:
+            (gear if dg.get("icon", "gear") == "gear" else pot)(*at(dg["coords_from"]))
+    # Cimetière des coques : côtes de navires
+    for mid, z in groups.items():
+        if z == "graveyard" and (coords[mid][0] + coords[mid][1]) % 2 == 0:
+            x, y = at(mid)
+            for k in range(3):
+                d.arc((x - 8 * S + k * 4 * S, y - 6 * S, x + k * 4 * S, y + 6 * S), 180, 360, fill=INK, width=S)
+    # Route maritime entre les îles (bateau de Jean-Marteau)
+    for a_mid, b_mid in zip(landing, landing[1:]):
+        (ax, ay), (bx, by) = at(a_mid, 0.2, 0.9), at(b_mid, 0.2, 0.6)
+        steps = 26
+        for k in range(0, steps, 2):
+            t0, t1 = k / steps, (k + 1) / steps
+            bend = lambda t: 34 * S * math.sin(math.pi * t)  # noqa: E731
+            p0 = (ax + (bx - ax) * t0, ay + (by - ay) * t0 + bend(t0))
+            p1 = (ax + (bx - ax) * t1, ay + (by - ay) * t1 + bend(t1))
+            d.line((p0, p1), fill=(70, 60, 50), width=2 * S)
+
     # Îles encore inconnues : silhouettes dans la brume
     fog = Image.new("L", img.size, 0)
     df = ImageDraw.Draw(fog)
-    unknown = [(-17, -12), (14, -9), (-12, 13), (16, 11), (-25, 1), (5, -21)]
+    unknown = [(-17, -12), (20, -12), (-12, 13), (17, 11), (-25, 1), (5, -21)]
     for k, (ux, uy) in enumerate(unknown):
         a, b = px(ux, uy)
         for _ in range(7):
@@ -191,15 +237,19 @@ def draw_world(content: dict, maps: dict[int, str], coords: dict[int, tuple[int,
         a, b = px(ux, uy)
         d.text((a, b), "?", font=fq, fill=(120, 132, 130), anchor="mm")
 
-    # Noms
-    xs = [coords[m][0] for m in coords]
-    ys = [coords[m][1] for m in coords]
+    # Noms : à droite de l'île, ou à gauche (`label_side`)
     title = font(16 * S)
-    a, b = px(max(xs) + 1.3, (min(ys) + max(ys)) / 2)
-    d.text((a, b), isl["name"], font=title, fill=INK, anchor="lm")
     sub = font(11 * S)
-    d.text((a, b + 20 * S), "niveaux 1 à 20", font=sub, fill=INK, anchor="lm")
-    sua = isl.get("superarea", {}).get("name", "")
+    for content in contents:
+        isl = content["island"]
+        own = [coords[m] for m in isl["maps"] if m in coords]
+        xs, ys = [c[0] for c in own], [c[1] for c in own]
+        left = isl.get("label_side") == "left"
+        a, b = px(min(xs) - 0.4 if left else max(xs) + 1.3, (min(ys) + max(ys)) / 2)
+        d.text((a, b), isl["name"], font=title, fill=INK, anchor="rm" if left else "lm")
+        if isl.get("levels"):
+            d.text((a, b + 20 * S), f"niveaux {isl['levels']}", font=sub, fill=INK, anchor="rm" if left else "lm")
+    sua = contents[0]["island"].get("superarea", {}).get("name", "")
     if sua:
         a, b = px(-28, -28)
         d.text((a, b), sua, font=font(24 * S), fill=(48, 70, 84), anchor="lm")
@@ -261,10 +311,12 @@ def main() -> int:
     args = ap.parse_args()
     fdir = ROOT / "flavors" / args.flavor
     sources = sorted((fdir / "content").glob("*.json"))
-    if len(sources) != 1:
-        sys.exit("un seul fichier de contenu géré pour l'instant")
-    content = json.loads(sources[0].read_text(encoding="utf-8"))
-    sua = content["island"].get("superarea")
+    contents = [json.loads(p.read_text(encoding="utf-8")) for p in sources]
+    if not contents:
+        sys.exit("aucun contenu")
+    sua = contents[0]["island"].get("superarea")
+    if any(c["island"].get("superarea", {}).get("id") != (sua or {}).get("id") for c in contents):
+        sys.exit("ÉCHEC : toutes les îles doivent être dans la même super-zone (une seule carte du monde)")
     if not sua:
         print("pas de super-zone dans le contenu : rien à dessiner")
         return 0
@@ -279,7 +331,7 @@ def main() -> int:
             coords[mid] = (x, y)
     if not coords or set(coords) != set(maps):
         sys.exit("ÉCHEC : cartes de l'île introuvables dans flavors/<jeu>/sql/100-*.sql (lancer build_flavor.py)")
-    img = draw_world(content, maps, coords)
+    img = draw_world(contents, maps, coords)
     if args.preview:
         img.save(args.preview)
     out = fdir / "client" / "files" / "clips" / "maps" / f"{int(sua['id'])}.swf"

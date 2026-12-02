@@ -165,6 +165,16 @@ public final class GameConfiguration {
     }
 
     /**
+     * Evaluate the NPC questions conditions (NPC_QUESTION.CONDITIONS) ?
+     * Mod La Deuxième Flotte, used by data-driven quests. Default false : conditions ignored, like vanilla Araknemu
+     *
+     * @see fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition
+     */
+    public boolean npcDialogConditions() {
+        return pool.bool("npc.dialog.conditions", false);
+    }
+
+    /**
      * Get player configuration
      */
     public PlayerConfiguration player() {

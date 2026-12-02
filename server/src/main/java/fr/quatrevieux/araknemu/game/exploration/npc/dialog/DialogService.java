@@ -27,6 +27,7 @@ import fr.quatrevieux.araknemu.data.world.repository.environment.npc.ResponseAct
 import fr.quatrevieux.araknemu.game.PreloadableService;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.Action;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.ActionFactory;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.dialog.LeaveDialog;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.dialog.NextQuestion;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.parameter.ParametersResolver;
@@ -52,12 +53,21 @@ public final class DialogService implements PreloadableService {
     private final ResponseActionRepository responseActionRepository;
     private final ParametersResolver parametersResolver;
     private final Logger logger;
+    private final boolean conditionsEnabled;
 
     private final Map<String, ActionFactory> actionFactories = new HashMap<>();
     private final Map<Integer, NpcQuestion> questions = new ConcurrentHashMap<>();
     private final Map<Integer, Response> responses = new ConcurrentHashMap<>();
 
     public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger) {
+        this(questionRepository, responseActionRepository, actionFactories, parametersResolver, logger, false);
+    }
+
+    /**
+     * @param conditionsEnabled Evaluate questions conditions (NPC_QUESTION.CONDITIONS, see DialogCondition) ?
+     */
+    public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger, boolean conditionsEnabled) {
+        this.conditionsEnabled = conditionsEnabled;
         this.questionRepository = questionRepository;
         this.responseActionRepository = responseActionRepository;
         this.parametersResolver = parametersResolver;
@@ -113,7 +123,12 @@ public final class DialogService implements PreloadableService {
     private NpcQuestion createQuestion(Question entity, boolean fromDatabase) {
         return questions.computeIfAbsent(
             entity.id(),
-            id -> new NpcQuestion(entity, responsesByQuestion(entity, fromDatabase), parametersResolver)
+            id -> new NpcQuestion(
+                entity,
+                responsesByQuestion(entity, fromDatabase),
+                parametersResolver,
+                conditionsEnabled ? DialogCondition.parse(entity.condition()) : player -> true
+            )
         );
     }
 

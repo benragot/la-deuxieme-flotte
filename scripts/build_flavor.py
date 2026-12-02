@@ -33,7 +33,7 @@ RES_FLAT = {"neutral": 30, "earth": 34, "water": 38, "air": 42, "fire": 46}
 RES_PCT = {"neutral": 31, "earth": 35, "water": 39, "air": 43, "fire": 47}
 # Effets d'objets (Effect.java, hexadécimal dans ITEM_TEMPLATE.ITEM_EFFECTS)
 ITEM_STAT = {"strength": 118, "agility": 119, "chance": 123, "wisdom": 124, "vitality": 125, "intelligence": 126,
-             "initiative": 174, "crit": 115, "prospection": 176, "flatDamage": 112, "percentDamage": 138, "pa": 111,
+             "initiative": 174, "crit": 115, "prospection": 176, "flatDamage": 112, "percentDamage": 138, "pa": 111, "po": 117,
              "pm": 128}
 WEAPON_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98, "lifesteal_water": 91,
                  "lifesteal_earth": 92, "lifesteal_air": 93, "lifesteal_fire": 94, "lifesteal_neutral": 95}
@@ -42,6 +42,24 @@ AREA_RE = re.compile(r"[PCXLDTO][a-z]")
 CRIT_BONUS = 3       # coup critique d'un sort de monstre : +3 aux dégâts/soins
 CRIT_RATE = 50       # 1/50
 AI_NAME_MAX = 12     # MONSTER_TEMPLATE.AI VARCHAR(12)
+# Actions de réponse PNJ gérées par le serveur (DialogService ; ADD_*, REM_OBJECTS et SAVE_POS : mod quêtes).
+# Une seule action de chaque type par réponse (clé primaire RESPONSE_ID, ACTION), appliquées dans l'ordre
+# alphabétique : ADD_KAMAS, ADD_OBJECTS, ADD_XP, LEAVE, NEXT, REM_OBJECT(S), SAVE_POS, TELEPORT.
+RESPONSE_ACTIONS = {"NEXT", "LEAVE", "TELEPORT", "REM_OBJECT", "REM_OBJECTS", "ADD_OBJECTS", "ADD_XP", "ADD_KAMAS",
+                    "SAVE_POS"}
+QUEST_ITEM_TYPE = 24  # Objet de quête (super-type QUEST : onglet « quêtes » de l'inventaire)
+
+
+def actions_of(action) -> list[list]:
+    """Action(s) d'une réponse : ["NEXT", q] | ["LEAVE"] | [["TELEPORT", "m,c"], ["LEAVE"], …]."""
+    if action and isinstance(action[0], list):
+        return action
+    return [action]
+
+
+def npc_opening(n: dict) -> list[int]:
+    """Questions d'ouverture d'un PNJ (NPC.QUESTIONS) : la première dont la condition passe est posée."""
+    return n.get("opening") or [n["questions"][0]["id"]]
 
 
 def b32(n: int) -> str:
@@ -101,8 +119,17 @@ def effect(e: list, crit: bool) -> list:
         # coup (N x (200 + Intel + boost élément) / 200, ReduceDamageHandler) : un Crabe niv. 9 était intuable au niv. 13.
         eid = {"pm_loss": 127, "pa_loss": 101, "pm_bonus": 128, "shield": 125}[kind]
         return [eid, e[1], None, None, e[2], 0, dice(e[1], e[1])]
+    if kind in ("po_loss", "damage_pct"):
+        eid = {"po_loss": 116, "damage_pct": 138}[kind]
+        return [eid, e[1], None, None, e[2], 0, dice(e[1], e[1])]
     if kind == "push":
         return [5, e[1], None, None, 0, 0, ""]
+    if kind == "pull":
+        return [6, e[1], None, None, 0, 0, ""]
+    if kind == "glyph":
+        # Glyphe (AddGlyphHandler) : min = sort appliqué au début du tour de qui s'y trouve, max = niveau,
+        # spécial = couleur, durée = tours ; taille = zone du sort
+        return [401, e[1], 1, e[3] if len(e) > 3 else 2, e[2], 0, ""]
     if kind == "summon":
         return [181, e[1], e[2], None, 0, 0, ""]
     raise ValueError(f"effet inconnu : {e}")
@@ -112,6 +139,8 @@ def spell_level(sp: dict) -> list:
     """Sort du contenu -> niveau au format client (20 champs, même ordre qu'Araknemu)."""
     normal = [effect(e, False) for e in sp["effects"]]
     crit = [effect(e, True) for e in sp["effects"]] if any(e[0] in ("damage", "heal") for e in sp["effects"]) else []
+    if sp.get("hidden"):
+        crit = []  # sort de glyphe : appliqué tel quel
     areas = sp["area"] * (len(normal) + len(crit))
     return [normal, crit, sp["ap"], sp["range"][0], sp["range"][1], CRIT_RATE if crit else 0, 0,
             False, sp["los"], bool(sp.get("free_cell")), False, 0,
@@ -165,8 +194,8 @@ def check(content: dict) -> None:
     maps = set(content["island"]["maps"])
     if len(spells) != len(content["spells"]) or len(monsters) != len(content["monsters"]):
         errors.append("identifiants de sort/monstre en double")
-    if content["island"]["start"]["map"] not in maps:
-        errors.append("carte de départ hors de l'île")
+    if arrival_of(content["island"])["map"] not in maps:
+        errors.append("carte d'arrivée (départ) hors de l'île")
     for s in content["spells"]:
         if not AREA_RE.fullmatch(s["area"]):
             errors.append(f"sort {s['id']} : zone {s['area']!r} invalide")
@@ -202,18 +231,36 @@ def check(content: dict) -> None:
     for n in content.get("npcs", []):
         if n["map"] not in maps:
             errors.append(f"PNJ {n['id']} : carte {n['map']} hors de l'île")
+        opening = npc_opening(n)
+        if len(";".join(str(q) for q in opening)) > 32:
+            errors.append(f"PNJ {n['id']} : questions d'ouverture {opening} trop longues pour NPC.QUESTIONS (32 caractères)")
         for q in n["questions"]:
             if q["id"] in qids:
                 errors.append(f"question {q['id']} en double")
             qids.add(q["id"])
+            if len(q.get("condition", "")) > 256:
+                errors.append(f"question {q['id']} : condition trop longue")
             for rid, label, action in q["responses"]:
                 if rids.setdefault(rid, (label, action)) != (label, action):
                     errors.append(f"réponse {rid} redéfinie différemment")
+        for qid in opening:
+            if qid not in {q["id"] for q in n["questions"]}:
+                errors.append(f"PNJ {n['id']} : question d'ouverture {qid} absente")
     for rid, (_, action) in rids.items():
-        if action[0] == "NEXT" and action[1] not in qids:
-            errors.append(f"réponse {rid} : question suivante {action[1]} absente")
-        if action[0] not in ("NEXT", "LEAVE"):
-            errors.append(f"réponse {rid} : action {action[0]} non gérée")
+        acts = actions_of(action)
+        types = [a[0] for a in acts]
+        if len(set(types)) != len(types):
+            errors.append(f"réponse {rid} : deux actions du même type (clé primaire de NPC_RESPONSE_ACTION)")
+        for a in acts:
+            if a[0] not in RESPONSE_ACTIONS:
+                errors.append(f"réponse {rid} : action {a[0]} non gérée")
+            if a[0] == "NEXT" and int(a[1]) not in qids:
+                errors.append(f"réponse {rid} : question suivante {a[1]} absente")
+        given = {int(x.split(",")[0]) for a in acts if a[0] == "ADD_OBJECTS" for x in str(a[1]).split(";") if x}
+        taken = {int(x.split(",")[0]) for a in acts if a[0] in ("REM_OBJECTS", "REM_OBJECT") for x in str(a[1]).split(";") if x}
+        if given & taken:
+            errors.append(f"réponse {rid} : objets donnés et repris à la fois {sorted(given & taken)} "
+                          "(ADD_OBJECTS s'applique avant REM_OBJECTS : ordre alphabétique des actions)")
     group_ids = set()
     for g in content["groups"]:
         if g["id"] in group_ids:
@@ -227,6 +274,133 @@ def check(content: dict) -> None:
                 errors.append(f"groupe {g['id']} : carte {map_id} hors de l'île")
     if errors:
         sys.exit("ÉCHEC des assertions :\n  " + "\n  ".join(errors))
+
+
+def arrival_of(isl: dict) -> dict:
+    """Arrivée sur l'île (bateau) : `start` (départ des classes) ou `arrival`."""
+    return isl.get("start") or isl["arrival"]
+
+
+# ------------------------------------------------------------------------------------------------
+# Quêtes (mod quêtes, 2/12) : Araknemu ne suit pas les quêtes. Une quête du contenu devient un dialogue
+# à états lus dans l'inventaire (conditions de questions, npc.dialog.conditions) :
+#   - « Mission : <titre> » (objet de quête) = quête en cours ; « Mission accomplie : <titre> » = quête finie ;
+#   - le donneur pose la première question d'ouverture dont la condition passe : rendu (tout est réuni),
+#     en cours, proposition (sans mission ni souvenir, quête précédente finie), puis ses répliques habituelles ;
+#   - étapes « tuer » / « vaincre » = rapporter la preuve qui tombe du monstre ; « fabriquer » = montrer l'objet.
+# Rendu : REM_OBJECTS (objets consommés + mission), ADD_OBJECTS (récompenses + souvenir), ADD_XP, ADD_KAMAS.
+# Identifiants : questions question_base + 0..8, réponses response_base + 0..14 (voir expand_quests).
+# ------------------------------------------------------------------------------------------------
+def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
+    """Ajoute au contenu les objets de mission et les questions/réponses générées des quêtes (en place)."""
+    npcs = {n["id"]: n for n in content.get("npcs", [])}
+    quests = {q["key"]: q for q in content.get("quests", [])}
+    for q in content.get("quests", []):
+        n = npcs[q["npc"]]
+        B, R = q["question_base"], q["response_base"]
+        order, done = q["order_item"]["id"], q["done_item"]["id"]
+        objectives = " ".join(f"• {o}" for o in q["objectives"])
+        content["items"].append({
+            "id": order, "key": q["key"] + "_mission", "name": f"Mission : {q['title']}"[:50],
+            "description": f"{q['summary']} Objectifs : {objectives} À rapporter à {n['name']}.",
+            "icon_from": q["order_item"]["icon_from"], "type": QUEST_ITEM_TYPE, "level": q["level"], "weight": 0,
+            "price": 0})
+        content["items"].append({
+            "id": done, "key": q["key"] + "_souvenir", "name": f"Mission accomplie : {q['title']}"[:50],
+            "description": f"Souvenir de la quête « {q['title']} » ({n['name']}). Prouve qu'elle est terminée : "
+                           "ne pas jeter.",
+            "icon_from": q["done_item"]["icon_from"], "type": QUEST_ITEM_TYPE, "level": q["level"], "weight": 0,
+            "price": 0})
+        for it in content["items"][-2:]:
+            all_items[it["id"]] = it
+        prereq = quests[q["prerequisite"]]["done_item"]["id"] if q.get("prerequisite") else None
+        intro = q["intro"]
+        if not 1 <= len(intro) <= 3 or not 1 <= len(q["completion"]) <= 3:
+            sys.exit(f"ÉCHEC : quête {q['key']} : 1 à 3 répliques d'introduction et de fin")
+        questions = []
+        for i, text in enumerate(intro):
+            if i < len(intro) - 1:
+                responses = [[R + i, q.get("listen", "Je t'écoute."), ["NEXT", B + i + 1]]]
+            else:
+                responses = [[R + 3, f"J'accepte : « {q['title']} »", [["ADD_OBJECTS", f"{order},1"], ["NEXT", B + 3]]],
+                             [R + 4, "Pas maintenant.", ["LEAVE"]]]
+            qd = {"id": B + i, "text": text, "responses": responses}
+            if i == 0:
+                qd["condition"] = f"PO!{order}&PO!{done}" + (f"&PO={prereq}" if prereq else "")
+            questions.append(qd)
+        steps = " ".join(f"{k + 1}) {o}" for k, o in enumerate(q["objectives"]))
+        questions.append({"id": B + 3, "text": f"« {q['title']} » : {steps}",
+                          "responses": [[R + 5, "Compris, j'y vais !", ["LEAVE"]]]})
+        questions.append({"id": B + 4, "condition": f"PO={order}", "text": q["in_progress"],
+                          "responses": [[R + 6, "Rappelle-moi ce qu'il faut faire.", ["NEXT", B + 3]],
+                                        [R + 7, "J'y retourne.", ["LEAVE"]]]})
+        reqs = q["require"]
+        consumed = [(iid, qty) for iid, qty, consume in reqs if consume] + [(order, 1)]
+        shown = ", ".join(f"{qty} × {all_items[iid]['name']}" for iid, qty, _ in reqs)
+        rewards = [(iid, qty) for iid, qty in q["rewards"].get("items", [])] + [(done, 1)]
+        turn_in = [["REM_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in consumed)],
+                   ["ADD_OBJECTS", ";".join(f"{iid},{qty}" for iid, qty in rewards)],
+                   ["NEXT", B + 6]]
+        if q["rewards"].get("xp"):
+            turn_in.append(["ADD_XP", str(q["rewards"]["xp"])])
+        if q["rewards"].get("kamas"):
+            turn_in.append(["ADD_KAMAS", str(q["rewards"]["kamas"])])
+        questions.append({"id": B + 5, "condition": "&".join([f"PO={order}"] + [f"PO={iid},{qty}" for iid, qty, _ in reqs]),
+                          "text": q.get("ready", "Alors, montre-moi ce que tu rapportes !"),
+                          "responses": [[R + 8, f"Voici : {shown}."[:250], turn_in],
+                                        [R + 9, "Pas tout de suite.", ["LEAVE"]]]})
+        for i, text in enumerate(q["completion"]):
+            if i < len(q["completion"]) - 1:
+                responses = [[R + 10 + i, "Et ensuite ?", ["NEXT", B + 7 + i]]]
+            else:
+                responses = [list(r) for r in q.get("completion_responses", [])] + [[R + 14, "Merci, au revoir !", ["LEAVE"]]]
+            questions.append({"id": B + 6 + i, "text": text, "responses": responses})
+        n["opening"] = [B + 5, B + 4, B] + npc_opening(n)
+        n["questions"] = n["questions"] + questions
+
+
+def resolve(arg: str, ctx: dict) -> str:
+    """Arguments d'action : « @arrival:<île> » (arrivée du bateau), « @dungeon:<île> » (salle 1 du donjon)."""
+    if not arg.startswith("@"):
+        return arg
+    kind, _, key = arg[1:].partition(":")
+    try:
+        return ctx[kind][key]
+    except KeyError:
+        sys.exit(f"ÉCHEC : référence {arg} inconnue (îles : {sorted(ctx.get('arrival', {}))})")
+
+
+# ------------------------------------------------------------------------------------------------
+# Donjons (2/12) : salles = cartes de donjons Dofus recyclées (hors de l'île), isolées ; un groupe fixe par salle ;
+# victoire -> salle suivante (MONSTER_GROUP.WIN_FIGHT_TELEPORT, natif) ; dernière salle -> sortie sur l'île.
+# Entrée : PNJ de l'île, réponse « donner la clef » (REM_OBJECT + TELEPORT @dungeon:<île> + LEAVE).
+# Coordonnées affichées dans les salles = celles de la carte d'entrée (comme dans Dofus).
+# ------------------------------------------------------------------------------------------------
+def dungeon_rooms(dungeon: dict, source_db: str) -> list[dict]:
+    """Salles : carte, case d'arrivée (grande zone praticable, hors placements, au plus près de son centre), sous-zone."""
+    from dofusbot.world import GameMap
+    ids = [r["map"] for r in dungeon["rooms"]]
+    rows = {int(r[0]): r for r in db_query(source_db, "SELECT id, width, height, mapData, IFNULL(places, ''), SUBAREA_ID "
+                                                       f"FROM maps WHERE id IN ({','.join(map(str, ids))})")}
+    out = []
+    for room in dungeon["rooms"]:
+        if room["map"] not in rows:
+            sys.exit(f"ÉCHEC : salle {room['map']} absente de {source_db}")
+        mid, w, h, data, places, sub = rows[room["map"]]
+        gm = GameMap.parse(int(mid), int(w), int(h), data)
+        zone = main_zone(gm)
+        placements = set(place_cells(places)) if "|" in places else set()
+        if len(placements) < 2:
+            sys.exit(f"ÉCHEC : salle {room['map']} sans placements de combat")
+        cands = sorted(zone - placements)
+        pts = [screen(c, gm.width) for c in cands]
+        cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        cell = room.get("cell") or min(cands, key=lambda c: ((screen(c, gm.width)[0] - cx) ** 2
+                                                            + (screen(c, gm.width)[1] - cy) ** 2, c))
+        if cell not in zone:
+            sys.exit(f"ÉCHEC : salle {room['map']} : case d'arrivée {cell} hors de la zone praticable")
+        out.append({**room, "cell": cell, "subarea": int(sub)})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------
@@ -404,7 +578,7 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
     for m, c, t, tc in triggers:
         spots.setdefault(m, set()).add(c)
         spots.setdefault(t, set()).add(tc)
-    for mid, cell in [(isl["start"]["map"], isl["start"]["cell"])] + [(n["map"], n["cell"]) for n in npcs]:
+    for mid, cell in [(arrival_of(isl)["map"], arrival_of(isl)["cell"])] + [(n["map"], n["cell"]) for n in npcs]:
         spots.setdefault(mid, set()).add(cell)
     from dofusbot.world import GameMap
     rows = []
@@ -463,7 +637,7 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
     gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
     free = {r[0]: GameMap.parse(r[0], r[5], r[6], r[7]) for r in rows}  # même carte, cases de décor non bloquées
     errors = []
-    spots = [("départ", isl["start"]["map"], isl["start"]["cell"])]
+    spots = [("départ", arrival_of(isl)["map"], arrival_of(isl)["cell"])]
     spots += [(f"PNJ {n['id']}", n["map"], n["cell"]) for n in content.get("npcs", [])]
     for m, c, t, tc in triggers:
         spots += [(f"passage {m}:{c}", m, c), (f"arrivée {m}:{c} -> {t}:{tc}", t, tc)]
@@ -493,21 +667,24 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
         sys.exit("ÉCHEC des assertions de l'agencement :\n  " + "\n  ".join(errors))
 
 
-def build_sql(name: str, content: dict, lang_m: dict, links, layout=None) -> str:  # noqa: C901
+def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=None, rooms=()) -> str:  # noqa: C901
     isl = content["island"]
+    ctx = ctx or {}
     maps = ",".join(str(m) for m in isl["maps"])
     spell_ids = ",".join(str(s["id"]) for s in content["spells"])
     monster_ids = ",".join(str(m["id"]) for m in content["monsters"])
     group_ids = ",".join(str(g["id"]) for g in content["groups"])
-    st = isl["start"]
     out = [
         f"-- GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/{name}.json : ne pas modifier à la main.",
         f"-- {isl['name']} : cartes recyclées isolées du monde Dofus, sorts, monstres, groupes. Idempotent.",
         "",
-        "-- Départ, statue et point de retour de toutes les classes : sur l'île (données de jeu, pas de joueur).",
-        f"UPDATE PLAYER_RACE SET MAP_ID = {st['map']}, CELL_ID = {st['cell']}, "
-        f"ASTRUB_MAP_ID = {st['map']}, ASTRUB_CELL_ID = {st['cell']};",
-        "",
+    ]
+    if isl.get("start"):
+        st = isl["start"]
+        out += ["-- Départ, statue et point de retour de toutes les classes : sur l'île (données de jeu, pas de joueur).",
+                f"UPDATE PLAYER_RACE SET MAP_ID = {st['map']}, CELL_ID = {st['cell']}, "
+                f"ASTRUB_MAP_ID = {st['map']}, ASTRUB_CELL_ID = {st['cell']};", ""]
+    out += [
         "-- Île isolée : plus de sortie vers le monde Dofus (bateaux, grottes), plus de PNJ ni de monstres d'origine.",
         f"DELETE FROM MAP_TRIGGER WHERE MAP_ID IN ({maps});",
         f"DELETE FROM NPC WHERE MAP_ID IN ({maps});",
@@ -575,15 +752,18 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None) -> str
                        f"ACCESSORIES, EXTRA_CLIP, CUSTOM_ARTWORK, STORE_ITEMS) SELECT {n['id']}, GFXID, SCALE_X, SCALE_Y, SEX, "
                        "COLOR1, COLOR2, COLOR3, ACCESSORIES, EXTRA_CLIP, CUSTOM_ARTWORK, NULL FROM NPC_TEMPLATE "
                        f"WHERE NPC_TEMPLATE_ID = {int(n['look_from'])};")
+            opening = ";".join(str(q) for q in npc_opening(n))
             out.append(f"INSERT INTO NPC (NPC_ID, NPC_TEMPLATE_ID, MAP_ID, CELL_ID, ORIENTATION, QUESTIONS) VALUES "
-                       f"({n['id']}, {n['id']}, {n['map']}, {n['cell']}, {n['orientation']}, '{n['questions'][0]['id']}');")
+                       f"({n['id']}, {n['id']}, {n['map']}, {n['cell']}, {n['orientation']}, '{opening}');")
+        out.append("-- Questions : CONDITIONS évaluées si npc.dialog.conditions (DialogCondition : PO=objet[,n], PO!objet, PL>n)")
         for q in questions:
             out.append(f"INSERT INTO NPC_QUESTION (QUESTION_ID, RESPONSE_IDS, PARAMETERS, CONDITIONS) VALUES "
-                       f"({q['id']}, '{';'.join(str(r[0]) for r in q['responses'])}', '', '');")
+                       f"({q['id']}, '{';'.join(str(r[0]) for r in q['responses'])}', '', {sql(q.get('condition', ''))});")
         for rid in sorted(responses):
-            action = responses[rid][2]
-            out.append(f"INSERT INTO NPC_RESPONSE_ACTION (RESPONSE_ID, ACTION, ARGUMENTS) VALUES "
-                       f"({rid}, '{action[0]}', '{action[1] if len(action) > 1 else ''}');")
+            for a in actions_of(responses[rid][2]):
+                arg = resolve(str(a[1]), ctx) if len(a) > 1 else ""
+                out.append(f"INSERT INTO NPC_RESPONSE_ACTION (RESPONSE_ID, ACTION, ARGUMENTS) VALUES "
+                           f"({rid}, '{a[0]}', {sql(arg)});")
     out += ["", "-- Monstres (un grade chacun, sprites recyclés)",
             f"DELETE FROM MONSTER_TEMPLATE WHERE MONSTER_ID IN ({monster_ids});",
             f"DELETE FROM MONSTER_REWARD WHERE MONSTER_ID IN ({monster_ids});",
@@ -623,20 +803,38 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None) -> str
         for map_id in g["maps"]:
             out.append(f"INSERT INTO MONSTER_GROUP_POSITION (MAP_ID, CELL_ID, MONSTER_GROUP_ID) "
                        f"VALUES ({map_id}, -1, {g['id']});")
+    dg = content.get("dungeon")
+    if dg:
+        room_maps = ",".join(str(r["map"]) for r in rooms)
+        gids = ",".join(str(r["group_id"]) for r in rooms)
+        out += ["", f"-- Donjon « {dg['name']} » : {len(rooms)} salles (cartes de donjon recyclées, isolées). Un groupe fixe par",
+                "-- salle ; la victoire mène à la salle suivante (WIN_FIGHT_TELEPORT), la dernière ramène sur l'île.",
+                f"DELETE FROM MAP_TRIGGER WHERE MAP_ID IN ({room_maps});",
+                f"DELETE FROM NPC WHERE MAP_ID IN ({room_maps});",
+                f"DELETE FROM MONSTER_GROUP_POSITION WHERE MAP_ID IN ({room_maps});",
+                f"DELETE FROM MONSTER_GROUP_POSITION WHERE MONSTER_GROUP_ID IN ({gids});",
+                f"DELETE FROM MONSTER_GROUP WHERE MONSTER_GROUP_ID IN ({gids});"]
+        for i, r in enumerate(rooms):
+            nxt = rooms[i + 1] if i + 1 < len(rooms) else dg["exit"]
+            monsters = "|".join(str(mid) for mid, count in r["monsters"] for _ in range(count))
+            out.append(f"-- Salle {i + 1} : {r['name']} (arrivée case {r['cell']})")
+            out.append("INSERT INTO MONSTER_GROUP (MONSTER_GROUP_ID, RESPAWN_TIME, MAX_SIZE, MAX_COUNT, MONSTERS, COMMENT, "
+                       "WIN_FIGHT_TELEPORT_MAP_ID, WIN_FIGHT_TELEPORT_CELL_ID, FIXED_TEAM_NUMBER) VALUES "
+                       f"({r['group_id']}, {dg.get('respawn_ms', 10000)}, 0, 1, {sql(monsters)}, "
+                       f"{sql((dg['name'] + ' ' + str(i + 1))[:24])}, {nxt['map']}, {nxt['cell']}, 0);")
+            out.append(f"INSERT INTO MONSTER_GROUP_POSITION (MAP_ID, CELL_ID, MONSTER_GROUP_ID) "
+                       f"VALUES ({r['map']}, -1, {r['group_id']});")
+        subs = sorted({r["subarea"] for r in rooms})
+        for sub in subs:
+            out.append(f"UPDATE SUBAREA SET SUBAREA_NAME = {sql(dg['name'])}, AREA_ID = {int(isl['area_id'])} "
+                       f"WHERE SUBAREA_ID = {sub};")
     return "\n".join(out) + "\n"
 
 
-def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[tuple]) -> str:
+def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[tuple], rooms=()) -> list[str]:
+    """Données d'une île pour le mod de textes (lignes AS2), assemblées par as2_file."""
     isl = content["island"]
-    lines = [
-        "// @flag MOD_FLAVOR_TEXTS",
-        f"// GÉNÉRÉ par scripts/build_flavor.py depuis content/{name}.json : ne pas modifier à la main.",
-        "// Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et",
-        "// sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.",
-        "if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), "
-        "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
-        "MAP: new Object(), MIRROR: new Object(), SUA: new Object()}; }",
-    ]
+    lines = [f"// --- {name}.json : {isl['name']}"]
     # Cartes de l'île : coordonnées propres (bandeau, carte du monde), fond retourné pour les cartes en miroir
     for mid, _data, _places, x, y, _w, _h, _free, _keep in rows:
         lines.append(f'_global.LDDF.ft.MAP["{mid}"] = [{x}, {y}];')
@@ -687,6 +885,29 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
     for sub, label in isl.get("subarea_names", {}).items():
         lines.append(f'_global.LDDF.ft.SA["{int(sub)}"] = {as2(label)};')
     lines.append(f'_global.LDDF.ft.A["{int(isl["area_id"])}"] = {as2(isl["name"])};')
+    dg = content.get("dungeon")
+    if dg:
+        coords = {r[0]: (r[3], r[4]) for r in rows}[dg["coords_from"]]
+        for r in rooms:
+            lines.append(f'_global.LDDF.ft.MAP["{r["map"]}"] = [{coords[0]}, {coords[1]}];')
+        for sub in sorted({r["subarea"] for r in rooms}):
+            lines.append(f'_global.LDDF.ft.SA["{sub}"] = {as2(dg["name"])};')
+            lines.append(f'_global.LDDF.ft.SAA["{sub}"] = {int(isl["area_id"])};')
+    return lines
+
+
+def as2_file(parts: list[list[str]]) -> str:
+    lines = [
+        "// @flag MOD_FLAVOR_TEXTS",
+        "// GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.",
+        "// Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et",
+        "// sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.",
+        "if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), "
+        "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
+        "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object()}; }",
+    ]
+    for part in parts:
+        lines += part
     lines += [
         '_global.LDDF.register("flavor-texts", function(loader)',
         "{",
@@ -785,6 +1006,8 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
         "      {",
         "         if (o == undefined) { o = new Object(); }",
         "         o.n = n;",
+        "         var a = _global.LDDF.ft.SAA[String(id)];",
+        "         if (a != undefined) { o.a = a; }",
         "      }",
         "      return o;",
         "   };",
@@ -804,16 +1027,53 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
     return "\n".join(lines) + "\n"
 
 
-def item_icons(content: dict, lang_i: dict) -> str:
+def item_icons(contents: list[dict], lang_i: dict) -> str:
     """Icônes à copier dans le client du jeu (patch-client.sh) : « source destination » relatifs au client,
     pour les objets dont le type diffère de celui de l'objet emprunté (cf. build_as2)."""
     lines = ["# Généré par scripts/build_flavor.py : icônes d'objets copiées par scripts/patch-client.sh",
              "# (source = icône de l'objet emprunté, destination = clips/items/<type de l'objet>/<id>.swf)"]
-    for it in content.get("items", []):
-        src = lang_i[it["icon_from"]]
-        if int(src["t"]) != it["type"]:
-            lines.append(f"clips/items/{src['t']}/{src['g']}.swf clips/items/{it['type']}/{it['id']}.swf")
+    for content in contents:
+        for it in content.get("items", []):
+            src = lang_i[it["icon_from"]]
+            if int(src["t"]) != it["type"]:
+                lines.append(f"clips/items/{src['t']}/{src['g']}.swf clips/items/{it['type']}/{it['id']}.swf")
     return "\n".join(lines) + "\n"
+
+
+def check_all(contents: list[tuple[Path, dict]], source_db: str) -> None:
+    """Assertions entre îles : identifiants uniques, apparences de PNJ existantes."""
+    errors = []
+    for kind, key in (("sort", "spells"), ("monstre", "monsters"), ("objet", "items"), ("panoplie", "item_sets"),
+                      ("PNJ", "npcs"), ("groupe", "groups")):
+        seen: dict[int, str] = {}
+        for src, content in contents:
+            for x in content.get(key, []):
+                if x["id"] in seen:
+                    errors.append(f"{kind} {x['id']} défini dans {seen[x['id']]} et {src.name}")
+                seen[x["id"]] = src.name
+    qids: dict[int, str] = {}
+    rids: dict[int, tuple] = {}
+    for src, content in contents:
+        for n in content.get("npcs", []):
+            for q in n["questions"]:
+                if q["id"] in qids and qids[q["id"]] != src.name:
+                    errors.append(f"question {q['id']} définie dans {qids[q['id']]} et {src.name}")
+                qids[q["id"]] = src.name
+                for rid, label, action in q["responses"]:
+                    if rids.setdefault(rid, (label, action)) != (label, action):
+                        errors.append(f"réponse {rid} définie différemment dans deux îles")
+    keys = [c["island"]["key"] for _, c in contents]
+    if len(set(keys)) != len(keys):
+        errors.append("deux îles avec la même clé")
+    if sum(1 for _, c in contents if c["island"].get("start")) != 1:
+        errors.append("une et une seule île doit porter le départ des classes (island.start)")
+    looks = {int(n["look_from"]) for _, c in contents for n in c.get("npcs", [])}
+    if looks:
+        found = {int(r[0]) for r in db_query(source_db, "SELECT NPC_TEMPLATE_ID FROM NPC_TEMPLATE WHERE NPC_TEMPLATE_ID IN "
+                                                        f"({','.join(map(str, sorted(looks)))})")}
+        errors += [f"apparence de PNJ {t} (look_from) absente de NPC_TEMPLATE" for t in sorted(looks - found)]
+    if errors:
+        sys.exit("ÉCHEC des assertions entre îles :\n  " + "\n  ".join(errors))
 
 
 def main() -> int:
@@ -833,21 +1093,45 @@ def main() -> int:
     lang_dir = Path(args.client) / "data" / "lang" / "swf"
     lang_m = client_monsters(lang_dir)
     lang_i = client_items(lang_dir)
+    contents = [(src, json.loads(src.read_text(encoding="utf-8"))) for src in sources]
+    all_items = {it["id"]: it for _, c in contents for it in c.get("items", [])}
+    for _, content in contents:
+        expand_quests(content, all_items)
+    check_all(contents, args.source_db)
+    # Références entre îles et donjons (« @arrival:<île> », « @dungeon:<île> ») : résolues avant le SQL
+    ctx: dict[str, dict[str, str]] = {"arrival": {}, "dungeon": {}}
+    rooms_of: dict[str, list[dict]] = {}
+    for _, content in contents:
+        isl = content["island"]
+        arr = arrival_of(isl)
+        ctx["arrival"][isl["key"]] = f"{arr['map']},{arr['cell']}"
+        if content.get("dungeon"):
+            rooms = dungeon_rooms(content["dungeon"], args.source_db)
+            rooms_of[isl["key"]] = rooms
+            ctx["dungeon"][isl["key"]] = f"{rooms[0]['map']},{rooms[0]['cell']}"
+            island_maps = set(isl["maps"])
+            for r in rooms:
+                if r["map"] in island_maps:
+                    sys.exit(f"ÉCHEC : salle {r['map']} du donjon sur l'île même")
     outputs: dict[Path, str] = {}
     texts = []
-    for src in sources:
-        content = json.loads(src.read_text(encoding="utf-8"))
+    for src, content in contents:
         check(content)
         for m in content["monsters"]:
             for ref in (m["gfx_from"], m["race_from"]):
                 if ref not in lang_m:
                     sys.exit(f"ÉCHEC : monstre {m['id']} emprunte le monstre {ref} inconnu du client")
-        links, kept = island_links(content["island"]["maps"], args.source_db)
+        isl = content["island"]
+        links, kept = island_links(isl["maps"], args.source_db)
         print(f"{src.name} : {kept} liens d'origine entre cartes voisines, {len(links)} ajoutés")
-        layout = island_layout(content["island"], args.source_db, links, content.get("npcs", []))
-        check_decor(content["island"], args.client)
-        check_layout(content["island"], content, layout[0], layout[1])
-        outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links, layout)
+        spots_npcs = list(content.get("npcs", []))
+        if content.get("dungeon"):
+            spots_npcs.append({"id": "sortie du donjon", **content["dungeon"]["exit"]})
+        layout = island_layout(isl, args.source_db, links, spots_npcs)
+        check_decor(isl, args.client)
+        check_layout(isl, {**content, "npcs": spots_npcs}, layout[0], layout[1])
+        rooms = rooms_of.get(isl["key"], [])
+        outputs[fdir / "sql" / f"100-{src.stem}.sql"] = build_sql(src.stem, content, lang_m, links, layout, ctx, rooms)
         for it in content.get("items", []):
             if it["icon_from"] not in lang_i:
                 sys.exit(f"ÉCHEC : objet {it['id']} emprunte l'icône de l'objet {it['icon_from']} inconnu du client")
@@ -855,11 +1139,9 @@ def main() -> int:
                 f"{lang_i[it['icon_from']]['g']}.swf"
             if not src_icon.exists():
                 sys.exit(f"ÉCHEC : objet {it['id']} : icône {src_icon} absente du client")
-        outputs[fdir / "client" / "item-icons.txt"] = item_icons(content, lang_i)
-        texts.append(build_as2(src.stem, content, lang_m, lang_i, layout[0]))
-    if len(texts) > 1:
-        sys.exit("un seul fichier de contenu géré pour l'instant (le mod de textes n'en fusionne pas plusieurs)")
-    outputs[fdir / "client" / "as2" / "70-flavor-texts.as"] = texts[0]
+        texts.append(build_as2(src.stem, content, lang_m, lang_i, layout[0], rooms))
+    outputs[fdir / "client" / "item-icons.txt"] = item_icons([c for _, c in contents], lang_i)
+    outputs[fdir / "client" / "as2" / "70-flavor-texts.as"] = as2_file(texts)
 
     stale = []
     for path, text in outputs.items():

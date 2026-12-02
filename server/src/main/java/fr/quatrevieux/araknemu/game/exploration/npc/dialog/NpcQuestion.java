@@ -26,6 +26,7 @@ import org.checkerframework.common.value.qual.MinLen;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -35,11 +36,20 @@ public final class NpcQuestion {
     private final Question entity;
     private final Collection<Response> responses;
     private final ParametersResolver parametersResolver;
+    private final Predicate<ExplorationPlayer> condition;
 
     public NpcQuestion(Question entity, Collection<Response> responses, ParametersResolver parametersResolver) {
+        this(entity, responses, parametersResolver, player -> true);
+    }
+
+    /**
+     * @param condition The question condition (see DialogCondition). Always true when conditions are disabled
+     */
+    public NpcQuestion(Question entity, Collection<Response> responses, ParametersResolver parametersResolver, Predicate<ExplorationPlayer> condition) {
         this.entity = entity;
         this.responses = responses;
         this.parametersResolver = parametersResolver;
+        this.condition = condition;
     }
 
     /**
@@ -56,7 +66,7 @@ public final class NpcQuestion {
      * @return true if the question is available, or false for ask the next one
      */
     public boolean check(ExplorationPlayer player) {
-        return true;
+        return condition.test(player);
     }
 
     /**

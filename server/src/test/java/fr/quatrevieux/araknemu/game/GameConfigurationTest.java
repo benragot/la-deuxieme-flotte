@@ -123,6 +123,14 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void npcDialogConditions() {
+        assertFalse(configuration.npcDialogConditions());
+
+        setConfigValue("npc.dialog.conditions", "true");
+        assertTrue(configuration.npcDialogConditions());
+    }
+
+    @Test
     void activity() {
         assertEquals(1, configuration.activity().threadsCount());
         assertEquals(120, configuration.activity().monsterMoveInterval());

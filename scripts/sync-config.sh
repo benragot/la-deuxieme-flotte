@@ -14,10 +14,48 @@ if grep -qE '^(realm|game)\.dbname = araknemu_clean[[:space:]]*$' "$CONF"; then
     echo "config.ini : realm/game.dbname -> \${DB_NAME:-araknemu_clean} (base de la flavor active)"
 fi
 
-while IFS= read -r line; do
-    key="${line%%=*}"; key="${key%"${key##*[![:space:]]}"}"
-    grep -qE "^[[:space:]]*${key//./\\.}[[:space:]]*=" "$CONF" && continue
-    [[ -n "$(tail -c1 "$CONF")" ]] && printf '\n' >> "$CONF"
-    printf '%s\n' "$line" >> "$CONF"
-    echo "config.ini : clé ajoutée : $key"
-done < <(grep -E '^[A-Za-z0-9_.]+[[:space:]]*=' "$EXAMPLE")
+# Clés manquantes : insérées à la fin de LEUR section ([realm], [game]…) ; une clé ajoutée par une ancienne
+# version de ce script en fin de fichier (donc dans la mauvaise section, ignorée par Araknemu) y est déplacée.
+python3 -I - "$CONF" "$EXAMPLE" <<'PY'
+import re, sys
+conf_path, example_path = sys.argv[1], sys.argv[2]
+KEY = re.compile(r"^\s*([A-Za-z0-9_.]+)\s*=")
+
+def sections(lines):
+    cur, out = "", {}
+    for i, line in enumerate(lines):
+        m = re.match(r"^\s*\[([^]]+)\]", line)
+        if m:
+            cur = m.group(1)
+            continue
+        k = KEY.match(line)
+        if k:
+            out.setdefault(k.group(1), (cur, i))
+    return out
+
+example = open(example_path, encoding="utf-8").read().splitlines()
+lines = open(conf_path, encoding="utf-8").read().splitlines()
+wanted = {k: (sec, example[i]) for k, (sec, i) in sections(example).items()}
+changed = False
+for key, (sec, line) in wanted.items():
+    have = sections(lines)
+    if key in have and have[key][0] == sec:
+        continue
+    if key in have:
+        line = lines.pop(have[key][1])  # garde la valeur locale
+        print(f"config.ini : clé déplacée dans [{sec}] : {key}")
+    else:
+        print(f"config.ini : clé ajoutée dans [{sec}] : {key}")
+    # fin de la section : avant l'en-tête suivant, après sa dernière ligne non vide
+    start = next((i for i, l in enumerate(lines) if re.match(rf"^\s*\[{re.escape(sec)}\]", l)), None)
+    if start is None:
+        lines += ["", f"[{sec}]", line]
+    else:
+        end = next((i for i in range(start + 1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
+        while end > start + 1 and not lines[end - 1].strip():
+            end -= 1
+        lines.insert(end, line)
+    changed = True
+if changed:
+    open(conf_path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+PY
