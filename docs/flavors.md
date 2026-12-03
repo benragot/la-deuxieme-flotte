@@ -189,7 +189,8 @@ Textes client : un ou plusieurs `71-<île>-N.as` par île, marqués `// @data` e
 (la table de constantes d'un DoAction est limitée à 64 Ko).
 
 Garde-fous ajoutés (échec de la génération) : carte de l'île inaccessible à pied depuis le débarcadère ; arrivée sans
-retour possible vers le débarcadère (`stranded_arrivals`) ; déclencheur d'origine posé sur une case non praticable
+retour possible vers le débarcadère (`stranded_arrivals`) ; arrivée serrée entre des cases de passage recalée
+(`clear_arrivals`) ; placement de combat isolé retiré (`join_places`) ; déclencheur d'origine posé sur une case non praticable
 ignoré. `transform_map` remet `o2int` à 0 quand un objet interactif est remplacé (sinon le décor reste cliquable).
 
 Aperçus sans le client : `scripts/render_map.py` (cartes) et `scripts/render_gfx.py` (monstres, PNJ, icônes), voir leur
@@ -199,3 +200,6 @@ Pas encore fait, ou approché : pouvoirs des Fruits d'Écho (ils tombent et donn
 sort) ; mécaniques spéciales des dossiers de design (Fracture Glaciaire, Bornes et Expropriation, anneau qui pousse,
 retour en arrière de l'île 8), remplacées par des sorts classiques ; pas de bonus « tacle » ni « vol de vie » sur
 les objets ; décor d'origine conservé dans les salles de donjon.
+
+Vérifié par protocole le 3/12 (instance de test) : les 883 soleils des six îles (`test-suns.py`), les traversées, les 12 quêtes et les
+6 entrées de donjon (`test-islands.py`), les 268 objets chargés en inventaire et tous présents dans un butin, les six boss affrontés.

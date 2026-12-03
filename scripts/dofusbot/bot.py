@@ -239,6 +239,9 @@ class Bot:
         if allow_occupied_goal:
             blocked.discard(goal)
         steps = self.map.find_path(self.cell, goal, blocked=blocked)
+        if steps is None and self.fight is None and goal not in blocked:
+            # Passage étroit occupé par un groupe (11131:339, île 6) : hors combat, on traverse la case d'un groupe.
+            steps = self.map.find_path(self.cell, goal)
         if steps is None:
             return False
         if not steps:
