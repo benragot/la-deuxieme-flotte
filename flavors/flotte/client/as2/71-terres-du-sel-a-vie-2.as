@@ -1,8 +1,13 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["91003"] = "Les Navets Navrants ? On les a jamais plantés, ils sont venus tout seuls pour gâcher l'ambiance.";
+_global.LDDF.ft.DR["91001"] = "Et sinon, des conseils ?";
+_global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
+_global.LDDF.ft.DR["91003"] = "Au revoir.";
 _global.LDDF.ft.DQ["91050"] = "Ah, un nouveau ! Dis-moi, t'as déjà vu un navet essayer de te mordre les mollets ?";
 _global.LDDF.ft.DR["91050"] = "Je t'écoute.";
+_global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
 _global.LDDF.ft.DQ["91051"] = "Va m'en calmer quelques-uns, ramène-moi cinq de leurs fanes, six poignées de gros sel et un bouillon tiède réglementaire.";
 _global.LDDF.ft.DR["91051"] = "Je t'écoute.";
 _global.LDDF.ft.DQ["91052"] = "Si c'est assez salé pour décoller le papier peint, je te file la clé des cuisines du Duc.";
@@ -13,6 +18,7 @@ _global.LDDF.ft.DR["91055"] = "Compris, j'y vais !";
 _global.LDDF.ft.DQ["91054"] = "T'as toujours pas ton bouillon ? C'est pas la mer à boire — quoique ici, c'est à peu près le même goût.";
 _global.LDDF.ft.DR["91056"] = "Rappelle-moi ce qu'il faut faire.";
 _global.LDDF.ft.DR["91057"] = "J'y retourne.";
+_global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
 _global.LDDF.ft.DQ["91055"] = "Ça sent le gros sel et le navet vaincu. Fais goûter ce bouillon !";
 _global.LDDF.ft.DR["91058"] = "Voici : 5 × Fane Saline, 6 × Gros Sel Gris, 1 × Bol de Bouillon Tiède.";
 _global.LDDF.ft.DR["91059"] = "Pas tout de suite.";
@@ -25,7 +31,7 @@ _global.LDDF.ft.DQ["91101"] = "Le Duc m'a banni parce que j'ai mis de l'eau boui
 _global.LDDF.ft.DR["91101"] = "Et le Détroit des Cloches Sonnées ?";
 _global.LDDF.ft.DR["91102"] = "Un conseil contre le Duc ?";
 _global.LDDF.ft.DR["91003"] = "Au revoir.";
-_global.LDDF.ft.DQ["91102"] = "Pour passer les récifs du Détroit des Cloches Sonnées, faut une coque en bois salé et en os à moelle. Ça flotte mal mais ça casse les cailloux. Les cartes marines du Détroit ne sont pas encore prêtes, cela dit.";
+_global.LDDF.ft.DQ["91102"] = "Pour passer les récifs du Détroit des Cloches Sonnées, faut une coque en bois salé et en os à moelle. Ça flotte mal mais ça casse les cailloux. Une fois la coque posée, va voir Alain au ponton : il te fera traverser.";
 _global.LDDF.ft.DR["91102"] = "Un conseil contre le Duc ?";
 _global.LDDF.ft.DR["91003"] = "Au revoir.";
 _global.LDDF.ft.DQ["91103"] = "Un conseil contre le Duc : le frappe pas au nez, il monte tout de suite dans les tours. Et sors vite de sa moutarde, elle brûle les semelles.";
@@ -48,7 +54,7 @@ _global.LDDF.ft.DR["91158"] = "Voici : 1 × Pot de Moutarde Ducale, 1 × Coque e
 _global.LDDF.ft.DR["91159"] = "Pas tout de suite.";
 _global.LDDF.ft.DQ["91156"] = "Regarde-moi cette coque ! On dirait un pot-au-feu blindé, les récifs vont pleurer en la touchant.";
 _global.LDDF.ft.DR["91160"] = "Et ensuite ?";
-_global.LDDF.ft.DQ["91157"] = "Bon vent vers le Détroit des Cloches Sonnées dès que ses cartes marines seront prêtes ! Et prends cet anneau, pour continuer à mettre ton grain de sel partout.";
+_global.LDDF.ft.DQ["91157"] = "Va voir Alain Gourmand au ponton, il mettra le cap sur le Détroit des Cloches Sonnées et les Clochers Engloutis. Et prends cet anneau, pour continuer à mettre ton grain de sel partout.";
 _global.LDDF.ft.DR["91164"] = "Merci, au revoir !";
 _global.LDDF.ft.N["9013"] = {n: "Portier de la Marmite", a: [3]};
 _global.LDDF.ft.DQ["91201"] = "Halte ! Ici commencent les cuisines fortifiées du Duc de la Moutarde-au-Nez. On n'entre qu'avec la Clé de la Marmite Royale.";

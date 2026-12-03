@@ -345,7 +345,7 @@ def expand_quests(content: dict, all_items: dict[int, dict]) -> None:
             turn_in.append(["ADD_KAMAS", str(q["rewards"]["kamas"])])
         questions.append({"id": B + 5, "condition": "&".join([f"QE={qid}"] + [f"PO={iid},{qty}" for iid, qty, _ in reqs]),
                           "text": q.get("ready", "Alors, montre-moi ce que tu rapportes !"),
-                          "responses": [[R + 8, f"Voici : {shown}."[:250], turn_in],
+                          "responses": [[R + 8, q.get("give", f"Voici : {shown}.")[:250], turn_in],
                                         [R + 9, "Pas tout de suite.", ["LEAVE"]]]})
         for i, text in enumerate(q["completion"]):
             if i < len(q["completion"]) - 1:
@@ -591,11 +591,14 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
     source = db_query(source_db, f"SELECT id, width, height, mapData, IFNULL(places, ''), MAP_X, MAP_Y "
                                  f"FROM maps WHERE id IN ({ids}) ORDER BY id")
     widths = {int(r[0]): int(r[1]) for r in source}
+    from dofusbot.world import GameMap
+    original = {int(r[0]): GameMap.parse(int(r[0]), int(r[1]), int(r[2]), r[3]) for r in source}
     triggers = []
     for mid, cell, args in db_query(source_db, f"SELECT MAP_ID, CELL_ID, ARGUMENTS FROM MAP_TRIGGER WHERE ACTION = 0 "
                                                f"AND MAP_ID IN ({ids}) ORDER BY MAP_ID, CELL_ID"):
         target, tcell = (int(v) for v in args.split(",")[:2])
-        if target in widths:
+        # StarLoco pose quelques déclencheurs sur une case non praticable (ex. eau, 9955:15) : jamais atteignables.
+        if target in widths and int(cell) in original[int(mid)].walkable:
             triggers.append((int(mid), int(cell), target, tcell))
     triggers += list(links)
     if mirror:
@@ -607,7 +610,6 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
         spots.setdefault(t, set()).add(tc)
     for mid, cell in [(arrival_of(isl)["map"], arrival_of(isl)["cell"])] + [(n["map"], n["cell"]) for n in npcs]:
         spots.setdefault(mid, set()).add(cell)
-    from dofusbot.world import GameMap
     rows = []
     for mid, w, h, data, places, x, y in source:
         mid, w, h = int(mid), int(w), int(h)
@@ -647,6 +649,31 @@ def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
                     break
         out.append((r[0], data, *r[2:]))
     return out
+
+
+def stranded_arrivals(rows: list[tuple], triggers, start: tuple[int, int]) -> list[str]:
+    """Arrivées (carte:case) accessibles depuis `start` d'où l'on ne peut plus revenir à pied sur sa carte."""
+    from dofusbot.world import GameMap, Trigger
+    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
+    for m, cell, t, tc in triggers:
+        gms[m].triggers[cell] = Trigger(cell, t, tc)
+    back, seen, todo = {}, {start}, [start]
+    while todo:
+        node = todo.pop()
+        for trig in gms[node[0]].reachable_triggers(node[1]):
+            nxt = (trig.map, trig.target_cell)
+            back.setdefault(nxt, set()).add(node)
+            if nxt not in seen:
+                seen.add(nxt)
+                todo.append(nxt)
+    home = {n for n in seen if n[0] == start[0]}
+    todo = list(home)
+    while todo:
+        for node in back.get(todo.pop(), ()):
+            if node not in home:
+                home.add(node)
+                todo.append(node)
+    return sorted(f"{m}:{c}" for m, c in seen - home)
 
 
 def reachable_exits(rows: list[tuple], triggers, start: tuple[int, int]) -> set[tuple[int, int]]:
@@ -770,9 +797,13 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
     # Soleils : chacun doit faire changer de carte (2/12 : 34 soleils d'anciennes sorties coupées ne menaient nulle part).
     start = (arrival_of(isl)["map"], arrival_of(isl)["cell"])
     target = {(m, c): t for m, c, t, _ in triggers}
-    seen = {target[e] for e in reachable_exits(rows, triggers, start)} | {start[0]}
+    go = reachable_exits(rows, triggers, start)
+    seen = {target[e] for e in go} | {start[0]}
     if set(gms) - seen:
         errors.append(f"cartes inatteignables à pied depuis l'arrivée : {sorted(set(gms) - seen)}")
+    stuck = stranded_arrivals(rows, triggers, start)
+    if stuck:  # un passage d'origine peut arriver sur une case isolée (11164 -> 11165:347, île 6) : joueur coincé
+        errors.append(f"arrivées sans retour possible vers le débarcadère : {stuck}")
     errors += [f"soleil inutile carte {m} case {cell} : {why}" for m, cell, why in dead_suns(rows, triggers, start)]
     # Le décor rendu bloquant ne doit séparer aucun point utile (passages, arrivées, départ, PNJ) qui se
     # rejoignaient sans lui.
@@ -1376,6 +1407,10 @@ def main() -> int:
                     all_items.setdefault(it["id"], it)
             except (ValueError, KeyError):
                 continue
+        for _, c in contents:  # île pas encore écrite : nom provisoire (la génération complète exige le vrai objet)
+            for q in c.get("quests", []):
+                for iid, *_ in q["require"]:
+                    all_items.setdefault(iid, {"id": iid, "name": f"objet {iid}"})
     for _, content in contents:
         expand_quests(content, all_items)
     contents.sort(key=lambda c: (c[1]["island"].get("order", 0), c[0].name))

@@ -112,6 +112,8 @@ def transform_map(data: str, width: int, mirror: bool, decor: dict[int, object],
                         c["o2flip"] = c["o2int"] = 0
                     continue
                 c[layer] = int(pick(decor[c[layer]], i))
+                if layer == "o2":
+                    c["o2int"] = 0  # le décor posé à la place d'un zaap, d'une fontaine… n'est pas cliquable
                 if block:
                     c["mov"] = 0
         if mirror:

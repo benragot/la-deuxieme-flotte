@@ -174,6 +174,12 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
         d.rectangle((x + r * 1.1, y - r * 0.2, x + r * 1.5, y + r * 0.1), fill=INK)
         d.ellipse((x - r, y - r * 0.6, x + r, y), fill=(214, 178, 40), outline=INK, width=S)
 
+    def door(x: float, y: float) -> None:
+        r = 6 * S
+        d.pieslice((x - r * 1.2, y - r * 1.4, x + r * 1.2, y + r), 180, 360, fill=(130, 124, 116), outline=INK, width=S)
+        d.rectangle((x - r * 1.2, y - r * 0.2, x + r * 1.2, y + r), fill=(130, 124, 116), outline=INK, width=S)
+        d.rectangle((x - r * 0.5, y - r * 0.4, x + r * 0.5, y + r), fill=(34, 30, 28))
+
     def mill(x: float, y: float) -> None:
         s_ = 4 * S
         d.polygon([(x - s_, y + 2 * s_), (x - s_ * 0.6, y - s_), (x + s_ * 0.6, y - s_), (x + s_, y + 2 * s_)],
@@ -204,7 +210,7 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
                 mill(*at(m, 0.3, 0.4))
         dg = content.get("dungeon")
         if dg and dg["coords_from"] in coords:
-            (gear if dg.get("icon", "gear") == "gear" else pot)(*at(dg["coords_from"]))
+            {"gear": gear, "pot": pot}.get(dg.get("icon", "gear"), door)(*at(dg["coords_from"]))
     # Cimetière des coques : côtes de navires
     for mid, z in groups.items():
         if z == "graveyard" and (coords[mid][0] + coords[mid][1]) % 2 == 0:
@@ -220,7 +226,8 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
             bend = lambda t: 34 * S * math.sin(math.pi * t)  # noqa: E731
             p0 = (ax + (bx - ax) * t0, ay + (by - ay) * t0 + bend(t0))
             p1 = (ax + (bx - ax) * t1, ay + (by - ay) * t1 + bend(t1))
-            d.line((p0, p1), fill=(70, 60, 50), width=2 * S)
+            if all(land.getpixel((int(q[0]), int(q[1]))) < 128 for q in (p0, p1)):  # en mer seulement
+                d.line((p0, p1), fill=(70, 60, 50), width=2 * S)
 
     # Îles encore inconnues : silhouettes dans la brume
     fog = Image.new("L", img.size, 0)
@@ -240,7 +247,7 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
         a, b = px(ux, uy)
         d.text((a, b), "?", font=fq, fill=(120, 132, 130), anchor="mm")
 
-    # Noms : à droite de l'île, ou à gauche (`label_side`)
+    # Noms : à droite de l'île, ou à gauche, ou dessous (`label_side` : left, below)
     title = font(16 * S)
     sub = font(11 * S)
     for content in contents:
@@ -249,9 +256,13 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
         xs, ys = [c[0] for c in own], [c[1] for c in own]
         left = isl.get("label_side") == "left"
         a, b = px(min(xs) - 0.4 if left else max(xs) + 1.3, (min(ys) + max(ys)) / 2)
-        d.text((a, b), isl["name"], font=title, fill=INK, anchor="rm" if left else "lm")
+        anchor = "rm" if left else "lm"
+        if isl.get("label_side") == "below":
+            a, b = px((min(xs) + max(xs)) / 2 + 0.5, max(ys) + 2.7)
+            anchor = "mm"
+        d.text((a, b), isl["name"], font=title, fill=INK, anchor=anchor)
         if isl.get("levels"):
-            d.text((a, b + 20 * S), f"niveaux {isl['levels']}", font=sub, fill=INK, anchor="rm" if left else "lm")
+            d.text((a, b + 20 * S), f"niveaux {isl['levels']}", font=sub, fill=INK, anchor=anchor)
     sua = contents[0]["island"].get("superarea", {}).get("name", "")
     if sua:
         a, b = px(-28, -28)
