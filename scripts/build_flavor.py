@@ -625,10 +625,35 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
                      free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
     rows = [(*r[:2], join_places(GameMap.parse(r[0], r[5], r[6], r[1]), r[2]), *r[3:])
             for r in rows]
+    triggers = clear_arrivals(rows, triggers)
     rows = tidy_suns(isl, rows, triggers)
     if isl.get("sun_links"):
         rows = sun_links(isl, rows, triggers)
     return rows, sorted(triggers)
+
+
+def clear_arrivals(rows: list[tuple], triggers) -> list[tuple]:
+    """Recale les arrivées serrées entre des cases de passage (10704 -> 10790:28, île 3 : le moindre pas repartait en
+    arrière) sur la case la plus proche, à 6 pas au plus, qui donne sur la carte sans traverser de passage."""
+    from dofusbot.world import GameMap, Trigger
+    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
+    for m, cell, t, tc in triggers:
+        gms[m].triggers[cell] = Trigger(cell, t, tc)
+
+    def settle(gm, start: int) -> int:
+        for cross in (False, True):  # d'abord sans traverser de passage
+            steps, todo = {start: 0}, [start]
+            for cell in todo:
+                if cell not in gm.triggers and len(gm.reachable(cell)) >= 12:
+                    return cell
+                for d in range(8):
+                    nxt = gm.neighbor(cell, d)
+                    if nxt in gm.walkable and nxt not in steps and steps[cell] < 6 and (cross or nxt not in gm.triggers):
+                        steps[nxt] = steps[cell] + 1
+                        todo.append(nxt)
+        return start
+
+    return [(m, c, t, tc if len(gms[t].reachable(tc)) >= 12 else settle(gms[t], tc)) for m, c, t, tc in triggers]
 
 
 def join_places(gm, places: str) -> str:
@@ -736,7 +761,9 @@ def tidy_suns(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
     """Retire les soleils inutiles (anciennes sorties vers le monde Dofus, coupées). Un soleil inutile au bord, face
     à un passage sans soleil vers la carte voisine de ce côté, est déplacé sur ce passage au lieu d'être retiré."""
     dead: dict[int, list[int]] = {}
-    for m, cell, _ in dead_suns(rows, triggers, (arrival_of(isl)["map"], arrival_of(isl)["cell"])):
+    start = (arrival_of(isl)["map"], arrival_of(isl)["cell"])
+    go = reachable_exits(rows, triggers, start)
+    for m, cell, _ in dead_suns(rows, triggers, start):
         dead.setdefault(m, []).append(cell)
     by_pos = {(r[3], r[4]): r[0] for r in rows}
     out = []
@@ -750,7 +777,7 @@ def tidy_suns(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
             dist = {"right": maxx - x, "left": x, "up": y, "down": maxy - y}
             for (dx, dy), side in SIDES.items():
                 nb = by_pos.get((r[3] + dx, r[4] + dy))
-                exits = [c for m, c, t, _ in triggers if m == mid and t == nb]
+                exits = [c for m, c, t, _ in triggers if m == mid and t == nb and (m, c) in go]
                 if nb is not None and dist[side] <= SUN_EDGE and exits and not suns & set(exits):
                     moved.add(min(exits, key=lambda c: (abs(pts[c][0] - x) + abs(pts[c][1] - y), c)))
         out.append((*r[:1], fm.edit_suns(data, dead.get(mid, []), sorted(moved)), *r[2:]))
