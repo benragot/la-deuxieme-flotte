@@ -671,22 +671,35 @@ def join_places(gm, places: str) -> str:
 
 
 def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
-    """Au moins un soleil visible par carte voisine (`sun_links`) : sinon un passage ajouté est introuvable en jeu."""
+    """Au moins un soleil visible par carte voisine et par zone praticable de la carte (`sun_links`) : sinon un
+    passage ajouté est introuvable en jeu. Zone = passages atteignables depuis les voisins du passage (3/12 : le seul
+    soleil de 827 vers 814, case 86, est dans une poche qu'on n'atteint que depuis 814 ; 231 restait invisible)."""
+    from dofusbot.world import GameMap, Trigger, RESTRICTED
     reach = reachable_exits(rows, triggers, (arrival_of(isl)["map"], arrival_of(isl)["cell"]))
     out = []
     for r in rows:
         data, suns = r[1], set(fm.suns_of(r[1]))
-        exits: dict[int, list[int]] = {}
+        gm = GameMap.parse(r[0], r[5], r[6], r[1])
+        for m, cell, t, tc in triggers:
+            if m == r[0]:
+                gm.triggers[cell] = Trigger(cell, t, tc)
+
+        def zone(cell: int) -> frozenset[int]:
+            starts = [n for d in RESTRICTED if (n := gm.neighbor(cell, d)) in gm.walkable and n not in gm.triggers]
+            return frozenset(tr.cell for n in starts for tr in gm.reachable_triggers(n))
+
+        exits: dict[tuple[int, frozenset[int]], list[int]] = {}
         for m, cell, t, _ in triggers:
             if m == r[0] and t != m and (m, cell) in reach:
-                exits.setdefault(t, []).append(cell)
-        for t, cells in sorted(exits.items()):
+                exits.setdefault((t, zone(cell)), []).append(cell)
+        for _key, cells in sorted(exits.items(), key=lambda kv: (kv[0][0], sorted(kv[1]))):
             if suns & set(cells):
                 continue
             for cell in sorted(cells):
                 c = fm.decode_cell(data[cell * 10:cell * 10 + 10])
                 if c["active"] and not (c["o1"] and c["o2"]):
                     data = fm.edit_suns(data, [], [cell])
+                    suns.add(cell)
                     break
         out.append((r[0], data, *r[2:]))
     return out
