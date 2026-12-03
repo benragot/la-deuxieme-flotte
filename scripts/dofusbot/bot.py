@@ -51,6 +51,7 @@ class FightState:
     ended: str | None = None  # paquet GE
     turns: int = 0
     casts: dict = field(default_factory=dict)
+    last_cast: int = 0  # n° du dernier tour où un sort est parti
 
 
 @dataclass
@@ -541,6 +542,7 @@ class Bot:
                         f.casts[sid] = f.casts.get(sid, 0) + 1
                         f.casts[(sid, e.id)] = f.casts.get((sid, e.id), 0) + 1
                         self.stats["casts"] += 1
+                        f.last_cast = f.turns
                         acted = True
                     else:
                         refused.add((sid, me.cell, e.cell))
@@ -560,6 +562,8 @@ class Bot:
                        for s in self.castable_spells() for e in enemies):
                     best = cell
                     break
+            if best is None and (f.turns - f.last_cast) % 8 > 4:
+                return  # attendre sur place : un monstre et le bot peuvent tourner en phase autour d'un obstacle
             if best is None:
                 best = min(reach, key=lambda c: (self.map.distance(c, enemies[0].cell), reach[c]))
             moved = True
