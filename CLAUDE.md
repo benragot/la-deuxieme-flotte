@@ -166,6 +166,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   **`sync-config.sh` (corrigé le 2/12)** ajoutait les clés en fin de fichier, donc dans `[admin]` : ignorées par le
   serveur (`fight.restoreLife.enabled`, `fight.criticalFailure.enabled` inactives chez l'humain). Il insère maintenant
   chaque clé dans sa section et déplace celles mal placées.
+- **Îles 3 à 8 (3/12)** : une île = un JSON + un `.md` dans `flavors/flotte/content/` ; tableau, numérotation et options
+  (`order`, `blocks`, `sun_links`, `label_side`, `give`) dans `docs/flavors.md`. Génération complète ~25 s ; une seule île :
+  `python3 -I scripts/build_flavor.py --only <île>`. Aperçus : `render_map.py`, `render_gfx.py` (Pillow, **sans** `-I`).
+  Test de tout le parcours (traversées, quêtes, entrée de donjon) : `scripts/test-islands.py`.
+  `PLAYER_STATS` est en base 32 (`b:2to` = 3000 de vitalité) : une valeur décimale donne des stats absurdes.
 - **Îles en miroir et carte du monde (1/12)** : l'île est retournée gauche-droite (`mirror`, `origin` du JSON) et son
   décor Wabbit remplacé (`decor`) par `build_flavor.py` (bibliothèque `scripts/flavor_maps.py`) : `UPDATE maps`
   (mapData, places, clé vide, coordonnées) dans le SQL généré. Le client lit les cases dans ses fichiers de carte :

@@ -30,10 +30,10 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 | Idée du pitch | Ce que le moteur sait déjà faire | Travail à prévoir |
 |---|---|---|
 | Combat PA/PM/PO/ligne de vue/poussée, IA | natif | données |
-| Îles par tranche de niveau | cartes 1.29 existantes, isolées, retournées en miroir, décor remplacé (`build_flavor.py`, `flavor_maps.py`) ; carte du monde dessinée (`build_flavor_worldmap.py`) ; voyage en bateau par PNJ | îles 1 et 2 ; cartes dessinées de zéro = plus tard |
-| Monstres, sorts, objets humoristiques | tables SQL + mod de textes client ; graphismes existants réutilisés | monstres et sorts faits pour l'île 1 ; objets à faire |
+| Îles par tranche de niveau | cartes 1.29 existantes, isolées, retournées en miroir, décor remplacé (`build_flavor.py`, `flavor_maps.py`) ; carte du monde dessinée (`build_flavor_worldmap.py`) ; voyage en bateau par PNJ | fait (îles 1 à 8) ; cartes dessinées de zéro = plus tard |
+| Monstres, sorts, objets humoristiques | tables SQL + mod de textes client ; graphismes existants réutilisés | fait (îles 1 à 8) |
 | Panoplies | natif | données |
-| Donjons à clef (3-4 salles + boss) | `REM_OBJECT` + `TELEPORT`, groupe fixe par salle, `WIN_FIGHT_TELEPORT` (natif) | fait (îles 1 et 2) |
+| Donjons à clef (3-4 salles + boss) | `REM_OBJECT` + `TELEPORT`, groupe fixe par salle, `WIN_FIGHT_TELEPORT` (natif) | fait (îles 1 à 8) |
 | Craft des clefs et équipements | à vérifier dans Araknemu | moteur, commun aux deux jeux |
 | Navire-Base (banque, atelier, carte) | une carte + PNJ banquier (corrigé) | données ; atelier dépend du craft |
 | Îles débloquées par améliorations du navire | conditions de questions PNJ (`npc.dialog.conditions`, 2/12) | fait : la traversée exige l'objet d'amélioration |
@@ -159,4 +159,43 @@ Contenu (`build_flavor.py`) :
 - Donjon « La Marmite Royale » : salles 9768-9771 (donjon des Champs), Duc de la Moutarde-au-Nez (IA `SELDUC`).
 - 4 panoplies, une par élément : Cul-Salé (chance), Chou-Fleur-de-Lys (intelligence), Cochon-Salé (force) et Goéland
   Chapardeur (agilité) ajoutées hors dossier de design. Tout équipement, la clé et la Coque tombent des monstres.
-- Pas encore : mécanique « Moutarde qui Monte » au contact, Fruit d'Écho actif, île 3 (Détroit des Cloches Sonnées).
+- Pas encore : mécanique « Moutarde qui Monte » au contact, Fruit d'Écho actif.
+
+## Îles 3 à 8 (3/12)
+
+| # | Île (`content/*.json`) | Niv. | Arrivée | Donjon (entrée -> salles) | Quêtes | IA du boss |
+|---|---|---|---|---|---|---|
+| 3 | `clochers-engloutis` (55 cartes) | 30-50 | 10790:326 | 4908 -> 1505, 1504, 12130, 1507 | 1201, 1202 | `CloFulgence` |
+| 4 | `bastion-du-tampon-humide` (48) | 45-65 | 9466:419 | 4221 -> 9592, 9601, 9597, 9724 | 1301, 1302 | `BasThibault` |
+| 5 | `caldeira-des-forges-molles` (51) | 55-75 | 12139:383 | 4693 -> 10191, 10193, 10195, 10194 | 1401, 1402 | `CalRognard` |
+| 6 | `canopee-des-mats-pendus` (53) | 65-85 | 10739:253 | 11186 -> 11072, 11071, 11073, 11069 | 1501, 1502 | `CanAmiral` |
+| 7 | `banquise-des-chroniques` (53) | 75-92 | 9979:256 | 9946 -> 10019, 10020, 10024, 10025 | 1601, 1602 | `BanGodefroy` |
+| 8 | `oeil-de-la-coupure` (42) | 85-100 | 10318:415 | 9557 -> 11973, 11972, 11974, 11976 | 1701, 1702 | `OeiAlderic` (+ `OeiTricheur`) |
+
+Numéros de l'île n (k = n - 1) : monstres et sorts 5001 + 100k, objets 50000 + 100k + …, PNJ 9001 + 10k, questions et
+réponses 90000 + 1000k, quêtes 1001 + 100k. Dans les objets : `+13` trophée du boss, `+16` clé du donjon, `+17`
+amélioration du navire (elle ouvre la traversée vers l'île n + 1), `+18` Fruit d'Écho. La quête 1602 (île 7) demande de
+montrer les sept trophées ; rien n'est repris.
+
+Options de contenu ajoutées :
+- `order` : rang de l'île (ordre de génération, route sur la carte du monde).
+- `blocks` : `[{"maps": […], "shift": [dx, dy]}]` : rapproche des zones Dofus éloignées pour composer une île.
+- `sun_links` : au moins un soleil visible vers chaque carte voisine (sinon un passage ajouté est introuvable en jeu).
+- `label_side` : `left` ou `below` pour le nom de l'île sur la carte du monde.
+- `give` (quête) : texte de la réponse de rendu (défaut « Voici : … »).
+- `build_flavor.py --only <île> [--out dossier]` : contrôle une seule île sans toucher aux fichiers générés.
+
+Textes client : un ou plusieurs `71-<île>-N.as` par île, marqués `// @data` en 2e ligne. Chacun devient un DoAction à part
+(la table de constantes d'un DoAction est limitée à 64 Ko).
+
+Garde-fous ajoutés (échec de la génération) : carte de l'île inaccessible à pied depuis le débarcadère ; arrivée sans
+retour possible vers le débarcadère (`stranded_arrivals`) ; déclencheur d'origine posé sur une case non praticable
+ignoré. `transform_map` remet `o2int` à 0 quand un objet interactif est remplacé (sinon le décor reste cliquable).
+
+Aperçus sans le client : `scripts/render_map.py` (cartes) et `scripts/render_gfx.py` (monstres, PNJ, icônes), voir leur
+en-tête. Le rendu réel reste à valider en jeu.
+
+Pas encore fait, ou approché : pouvoirs des Fruits d'Écho (ils tombent et donnent des caractéristiques, sans passif ni
+sort) ; mécaniques spéciales des dossiers de design (Fracture Glaciaire, Bornes et Expropriation, anneau qui pousse,
+retour en arrière de l'île 8), remplacées par des sorts classiques ; pas de bonus « tacle » ni « vol de vie » sur
+les objets ; décor d'origine conservé dans les salles de donjon.

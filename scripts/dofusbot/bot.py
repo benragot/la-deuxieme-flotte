@@ -154,6 +154,8 @@ class Bot:
                 elif sid in self.sprites:
                     _, t, n = self.sprites[sid]
                     self.sprites[sid] = (target, t, n)
+            elif len(head) >= 4 and head[1] == "4" and head[3].startswith(f"{self.player_id},"):
+                self.cell = int(head[3].split(",")[1])  # téléport sur la même carte (déclencheur intérieur)
         elif p.startswith("Ow"):
             weight, total = p[2:].split("|")[:2]
             self.pods = (int(weight), max(1, int(total)))
@@ -437,6 +439,10 @@ class Bot:
                 fid = int(head[2])
                 if fid in f.fighters:
                     f.fighters[fid].cell = decode_path(head[3])[-1][1]
+            elif len(head) >= 4 and head[1] in ("4", "5"):  # téléport / glissade (poussée, attirance)
+                tid, _, cell = head[3].partition(",")
+                if tid.lstrip("-").isdigit() and int(tid) in f.fighters and cell.isdigit():
+                    f.fighters[int(tid)].cell = int(cell)
             elif len(head) >= 4 and head[1] == "103":  # mort
                 fid = int(head[3].split(",")[0])
                 if fid in f.fighters:

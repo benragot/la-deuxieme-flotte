@@ -623,10 +623,26 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
                              spots.get(mid, set()), set(place_cells(new_places)))
         rows.append((mid, fm.transform_map(data, w, mirror, decor, keep=keep), new_places, nx, int(y) - oy, w, h,
                      free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
+    rows = [(*r[:2], join_places(GameMap.parse(r[0], r[5], r[6], r[1]), r[2]), *r[3:])
+            for r in rows]
     rows = tidy_suns(isl, rows, triggers)
     if isl.get("sun_links"):
         rows = sun_links(isl, rows, triggers)
     return rows, sorted(triggers)
+
+
+def join_places(gm, places: str) -> str:
+    """Retire les placements de combat isolés à pied (3/12 : case 292 de 9449, île 4). `gm` sans déclencheurs : en
+    combat, une case de passage se traverse."""
+    if "|" not in places:
+        return places
+    teams = [place_cells(t) for t in places.split("|")[:2]]
+    zones = [set(gm.reachable(c)) | {c} for t in teams for c in t]
+    main = max(zones, key=lambda z: sum(c in z for t in teams for c in t), default=set())
+    kept = [[c for c in t if c in main] for t in teams]
+    if kept == teams or not all(kept):
+        return places
+    return "|".join("".join(fm.H[c // 64] + fm.H[c % 64] for c in t) for t in kept)
 
 
 def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
