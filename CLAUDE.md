@@ -227,6 +227,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;
   écourter une attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action
   au GKK ou à sa durée (`Move` 300 ms/case, `Cast` 500 ms) : pas de blocage possible par le client.
+- **« Chargement de la carte… » bloqué ~40 s (4/12)** : au changement de carte Araknemu envoie `GDM` **puis** `GA;2`
+  (`ChangeMap#start` ; StarLoco/officiel : `GA;2` d'abord). `GameActions#onActions` (type 2) met dans la file du perso
+  `gfx.clear`, une attente de 50 ms puis le message (`CenterTextMap`, timer 40 s), retiré seulement par
+  `DofusBattlefield#onMapLoaded` : carte construite en moins de 50 ms (fichier local, 60 FPS) → message affiché après
+  et laissé 40 s. `MOD_MAP_LOADING_FIX` (`15-map-loading.as`) ne l'ouvre pas si `gfx.isMapBuild`.
 - **Chat qui remonte en haut** : `ank.gapi.controls.ChatArea` (défini dans `loader.swf` **et** `modules/core.swf`)
   réécrit tout l'historique à chaque ligne ; avec Flash Player 32 `scroll` revient à 1 avant le test « lecteur près du
   bas ? ». `scripts/patch-client-chat-scroll.py` sauve/restaure `scroll` autour de la réécriture (insertion de bytecode

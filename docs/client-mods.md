@@ -27,6 +27,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `FIX_SPRITE_GHOSTS` | 1 | copies figées d'un monstre affichées loin de lui (sprites 1089, 1460, 1507, 1632, 9001, 9077) |
 | `MOD_POC_BADGE` | 1 | petit texte gris « [Modded] LDDF … » en haut à gauche (liste des mods actifs) |
 | `MOD_DEBUG` / `KEY_DEBUG` | 1 / 74 (J) | écrit un diagnostic dans le chat : 12 dernières touches (focus, traitée par LDDF ou le client), état de la file d'actions du joueur, journal des mods |
+| `MOD_MAP_LOADING_FIX` | 1 | « Chargement de la carte… » ne reste plus ~40 s sur une carte déjà chargée (`15-map-loading.as`) : le message de `GA;2`, affiché après une attente de 50 ms dans la file d'actions, n'est plus ouvert si la carte est déjà construite (`Battlefield#isMapBuild`) |
 | `MOD_FIGHT_FAST_MOVE` / `FIGHT_MOVE_SPEED` | 1 / 2 | déplacements ×N **en combat seulement** (1 à 5, décimales permises) ; poussées inchangées |
 | `MOD_FIGHT_FAST_ANIM` / `FIGHT_ANIM_MAX_MS` | 1 / 400 | la file d'actions de combat n'attend pas plus de N ms par animation (sort, attaque, mort) |
 | `MOD_TACTICAL` | 1 | damier neutre + décors masqués, **systématique** en combat (aucune touche de bascule) |
