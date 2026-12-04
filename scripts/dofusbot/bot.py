@@ -437,6 +437,9 @@ class Bot:
         if p.startswith("GTS"):
             f.my_turn = int(p[3:].split("|")[0]) == self.player_id
             return True
+        if p.startswith("GTR"):  # fight.turn.clientReadyTimeout : « tour affiché », comme le client (turnOk)
+            self.c.send("GT")
+            return True
         if p.startswith("GA") and not p.startswith(("GAS", "GAF")):
             head = p[2:].split(";")
             if len(head) >= 4 and head[1] == "1":  # déplacement d'un combattant

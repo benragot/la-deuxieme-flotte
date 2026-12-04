@@ -503,6 +503,18 @@ public final class GameConfiguration {
         }
 
         /**
+         * Maximum time, in milliseconds, to wait for the clients to finish playing the actions of the ended turn
+         * before starting the next one.
+         * When enabled, the server sends "GTR" after "GTF" (like the official server) and waits for the "GT"
+         * of every player fighter. Without it, the next turn starts immediately, and the client drops
+         * the actions still queued (damage lines in the chat, end of a move).
+         * Default value : 0 (disabled, the next turn starts immediately)
+         */
+        public @NonNegative int clientTurnReadyTimeout() {
+            return pool.nonNegativeInteger("fight.turn.clientReadyTimeout", 0);
+        }
+
+        /**
          * Does scripts are enabled for AI ?
          * Default value : true
          */

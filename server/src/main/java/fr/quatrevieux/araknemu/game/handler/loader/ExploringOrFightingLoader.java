@@ -28,6 +28,7 @@ import fr.quatrevieux.araknemu.game.handler.ExploringOrFightingSwitcher;
 import fr.quatrevieux.araknemu.game.handler.chat.SendSmileyToExplorationMap;
 import fr.quatrevieux.araknemu.game.handler.chat.SendSmileyToFight;
 import fr.quatrevieux.araknemu.game.handler.chat.SpamCheckAttachment;
+import fr.quatrevieux.araknemu.game.handler.fight.AcknowledgeTurnReady;
 import fr.quatrevieux.araknemu.game.handler.fight.PerformTurnAction;
 import fr.quatrevieux.araknemu.game.handler.fight.TerminateTurnAction;
 import fr.quatrevieux.araknemu.game.handler.fight.UseObjectBeforeStart;
@@ -45,6 +46,7 @@ public final class ExploringOrFightingLoader implements Loader {
     @SuppressWarnings("unchecked")
     public PacketHandler<GameSession, ?>[] load(Container container) throws ContainerException {
         return new PacketHandler[] {
+            new AcknowledgeTurnReady(),
             new ExploringOrFightingSwitcher<>(
                 new ValidateGameAction(container.get(ActionFactory.class)),
                 new PerformTurnAction()

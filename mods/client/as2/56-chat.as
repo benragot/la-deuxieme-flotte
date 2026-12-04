@@ -9,8 +9,11 @@
 // Le serveur ajoute l'élément en 3e champ du paquet GA 100 (« cible,valeur,élément », 0 neutre … 4 feu ;
 // ignoré par le client d'origine). GameActions.onActions est enveloppée pour noter ces paquets ; le
 // message « X perd N PDV. » (Kernel.showMessage, type INFO_FIGHT_CHAT) est ensuite rapproché de son paquet
-// par nom + valeur, retenu quelques instants puis écrit groupé. Tout autre message de combat vide d'abord
-// le tampon : l'ordre du journal est conservé. Les modèles de texte viennent de la langue (LOST_LP,
+// par nom + valeur, retenu quelques instants (CH.idleMs sans nouveau message) puis écrit groupé. Tout autre
+// message de combat, et chaque changement de tour (GTF, GTM, GTS), vide d'abord le tampon : l'ordre du journal
+// est conservé et les dégâts d'un tour (poison de début de tour…) ne se mêlent pas à ceux du précédent.
+// Un paquet GA 100 dont le message n'est jamais venu est oublié après CH.queueMs (sinon sa couleur
+// d'élément irait à un autre message de même nom et même valeur). Les modèles de texte viennent de la langue (LOST_LP,
 // HAS_ATTACK_CC) : aucun texte de dégâts n'est écrit en dur.
 _global.LDDF.register("chat", function(loader)
 {
@@ -18,11 +21,12 @@ _global.LDDF.register("chat", function(loader)
    _global.LDDF.chat = CH;
    CH.scale = _global.LDDF.cfgNumber("CHAT_FONT_SCALE", 1.15, 1, 2);
    CH.group = _global.LDDF.cfgNumber("CHAT_GROUP_DAMAGES", 1, 0, 1) == 1;
-   CH.idleFrames = 45;
+   CH.idleMs = 750;
+   CH.queueMs = 5000;
+   CH.last = 0;
    CH.colors = new Array("#4D4D4D", "#8B4513", "#1E64D2", "#3CC24A", "#D21E1E");
    CH.queue = new Array();
    CH.buf = new Array();
-   CH.idle = 0;
    CH.kernel = undefined;
    CH.tplLost = undefined;
    CH.tplCC = undefined;
@@ -66,7 +70,8 @@ _global.LDDF.register("chat", function(loader)
             if (p.length >= 2 && !isNaN(v) && v != 0 && api != undefined)
             {
                var sp = api.datacenter.Sprites.getItemAt(p[0]);
-               CH.queue.push({id:p[0], name:sp.name, value:v, elem:p.length >= 3 ? Number(p[2]) : -1});
+               CH.purge();
+               CH.queue.push({id:p[0], name:sp.name, value:v, elem:p.length >= 3 ? Number(p[2]) : -1, t:getTimer()});
                if (CH.queue.length > 60)
                {
                   CH.queue.shift();
@@ -230,6 +235,41 @@ _global.LDDF.register("chat", function(loader)
       return undefined;
    };
 
+   // Oublie les paquets GA 100 trop anciens (message jeté par le client ou jamais affiché)
+   CH.purge = function()
+   {
+      var now = getTimer();
+      while (this.queue.length > 0 && now - this.queue[0].t > this.queueMs)
+      {
+         this.queue.shift();
+      }
+   };
+   // Changement de tour : le tampon est écrit avant que le client traite le paquet
+   var GM = _global.dofus.aks.Game.prototype;
+   CH.turnFns = ["onTurnFinish", "onTurnMiddle", "onTurnStart"];
+   CH.origTurn = new Object();
+   var f = 0;
+   while (f < CH.turnFns.length)
+   {
+      CH.origTurn[CH.turnFns[f]] = GM[CH.turnFns[f]];
+      f++;
+   }
+   GM.onTurnFinish = function()
+   {
+      _global.LDDF.chat.flush();
+      return _global.LDDF.chat.origTurn.onTurnFinish.apply(this, arguments);
+   };
+   GM.onTurnMiddle = function()
+   {
+      _global.LDDF.chat.flush();
+      return _global.LDDF.chat.origTurn.onTurnMiddle.apply(this, arguments);
+   };
+   GM.onTurnStart = function()
+   {
+      _global.LDDF.chat.flush();
+      return _global.LDDF.chat.origTurn.onTurnStart.apply(this, arguments);
+   };
+
    // --- 4. Tampon de dégâts, regroupé par entité ---
    // Rapproche le message de son paquet GA 100 (même nom, même valeur signée) : élément + id de la cible
    CH.add = function(kind, name, value)
@@ -237,6 +277,7 @@ _global.LDDF.register("chat", function(loader)
       var elem = -1;
       var id = "n:" + name;
       var signed = kind == "lost" ? -value : value;
+      this.purge();
       var i = 0;
       while (kind != "none" && i < this.queue.length)
       {
@@ -265,7 +306,7 @@ _global.LDDF.register("chat", function(loader)
          }
       }
       this.buf.push({kind:kind, id:id, name:name, value:value, elem:elem});
-      this.idle = 0;
+      this.last = getTimer();
    };
    CH.flush = function()
    {
@@ -346,13 +387,9 @@ _global.LDDF.register("chat", function(loader)
    _global.LDDF.addTicker("chat-flush", function()
    {
       var CH = _global.LDDF.chat;
-      if (CH.buf.length > 0)
+      if (CH.buf.length > 0 && getTimer() - CH.last > CH.idleMs)
       {
-         CH.idle++;
-         if (CH.idle > CH.idleFrames)
-         {
-            CH.flush();
-         }
+         CH.flush();
       }
    });
 });

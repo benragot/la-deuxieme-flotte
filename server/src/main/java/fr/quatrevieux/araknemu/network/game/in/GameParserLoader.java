@@ -56,6 +56,7 @@ import fr.quatrevieux.araknemu.network.game.in.fight.KickOrLeaveRequestParser;
 import fr.quatrevieux.araknemu.network.game.in.fight.ListFightsRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.ShowCellRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.TurnEnd;
+import fr.quatrevieux.araknemu.network.game.in.fight.TurnReadyAcknowledge;
 import fr.quatrevieux.araknemu.network.game.in.fight.option.BlockSpectatorRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.option.LockTeamRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.option.NeedHelpRequest;
@@ -115,6 +116,7 @@ public final class GameParserLoader implements ParserLoader {
             new FighterChangePlace.Parser(),
             new FighterReady.Parser(),
             new TurnEnd.Parser(),
+            new TurnReadyAcknowledge.Parser(),
             new QuickPing.Parser(),
             new ListFightsRequest.Parser(),
             new AskFightDetails.Parser(),

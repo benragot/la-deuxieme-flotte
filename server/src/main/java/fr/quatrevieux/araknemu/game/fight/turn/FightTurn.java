@@ -134,9 +134,9 @@ public final class FightTurn implements Turn<FightAction> {
             if (fighter.dead()) {
                 // Wait for die animation
                 // @fixme remove on tests ?
-                fight.schedule(() -> fight.turnList().next(), Duration.ofMillis(1500));
+                fight.schedule(() -> fight.turnList().nextAfter(fighter), Duration.ofMillis(1500));
             } else {
-                fight.turnList().next();
+                fight.turnList().nextAfter(fighter);
             }
         });
     }

@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.PlayableFighter;
 import fr.quatrevieux.araknemu.game.fight.map.FightCell;
+import fr.quatrevieux.araknemu.game.fight.module.ClientTurnReadyModule;
 import fr.quatrevieux.araknemu.game.fight.turn.event.NextTurnInitiated;
 import fr.quatrevieux.araknemu.game.fight.turn.event.TurnListChanged;
 import fr.quatrevieux.araknemu.game.fight.turn.order.FighterOrderStrategy;
@@ -148,6 +149,32 @@ public final class FightTurnList {
             turn.stop();
             turn = null;
         }
+    }
+
+    /**
+     * Start the next turn once the clients have played the actions of the ended turn
+     * If {@link ClientTurnReadyModule} is not attached to the fight, the next turn starts immediately
+     *
+     * @param ended The fighter whose turn has ended
+     */
+    void nextAfter(PlayableFighter ended) {
+        final ClientTurnReadyModule readiness = fight.attachment(ClientTurnReadyModule.class);
+
+        if (readiness == null) {
+            next();
+            return;
+        }
+
+        // The fight is over : nothing to wait for
+        if (!active.get()) {
+            return;
+        }
+
+        readiness.await(ended, () -> {
+            if (active.get()) {
+                next();
+            }
+        });
     }
 
     /**

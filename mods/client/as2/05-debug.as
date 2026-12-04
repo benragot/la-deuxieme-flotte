@@ -38,6 +38,10 @@ _global.LDDF.register("debug", function(loader)
       var head = seq._aActions[0];
       out.push("combat=" + api.datacenter.Game.isFight + " lancé=" + api.datacenter.Game.isRunning + " monTour=" + p.isCurrentPlayer + " file joue=" + seq.isPlaying() + " (" + seq._aActions.length + " actions, attente=" + (head == undefined ? "-" : head.waitEnd) + ", écourtées=" + seq._lddfStray + ") attenteGKK=" + gam.isWaiting() + " actionSuivante=" + gam.m_bNextAction);
       out.push("raccourcis client : " + api.kernel.KeyManager._aNoChatShortcuts.length + " hors chat, " + api.kernel.KeyManager._aAnyTimeShortcuts.length + " permanents, diffusion=" + api.kernel.KeyManager._bIsBroadcasting);
+      if (L.turnSafe != undefined)
+      {
+         out.push("fin de tour : lignes de dégâts sauvées=" + L.turnSafe.saved + " déplacements arrêtés net=" + L.turnSafe.stopped + " fin de tour en attente=" + L.turnSafe.pending);
+      }
       out.push("mods : " + L.log.join(" | "));
       i = 0;
       while (i < out.length)

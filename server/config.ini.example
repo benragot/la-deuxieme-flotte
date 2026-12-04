@@ -46,6 +46,10 @@ fight.criticalFailure.enabled = ${CRITICAL_FAILURE:-true}
 fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
 ; Vie restaurée aussi pour un joueur mort au combat, donc à la défaite (vanilla = false). flavors/flotte/flavor.env met RESTORE_LIFE_DEAD=true
 fight.restoreLife.dead = ${RESTORE_LIFE_DEAD:-false}
+; Attente (ms) que les clients aient fini d'afficher le tour terminé (GTR/GT, comme l'officiel) avant le tour suivant.
+; Vanilla = 0 (tour suivant immédiat : lignes de dégâts perdues et déplacement qui glisse si on passe vite son tour).
+; flavors/*/flavor.env met TURN_READY_TIMEOUT=4000
+fight.turn.clientReadyTimeout = ${TURN_READY_TIMEOUT:-0}
 
 fight.ai.scripts.path = scripts/ai
 

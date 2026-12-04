@@ -2,7 +2,8 @@
 // Raccourcis clavier (codes Key.getCode(), sans Ctrl ni Maj), actifs seulement si aucun champ texte
 // n'a le focus (chat, login, recherche, popups) : contrôle Selection.getFocus() comme le KeyManager.
 //   KEY_END_TURN (Espace)  : combat en cours, mon tour -> fin de tour (api.network.Game.turnEnd, comme le
-//                            bouton) ; phase de placement -> Prêt / Pas prêt (ChallengeMenu.sendReadyState).
+//                            bouton ; avec MOD_FIGHT_TURN_SAFE, après la fin de l'action en cours) ;
+//                            phase de placement -> Prêt / Pas prêt (ChallengeMenu.sendReadyState).
 //                            En combat la touche est toujours consommée ; hors combat elle reste au client.
 //   KEY_CREATURE (X)       : force / relâche le mode créature hors combat (même bascule que le client
 //                            quand la carte est trop peuplée : aks.Game.onSpriteMovement).
@@ -25,7 +26,15 @@ _global.LDDF.register("keys", function(loader)
       }
       else if (G.isRunning && api.datacenter.Player.isCurrentPlayer)
       {
-         api.network.Game.turnEnd();
+         // MOD_FIGHT_TURN_SAFE : attend la fin de l'action en cours (sinon dégâts perdus dans le chat)
+         if (_global.LDDF.requestEndTurn != undefined)
+         {
+            _global.LDDF.requestEndTurn();
+         }
+         else
+         {
+            api.network.Game.turnEnd();
+         }
       }
       return true;
    });

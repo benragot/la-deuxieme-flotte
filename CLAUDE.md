@@ -227,6 +227,15 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;
   écourter une attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action
   au GKK ou à sa durée (`Move` 300 ms/case, `Cast` 500 ms) : pas de blocage possible par le client.
+- **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
+  milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de
+  dégâts perdues, déplacement en cours qui glisse au-delà de sa case (la durée serveur d'un `Move`, 300 ms × (cases + 1),
+  est plus courte que l'animation ×0,75 : ~660 ms/case). Corrigé côté serveur par `fight.turn.clientReadyTimeout`
+  (`TURN_READY_TIMEOUT=4000` dans les deux `flavor.env`, `ClientTurnReadyModule`) : après `GTF`, `GTR<id>` puis attente du
+  `GT` de chaque joueur (comme l'officiel/StarLoco) ; un bot ou script protocole doit répondre `GT` à `GTR` (sinon 4 s
+  par tour). Côté client : `MOD_FIGHT_TURN_SAFE` (`22-fight-turn-safe.as`) et tampon du chat vidé à chaque `GTF/GTM/GTS`.
+  Restent connus (non corrigés) : `GKK` sans identifiant d'action (`TerminateTurnAction`), effets de fin de tour envoyés
+  après `GTF`, pool de 4 threads au verrou non équitable (paquets d'un joueur traitables dans le désordre).
 - **« Chargement de la carte… » bloqué ~40 s (4/12)** : au changement de carte Araknemu envoie `GDM` **puis** `GA;2`
   (`ChangeMap#start` ; StarLoco/officiel : `GA;2` d'abord). `GameActions#onActions` (type 2) met dans la file du perso
   `gfx.clear`, une attente de 50 ms puis le message (`CenterTextMap`, timer 40 s), retiré seulement par
