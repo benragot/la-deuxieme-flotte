@@ -192,6 +192,9 @@ Garde-fous ajoutés (échec de la génération) : carte de l'île inaccessible �
 retour possible vers le débarcadère (`stranded_arrivals`) ; arrivée serrée entre des cases de passage recalée
 (`clear_arrivals`) ; placement de combat isolé retiré (`join_places`) ; déclencheur d'origine posé sur une case non praticable
 ignoré. `transform_map` remet `o2int` à 0 quand un objet interactif est remplacé (sinon le décor reste cliquable).
+Chaque île doit avoir une panoplie intelligence (intelligence dans son dernier bonus) dont toutes les pièces tombent de
+monstres placés dans un groupe hors donjon (`check_all`, règle de l'humain du 4/12) : le boss peut doubler une pièce,
+jamais en être la seule source.
 
 Aperçus sans le client : `scripts/render_map.py` (cartes) et `scripts/render_gfx.py` (monstres, PNJ, icônes), voir leur
 en-tête. Le rendu réel reste à valider en jeu.

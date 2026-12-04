@@ -104,7 +104,7 @@ Boss (`CloFulgence.groovy`) : bouclier et +20 % de dommages sous 70 % de vie, un
 | Ceinture de Sonneur | 46 | Choriste Évaporé 1 % |
 | Poulaines de Vêpres | 47 | Bedeau à Hallebarde 1 % |
 | Chape de Carillonneur | 48 | Bedeau à Hallebarde 1 % |
-| Cagoule du Carillon Fêlé | 49 | Père Fulgence le Carillonneur 3 % |
+| Cagoule du Carillon Fêlé | 49 | Bedeau à Hallebarde 1 % (4/12 : panoplie intelligence complète hors donjon), Père Fulgence le Carillonneur 3 % |
 | Ceinture de l'Ossuaire | 40 | Gargouille Moussue 1 % |
 | Casque de Grand Bedeau | 47 | Bedeau à Hallebarde 1 % |
 | Anneau du Retardataire | 50 | Père Fulgence le Carillonneur 2 % |

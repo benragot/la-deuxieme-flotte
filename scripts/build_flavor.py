@@ -1410,6 +1410,18 @@ def check_all(contents: list[tuple[Path, dict]], source_db: str, only: bool = Fa
             if m["gfx_from"] in gfx_of:
                 errors.append(f"monstre {m['id']} : apparence {m['gfx_from']} déjà prise par {gfx_of[m['gfx_from']]}")
             gfx_of[m["gfx_from"]] = m["name"]
+        # Règle de l'humain (4/12) : sur chaque île, une panoplie intelligence complète tombe de
+        # monstres combattus hors donjon (dans un groupe de l'île, pas seulement dans une salle).
+        outside = {mid for g in content.get("groups", []) for mid, _ in g["monsters"]}
+        dropped_outside = {d[0] for m in content["monsters"] if m["id"] in outside for d in m.get("drops", [])}
+        int_sets = [st for st in content.get("item_sets", [])
+                    if "intelligence" in st["bonus_by_count"][max(st["bonus_by_count"], key=int)]]
+        if not any(all(it["id"] in dropped_outside for it in content["items"] if it.get("set") == st["id"])
+                   for st in int_sets):
+            missing = {st["id"]: [it["id"] for it in content["items"]
+                                  if it.get("set") == st["id"] and it["id"] not in dropped_outside] for st in int_sets}
+            errors.append(f"{src.name} : aucune panoplie intelligence complète hors donjon "
+                          f"(pièces seulement en donjon ou sans drop : {missing})")
         if content["island"].get("order", 1) >= 3:
             for st in content.get("item_sets", []):
                 n = sum(it.get("set") == st["id"] for it in content["items"])

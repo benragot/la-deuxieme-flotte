@@ -63,7 +63,7 @@ Drops (taux de base, seuil de prospection) :
 - Navet : Fane Saline 0.72, Gros Sel Gris 0.50, Anneau de Sel Fin 0.02 (110)
 - Goéland : Plume Saumurée 0.68, Gros Sel Gris 0.45, Bec Encroûté 0.24
 - Épouvantail : Paille Humide 0.65, Bois Flotté Salé 0.34, Lambeau d'Épouvantail 0.22 (110)
-- Marmiton : Cube de Bouillon Ancien 0.62, Louche Tordue 0.28 (110), Poireau Géant Muté 0.14 (130)
+- Marmiton : Cube de Bouillon Ancien 0.62, Louche Tordue 0.28 (110), Poireau Géant Muté 0.14 (130), Couronne Chou-Fleur-de-Lys 0.01, Sabots de Haute-Cuisine 0.01 (4/12 : panoplie intelligence complète hors donjon)
 - Cochon-Salé : Couenne Cristallisée 0.64, Bois Flotté Salé 0.30, Os à Moelle Salé 0.18 (130)
 - Duc : Pot de Moutarde Ducale 0.80, Os à Moelle Salé 0.50, Couronne Chou-Fleur-de-Lys 0.05 (140), Fruit du Grain-de-Sel 0.04 (180)
 
