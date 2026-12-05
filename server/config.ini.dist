@@ -232,6 +232,10 @@ fight.threadsCount = ${FIGHT_THREADS:-4}
 ; > The value should be a positive decimal number.
 ; > Default value : 1.0
 fight.rate.xp = ${RATE_XP:-1.0}
+; > Get the XP multiplier applied to quest rewards (NPC action ADD_XP)
+; > The value should be a positive decimal number.
+; > Default value : 1.0
+quest.rate.xp = ${RATE_QUEST_XP:-1.0}
 ; > Get the drop rate multiplier
 ; > The value should be a positive decimal number.
 ; > This value will modify the object drop chance, but not the maximum dropped items per monster

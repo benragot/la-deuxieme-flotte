@@ -113,6 +113,7 @@ public final class GeolocationService {
             return comparator
                 .thenComparing(this::compareIndoor)
                 .thenComparing(this::compareSize)
+                .thenComparingInt(MapTemplate::id)
             ;
         }
 

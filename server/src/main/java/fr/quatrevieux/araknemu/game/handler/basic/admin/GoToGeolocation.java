@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.handler.basic.admin;
 
+import fr.quatrevieux.araknemu.core.dbal.repository.EntityNotFoundException;
 import fr.quatrevieux.araknemu.core.network.exception.ErrorPacket;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.TeleportationTarget;
@@ -46,12 +47,19 @@ public final class GoToGeolocation extends AbstractExploringPacketHandler<AdminM
         }
 
         final ExplorationMap currentMap = exploration.map();
-        final ExplorationMap targetMap = service.find(
-            packet.geolocation(),
-            currentMap != null
-                ? GeolocationService.GeolocationContext.fromMap(currentMap)
-                : new GeolocationService.GeolocationContext()
-        );
+        final ExplorationMap targetMap;
+
+        try {
+            targetMap = service.find(
+                packet.geolocation(),
+                currentMap != null
+                    ? GeolocationService.GeolocationContext.fromMap(currentMap)
+                    : new GeolocationService.GeolocationContext()
+            );
+        } catch (EntityNotFoundException e) {
+            // No map at the requested position
+            throw new ErrorPacket(new Noop(), e);
+        }
 
         new TeleportationTarget(targetMap, exploration.cell().id())
             .ensureCellWalkable()

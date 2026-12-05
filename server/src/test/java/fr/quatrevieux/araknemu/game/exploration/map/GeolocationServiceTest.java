@@ -101,6 +101,16 @@ class GeolocationServiceTest extends GameBaseCase {
     }
 
     @Test
+    void findWithSameCriteriaShouldReturnTheLowestId() throws SQLException {
+        dataSet
+            .pushMap(99002, "", 1, 1, "", "Hhaaeaaaaa", "", new Geolocation(42, 24), 1, false)
+            .pushMap(99001, "", 1, 1, "", "Hhaaeaaaaa", "", new Geolocation(42, 24), 1, false)
+        ;
+
+        assertEquals(99001, service.find(new Geolocation(42, 24), new GeolocationService.GeolocationContext()).id());
+    }
+
+    @Test
     void findWithIndoor() throws SQLException {
         dataSet
             .pushMap(99001, "", 1, 1, "", "Hhaaeaaaaa", "", new Geolocation(42, 24), 1, true)

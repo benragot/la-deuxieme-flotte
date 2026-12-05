@@ -31,9 +31,15 @@ import fr.quatrevieux.araknemu.network.game.out.info.Information;
  */
 public final class AddExperience implements Action {
     private final long experience;
+    private final double rate;
 
     public AddExperience(long experience) {
+        this(experience, 1.0);
+    }
+
+    public AddExperience(long experience, double rate) {
         this.experience = experience;
+        this.rate = rate;
     }
 
     @Override
@@ -43,16 +49,27 @@ public final class AddExperience implements Action {
 
     @Override
     public void apply(ExplorationPlayer player) {
-        if (experience <= 0) {
+        final long amount = (long) (experience * rate);
+
+        if (amount <= 0) {
             return;
         }
 
-        player.player().properties().experience().add(experience);
+        player.player().properties().experience().add(amount);
         // Im08 : "Tu as gagné %1 points d'expérience."
-        player.send(new Information(8, experience));
+        player.send(new Information(8, amount));
     }
 
     public static final class Factory implements ActionFactory {
+        private final double rate;
+
+        /**
+         * @param rate Quest XP multiplier (see GameConfiguration#questXpRate())
+         */
+        public Factory(double rate) {
+            this.rate = rate;
+        }
+
         @Override
         public String type() {
             return "ADD_XP";
@@ -60,7 +77,7 @@ public final class AddExperience implements Action {
 
         @Override
         public Action create(ResponseAction entity) {
-            return new AddExperience(Long.parseLong(entity.arguments().trim()));
+            return new AddExperience(Long.parseLong(entity.arguments().trim()), rate);
         }
     }
 }

@@ -120,6 +120,10 @@ class QuestTest extends GameBaseCase {
 
         handlePacket(new AskQuestList());
         requestStack.assertLast("QL+1001;1;0|1002;0;1");
+
+        // Finished quest clicked in the book : all objectives are shown as done
+        handlePacket(new AskQuestStep(1001));
+        requestStack.assertLast("QS1001|2001|10010,1;10011,1|||90151;");
     }
 
     @Test

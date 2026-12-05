@@ -28,6 +28,8 @@ game.poolSize = 8
 server.port = 5555
 ; Pods max (mod La Deuxième Flotte, GameConfiguration.PlayerConfiguration#podsRate)
 player.rate.pods = ${RATE_PODS:-1.0}
+; XP des récompenses de quête (action ADD_XP ; GameConfiguration#questXpRate)
+quest.rate.xp = ${RATE_QUEST_XP:-1.0}
 server.ip = 127.0.0.1
 server.timezone = Europe/Paris
 id = 1
