@@ -69,7 +69,16 @@ import java.util.function.Predicate;
  * }</pre>
  */
 public class GeneratorBuilder {
-    private final List<ActionGenerator> generators = new ArrayList<>();
+    private List<ActionGenerator> generators = new ArrayList<>();
+
+    /**
+     * Replace the pipeline by a new empty one
+     *
+     * Must be called on a shallow copy (e.g. {@link Object#clone()}) to avoid sharing the pipeline with the original builder
+     */
+    protected final void resetPipeline() {
+        generators = new ArrayList<>();
+    }
 
     /**
      * Append a new action generator at the end of the pipeline

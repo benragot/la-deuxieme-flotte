@@ -28,6 +28,8 @@ import fr.quatrevieux.araknemu.game.fight.fighter.PlayableFighter;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
+
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -142,7 +144,16 @@ public abstract class AbstractScriptingAiBuilderFactory extends GeneratorBuilder
      * @see GeneratorBuilder#when(Predicate, Consumer) The equivalent method for non-groovy code
      */
     public final AbstractScriptingAiBuilderFactory whether(@DelegatesTo(AI.class) Closure<Boolean> condition, @DelegatesTo(WhetherBody.class) Closure<?> body) {
-        when(
+        whether(this, condition, body);
+
+        return this;
+    }
+
+    /**
+     * Add a conditional action on the given builder (the factory itself, or a nested whether body)
+     */
+    private static void whether(GeneratorBuilder target, Closure<Boolean> condition, Closure<?> body) {
+        target.when(
             ai -> {
                 condition.setDelegate(ai);
                 condition.setResolveStrategy(Closure.DELEGATE_FIRST);
@@ -151,23 +162,27 @@ public abstract class AbstractScriptingAiBuilderFactory extends GeneratorBuilder
             },
             cb -> new WhetherBody(cb).configure(body)
         );
-
-        return this;
     }
 
     @Override
     protected AbstractScriptingAiBuilderFactory clone() {
         try {
-            return (AbstractScriptingAiBuilderFactory) super.clone();
+            final AbstractScriptingAiBuilderFactory copy = (AbstractScriptingAiBuilderFactory) super.clone();
+
+            // The pipeline must not be shared between instances
+            copy.resetPipeline();
+
+            return copy;
         } catch (CloneNotSupportedException e) {
             throw new RuntimeException(e);
         }
     }
 
     public static final class WhetherBody extends GeneratorBuilder {
+        @Nullable
         private final ConditionalBuilder builder;
 
-        public WhetherBody(ConditionalBuilder builder) {
+        public WhetherBody(@Nullable ConditionalBuilder builder) {
             this.builder = builder;
         }
 
@@ -176,22 +191,43 @@ public abstract class AbstractScriptingAiBuilderFactory extends GeneratorBuilder
             configurator.setResolveStrategy(Closure.DELEGATE_FIRST);
             configurator.call(this);
 
-            builder.success(this.build());
+            if (builder != null) {
+                builder.success(this.build());
+            }
+        }
+
+        /**
+         * Add a nested conditional action
+         *
+         * @param condition The condition predicate. Takes as argument the AI, which is the delegate of the closure.
+         * @param body The conditional actions builder. Takes as argument the builder, which is the delegate of the closure.
+         *
+         * @see AbstractScriptingAiBuilderFactory#whether(Closure, Closure)
+         */
+        public WhetherBody whether(@DelegatesTo(AI.class) Closure<Boolean> condition, @DelegatesTo(WhetherBody.class) Closure<?> body) {
+            AbstractScriptingAiBuilderFactory.whether(this, condition, body);
+
+            return this;
         }
 
         /**
          * Build the "else" part of the conditional action
          *
          * The configurator closure will be called with the builder as delegate,
-         * so you can call generator builder methods directly
+         * so you can call generator builder methods directly (and nested whether())
          *
          * @param configurator Configuration closure. Takes as argument the builder.
          */
-        public void otherwise(@DelegatesTo(GeneratorBuilder.class) Closure<?> configurator) {
+        public void otherwise(@DelegatesTo(WhetherBody.class) Closure<?> configurator) {
+            if (builder == null) {
+                throw new IllegalStateException("otherwise() is not allowed here");
+            }
+
             builder.otherwise(b -> {
-                configurator.setDelegate(b);
-                configurator.setResolveStrategy(Closure.DELEGATE_FIRST);
-                configurator.call(b);
+                final WhetherBody body = new WhetherBody(null);
+
+                body.configure(configurator);
+                b.add(body.build());
             });
         }
     }

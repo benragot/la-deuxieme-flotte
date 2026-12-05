@@ -92,6 +92,38 @@ class AbstractScriptingAiBuilderFactoryTest extends FightBaseCase {
     }
 
     @Test
+    void nestedWhether() throws NoSuchFieldException, IllegalAccessException {
+        AI ai = factory.create(player.fighter(), "nested").get();
+
+        ActionGenerator root = extractGenerator(ai);
+        assertInstanceOf(ConditionalGenerator.class, root);
+
+        // Outer success: [Conditional(inner), MoveNearEnemy]
+        GeneratorAggregate success = (GeneratorAggregate) field(ConditionalGenerator.class, "success", root);
+        assertActions(success, ConditionalGenerator.class, MoveNearEnemy.class);
+
+        ConditionalGenerator inner = (ConditionalGenerator) ((ActionGenerator[]) field(GeneratorAggregate.class, "generators", success))[0];
+        assertInstanceOf(Attack.class, field(ConditionalGenerator.class, "success", inner));
+        assertInstanceOf(Heal.class, field(ConditionalGenerator.class, "otherwise", inner));
+
+        // Outer otherwise: [MoveFarEnemies, Conditional(MoveNearEnemy)]
+        GeneratorAggregate otherwise = (GeneratorAggregate) field(ConditionalGenerator.class, "otherwise", root);
+        assertActions(otherwise, MoveFarEnemies.class, ConditionalGenerator.class);
+    }
+
+    @Test
+    void createTwiceMustNotShareThePipeline() throws NoSuchFieldException, IllegalAccessException {
+        for (String name : new String[] {"basic", "condition", "nested"}) {
+            int first = countActions(extractGenerator(factory.create(player.fighter(), name).get()));
+            int second = countActions(extractGenerator(factory.create(player.fighter(), name).get()));
+
+            assertEquals(first, second, name);
+        }
+
+        assertEquals(4, countActions(extractGenerator(factory.create(player.fighter(), "basic").get())));
+    }
+
+    @Test
     void addInlineAction() throws NoSuchFieldException, IllegalAccessException {
         AI ai = factory.create(player.fighter(), "inline").get();
 
@@ -104,6 +136,17 @@ class AbstractScriptingAiBuilderFactoryTest extends FightBaseCase {
     @Test
     void missingImplementation() {
         assertThrows(UnsupportedOperationException.class, () -> factory.create(player.fighter(), "missing"));
+    }
+
+    private int countActions(ActionGenerator generator) throws NoSuchFieldException, IllegalAccessException {
+        return generator instanceof GeneratorAggregate ? ((ActionGenerator[]) field(GeneratorAggregate.class, "generators", generator)).length : 1;
+    }
+
+    private Object field(Class<?> type, String name, Object instance) throws NoSuchFieldException, IllegalAccessException {
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+
+        return field.get(instance);
     }
 
     private ActionGenerator extractGenerator(AI ai) throws NoSuchFieldException, IllegalAccessException {
