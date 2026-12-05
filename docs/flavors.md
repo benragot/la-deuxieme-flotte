@@ -183,6 +183,12 @@ Options de contenu ajoutées :
 - `order` : rang de l'île (ordre de génération, route sur la carte du monde).
 - `blocks` : `[{"maps": […], "shift": [dx, dy]}]` : rapproche des zones Dofus éloignées pour composer une île.
 - `sun_links` : au moins un soleil visible vers chaque carte voisine (sinon un passage ajouté est introuvable en jeu).
+- Soleils cohérents (5/12, garde-fous de `check_layout`) : tout passage entre deux cartes de l'île mène à une **voisine
+  directe** (sinon écarté : liens Dofus en diagonale ou entre zones recollées par `blocks`, ex. 18,15 -> 11,18 aux
+  Clochers ; `keep_links: ["carte:case"]` pour en garder un voulu), et son soleil est sur le **bord de la zone
+  praticable qui fait face** à cette voisine (`facing` : bord le plus proche, égalité comprise, ou à 2 demi-cases au
+  plus). Un lien d'origine posé sur un autre bord est écarté et remplacé par un lien généré ; un lien généré qui ne
+  trouve aucune case du bon côté n'est pas ajouté si l'île reste reliée sans lui (Caldeira 12138, 12141, 12143).
 - `label_side` : `left` ou `below` pour le nom de l'île sur la carte du monde.
 - `give` (quête) : texte de la réponse de rendu (défaut « Voici : … », ou « Regarde : … » si rien n'est consommé).
 - `build_flavor.py --only <île> [--out dossier]` : contrôle une seule île sans toucher aux fichiers générés.

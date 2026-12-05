@@ -197,6 +197,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   soleil) ; `dead_suns` (dans `check_layout`) fait échouer la génération si un soleil n'a pas de passage, ramène sur
   la même carte ou est inatteignable (une case de passage ne se traverse pas) ; salles de donjon : aucun soleil.
   Toutes les îles ont `sun_links` (3/12, îles 1 et 2 : +49 soleils) : un soleil vers chaque voisine. Test réel : `test-suns.py`.
+  **Soleils vers une voisine directe, du bon côté (5/12)** : liens d'origine non voisins (diagonale, `blocks`) ou posés
+  sur un autre bord écartés ; `check_layout` échoue sinon (`far_links`, `facing` ; exception : `keep_links`).
   **Icônes d'objets** : `clips/items/<type>/<gfx>.swf` (`Item#iconFile`) → emprunter l'icône d'un objet d'un autre
   type ne s'affiche pas ; `build_flavor.py` génère `flavors/<jeu>/client/item-icons.txt` (copie vers
   `clips/items/<type>/<id>.swf`, faite par `patch-client.sh`) et donne `g = id` à ces objets seulement.

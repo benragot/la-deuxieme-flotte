@@ -596,6 +596,20 @@ def side_rank(gm, cell: int, side: str, maxx: int, maxy: int) -> tuple[int, int]
     return dist, perp
 
 
+def facing(gm, cell: int, side: str) -> bool:
+    """La case est sur le bord `side` de la partie praticable de la carte (bord le plus proche, égalité comprise, ou à
+    SUN_EDGE demi-cases au plus) : un soleil posé là se lit comme menant de ce côté. Repère = boîte des cases
+    praticables, pas la carte entière (îlots flottants au milieu de la carte : île 8). Invariant par miroir."""
+    box = getattr(gm, "_walk_box", None)
+    if box is None:
+        pts = [screen(c, gm.width) for c in gm.walkable] or [screen(cell, gm.width)]
+        box = gm._walk_box = (min(p[0] for p in pts), min(p[1] for p in pts),
+                              max(p[0] for p in pts), max(p[1] for p in pts))
+    x, y = screen(cell, gm.width)
+    dist = {"right": box[2] - x, "left": x - box[0], "up": y - box[1], "down": box[3] - y}
+    return dist[side] <= SUN_EDGE or dist[side] == min(dist.values())
+
+
 def shifts_of(isl: dict) -> dict[int, tuple[int, int]]:
     """Décalage des coordonnées d'origine par carte (`blocks` : [{"maps": […], "shift": [dx, dy]}]) : colle côte à côte
     des morceaux de plusieurs zones d'origine ; island_links relie alors les voisines."""
@@ -628,6 +642,7 @@ def island_links(maps: list[int], source_db: str, shifts=None) -> tuple[list[tup
         pts = [screen(c, gm.width) for c in range(gm.cells)]
         extent[m] = (max(p[0] for p in pts), max(p[1] for p in pts))
     departures: list[tuple[int, int, int, str]] = []
+    usable: set[frozenset] = set()
     taken = {m: set(existing[m]) for m in maps}
     kept = 0
     for m in sorted(maps):
@@ -636,15 +651,42 @@ def island_links(maps: list[int], source_db: str, shifts=None) -> tuple[list[tup
             nb = by_pos.get((x + dx, y + dy))
             if nb is None:
                 continue
-            # lien d'origine utilisable : déclencheur vers la voisine, collé à la grande zone praticable
-            if any(t == nb and any(gms[m].neighbor(c, d) in zones[m] for d in (1, 3, 5, 7))
+            # lien d'origine utilisable : déclencheur vers la voisine, collé à la grande zone praticable, sur le bord qui
+            # lui fait face (sinon écarté par island_layout : 5/12, zones recollées par `blocks`)
+            if any(t == nb and facing(gms[m], c, side) and any(gms[m].neighbor(c, d) in zones[m] for d in (1, 3, 5, 7))
                    for c, t in existing[m].items()):
                 kept += 1
                 continue
             cands = [c for c in zones[m] if c not in taken[m]]
-            cell = min(cands, key=lambda c: (side_rank(gms[m], c, side, *extent[m]), c))
+            # d'abord les cases dont le bord le plus proche est celui de la voisine (5/12 : départ choisi dans un coin,
+            # plus près d'un autre bord : on cliquait sur un soleil « de gauche » et on arrivait en haut)
+            cell = min(cands, key=lambda c: (not facing(gms[m], c, side), side_rank(gms[m], c, side, *extent[m]), c))
             taken[m].add(cell)
             departures.append((m, cell, nb, side))
+        for c, t in existing[m].items():
+            pair = {m, t}
+            if t in info and abs(info[t][0] - x) + abs(info[t][1] - y) == 1:
+                usable.add(frozenset(pair))
+    # Départ sans case sur le bord qui fait face à la voisine (zone praticable en bande, 12138 de l'île 5) : son soleil
+    # se lirait comme menant ailleurs. Retiré si les cartes restent toutes reliées sans lui (et sans son retour).
+    def connected(edges: set) -> bool:
+        seen, todo = {maps[0]}, [maps[0]]
+        while todo:
+            cur = todo.pop()
+            for e in edges:
+                if cur in e:
+                    for n in e - {cur}:
+                        if n not in seen:
+                            seen.add(n)
+                            todo.append(n)
+        return seen == set(maps)
+    edges = set(usable) | {frozenset((m, nb)) for m, _, nb, _ in departures}
+    for m, cell, nb, side in sorted(departures):
+        if facing(gms[m], cell, side) or not connected(edges - {frozenset((m, nb))}):
+            continue
+        edges.discard(frozenset((m, nb)))
+        departures = [d for d in departures if {d[0], d[2]} != {m, nb}]
+        print(f"  lien {m} <-> {nb} non ajouté : aucune case de {m} sur le bord qui fait face à {nb} (île reliée sans lui)")
     links = []
     for m, cell, nb, side in departures:
         opp = OPPOSITE[side]
@@ -674,6 +716,25 @@ def keep_internal(isl: dict) -> set[tuple[int, int]]:
         m, c = (int(v) for v in e.split(":")) if isinstance(e, str) else (int(e[0]), int(e[1]))
         out.add((m, c))
     return out
+
+
+def keep_links(isl: dict) -> set[tuple[int, int]]:
+    """Déclencheurs d'origine voulus vers une carte de l'île qui n'est pas sa voisine directe (`keep_links` :
+    [[carte, case], …] ou « carte:case », cases des cartes finales). Sans cela, un tel déclencheur est écarté (5/12 :
+    10791:136 menait de 18,15 à 11,18, lien Dofus en diagonale gardé après le déplacement du Cloître par `blocks`)."""
+    out = set()
+    for e in isl.get("keep_links", []):
+        m, c = (int(v) for v in e.split(":")) if isinstance(e, str) else (int(e[0]), int(e[1]))
+        out.add((m, c))
+    return out
+
+
+def far_links(rows: list[tuple], triggers, allowed=frozenset()) -> list[tuple[int, int, int, int]]:
+    """Déclencheurs vers une autre carte de l'île qui n'est pas sa voisine directe (coordonnées finales)."""
+    pos = {r[0]: (r[3], r[4]) for r in rows}
+    return [(m, c, t, tc) for m, c, t, tc in triggers
+            if m != t and m in pos and t in pos and (m, c) not in allowed
+            and abs(pos[m][0] - pos[t][0]) + abs(pos[m][1] - pos[t][1]) != 1]
 
 
 def unblock_paths(free, final_of, spots: set[int], must: set[int] = frozenset()) -> frozenset[int]:
@@ -746,6 +807,17 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
         # StarLoco pose quelques déclencheurs sur une case non praticable (ex. eau, 9955:15) : jamais atteignables.
         if target in widths and int(cell) in original[int(mid)].walkable:
             seeds.append((int(mid), int(cell), target, tcell))
+    # Lien d'origine vers une voisine, mais posé sur un autre bord que celui qui lui fait face (zones recollées par
+    # `blocks` : 11125:457, soleil du bas qui menait en haut) : écarté ; island_links a créé un lien du bon côté.
+    pos0 = {int(r[0]): (int(r[5]) + shifts_of(isl).get(int(r[0]), (0, 0))[0],
+                        int(r[6]) + shifts_of(isl).get(int(r[0]), (0, 0))[1]) for r in source}
+    askew = [tr for tr in seeds if tr[0] != tr[2]
+             and (side := SIDES.get((pos0[tr[2]][0] - pos0[tr[0]][0], pos0[tr[2]][1] - pos0[tr[0]][1]))) is not None
+             and not facing(original[tr[0]], tr[1], side)]
+    if askew:
+        print(f"  {len(askew)} déclencheur(s) d'origine posé(s) sur un autre bord que leur voisine écarté(s) : "
+              + ", ".join(f"{m}:{c}->{t}" for m, c, t, _ in askew))
+        seeds = [tr for tr in seeds if tr not in askew]
     triggers = seeds + list(links)
     if mirror:
         triggers = [(m, fm.mirror_cell(c, widths[m]), t, fm.mirror_cell(tc, widths[t])) for m, c, t, tc in triggers]
@@ -781,6 +853,14 @@ def island_layout(isl: dict, source_db: str, links, npcs=()) -> tuple[list[tuple
                      free, keep))  # [7] : sans blocage, [8] : cases dont l'objet est retiré (check_layout)
     rows = [(*r[:2], join_places(GameMap.parse(r[0], r[5], r[6], r[1]), r[2]), *r[3:])
             for r in rows]
+    # Lien d'origine vers une carte de l'île qui n'est plus sa voisine directe (zones recollées par `blocks`,
+    # passages Dofus en diagonale) : écarté, sauf `keep_links` ; island_links a déjà relié chaque voisine.
+    far = far_links(rows, seeds, keep_links(isl))
+    if far:
+        print(f"  {len(far)} déclencheur(s) d'origine vers une carte non voisine écarté(s) (`keep_links` pour les garder) : "
+              + ", ".join(f"{m}:{c}->{t}" for m, c, t, _ in far))
+        triggers = [tr for tr in triggers if tr not in far]
+        seeds = [tr for tr in seeds if tr not in far]
     triggers = clear_arrivals(rows, triggers)
     rows = tidy_suns(isl, rows, triggers)
     triggers = drop_unreachable_triggers(isl, rows, triggers)
@@ -1047,6 +1127,19 @@ def check_layout(isl: dict, content: dict, rows: list[tuple], triggers=()) -> No
     if stuck:  # un passage d'origine peut arriver sur une case isolée (11164 -> 11165:347, île 6) : joueur coincé
         errors.append(f"arrivées sans retour possible vers le débarcadère : {stuck}")
     errors += [f"soleil inutile carte {m} case {cell} : {why}" for m, cell, why in dead_suns(rows, triggers, start)]
+    # Tout passage entre deux cartes de l'île mène à une voisine directe (5/12 : 18,15 -> 11,18), sauf `keep_links`
+    pos = {r[0]: (r[3], r[4]) for r in rows}
+    errors += [f"passage {m}:{c} mène de {pos[m]} à {pos[t]} (carte {t}), pas une voisine directe "
+               f"(liste `keep_links` de l'île pour le garder)" for m, c, t, _ in far_links(rows, triggers, keep_links(isl))]
+    # … et son soleil est sur le bord de la zone praticable qui fait face à cette voisine (5/12 : soleil « de gauche »
+    # qui menait en haut). Carte sans blocage de décor ([7]), comme island_links.
+    target_of = {(m, c): t for m, c, t, _ in triggers}
+    for r in rows:
+        for cell in fm.suns_of(r[1]):
+            t = target_of.get((r[0], cell))
+            side = SIDES.get((pos[t][0] - pos[r[0]][0], pos[t][1] - pos[r[0]][1])) if t in pos else None
+            if side and not facing(free[r[0]], cell, side):
+                errors.append(f"soleil {r[0]}:{cell} en {pos[r[0]]} mène à {pos[t]} ({side}) mais n'est pas sur ce bord")
     # Déclencheurs : pas de passage vers la même carte (hors `keep_internal`), pas d'arrivée posée sur un passage,
     # pas de passage introuvable (inatteignable à pied, sans soleil, qui ne sert pas d'arrivée)
     allowed = keep_internal(isl)
