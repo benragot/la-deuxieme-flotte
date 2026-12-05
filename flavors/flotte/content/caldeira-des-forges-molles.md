@@ -67,7 +67,7 @@ Faiblesses : eau pour le Coq, le Souffleur, le Scarabée et Rognard ; air pour l
 | Marteau Pas Si Mou | 74 | earth 36–50 + neutral 7–11 | strength 38–58, vitality 50–85, percentDamage 8–16 |
 | Anneau Bien Trempé | 64 | – | strength 28–44, intelligence 28–44, crit 2–4 |
 | Casque du Contremaître | 68 | – | intelligence 28–44, chance 28–44, po 1–1 |
-| Pendentif de Scorie | 71 | – | agility 30–46, strength 30–46, vitality 40–70 |
+| Pendentif de Scorie | 71 | – | pa 1, agility 30–46, strength 30–46, vitality 40–70 |
 
 ## 6. Panoplies (5 pièces, une par élément)
 
