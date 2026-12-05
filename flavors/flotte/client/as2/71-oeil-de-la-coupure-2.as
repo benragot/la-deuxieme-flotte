@@ -2,6 +2,22 @@
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
 _global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
+_global.LDDF.ft.DR["97003"] = "Au revoir.";
+_global.LDDF.ft.DQ["97050"] = "Hier soir, j'ai joué ma solde, mon mât de rechange et mon cuisinier contre un Écho de Tricheur. Le mât me manque.";
+_global.LDDF.ft.DR["97050"] = "Je t'écoute.";
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
+_global.LDDF.ft.DR["97052"] = "Parlons de la traversée.";
+_global.LDDF.ft.DQ["97051"] = "Ces escrocs traînent sur les Lambeaux de l'Ancien Monde, juste à côté. Rapporte-moi six de leurs Dés à Sept Faces. Et quatre Aiguilles Têtues prises aux Horloges en Retard de Phase, au nord ou au sud : je veux savoir à quelle heure on m'a volé.";
+_global.LDDF.ft.DR["97051"] = "Je t'écoute.";
+_global.LDDF.ft.DQ["97052"] = "En échange, je te donne une clé que j'ai gagnée sans faire exprès : elle ouvre le Palais du Dernier Lancer.";
+_global.LDDF.ft.DR["97053"] = "J'accepte : « La Main dans le Sac »";
+_global.LDDF.ft.DR["97054"] = "Pas maintenant.";
+_global.LDDF.ft.DQ["97053"] = "« La Main dans le Sac » : 1) Battre des Échos de Tricheur sur les Lambeaux de l'Ancien Monde, autour du Perron du Monde, et rapporter 6 Dés à Sept Faces 2) Battre des Horloges en Retard de Phase sur la corniche nord ou les falaises du sud et rapporter 4 Aiguilles Têtues 3) Retourner voir le Cap'taine Haut-le-Cœur (débarcadère)";
+_global.LDDF.ft.DR["97055"] = "Compris, j'y vais !";
+_global.LDDF.ft.DQ["97054"] = "Six Dés à Sept Faces sur les Échos de Tricheur, quatre Aiguilles Têtues sur les Horloges en Retard de Phase. Et ne joue pas avec eux, même pour rire.";
+_global.LDDF.ft.DR["97056"] = "Rappelle-moi ce qu'il faut faire.";
+_global.LDDF.ft.DR["97057"] = "J'y retourne.";
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
 _global.LDDF.ft.DR["97052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["97055"] = "Ça cliquette dans ton sac. Ce sont des dés ou tes genoux ?";
 _global.LDDF.ft.DR["97058"] = "Voici : 6 × Dé à Sept Faces, 4 × Aiguille Têtue.";

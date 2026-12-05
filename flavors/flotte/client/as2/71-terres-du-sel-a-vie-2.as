@@ -1,6 +1,19 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.I["50147"] = {n: "Ceinture de Ficelle à Sardines", t: 10, d: "Tressée par des goélands avec la ficelle des sardines qu'ils ont chapardées.", ep: 3, g: 89, l: 24, wd: true, fm: true, w: 5, p: 1440, s: 514, lr: [[119, 16, 28], [125, 14, 24], [115, 1, 2]]};
+_global.LDDF.ft.I["50148"] = {n: "Pantoufles de Pont", t: 11, d: "Pour courir sur un pont mouillé sans glisser, ou presque.", ep: 3, g: 73, l: 26, wd: true, fm: true, w: 5, p: 1560, s: 514, lr: [[119, 18, 30], [125, 14, 26], [174, 40, 80]]};
+_global.LDDF.ft.IS["511"] = {n: "Panoplie Cul-Salé", i: [50123, 50124, 50125, 50126, 50127]};
+_global.LDDF.ft.IS["512"] = {n: "Panoplie Chou-Fleur-de-Lys", i: [50128, 50129, 50130, 50131, 50132]};
+_global.LDDF.ft.IS["513"] = {n: "Panoplie du Cochon-Salé", i: [50134, 50136, 50137, 50138, 50139]};
+_global.LDDF.ft.IS["514"] = {n: "Panoplie du Goéland Chapardeur", i: [50140, 50141, 50142, 50147, 50148]};
+_global.LDDF.ft.N["9011"] = {n: "Alain Gourmand", a: [3]};
+_global.LDDF.ft.DQ["91005"] = "Une coque en chêne ET en os ? Ça sent le bouillon et le grand large. Le Détroit des Cloches Sonnées, c'est tout droit, et quand ça sonne, c'est qu'on a touché quelque chose.";
+_global.LDDF.ft.DR["91005"] = "Cap sur les Clochers Engloutis !";
+_global.LDDF.ft.DR["91006"] = "Plus tard. Parlons d'autre chose.";
+_global.LDDF.ft.DR["91003"] = "Au revoir.";
+_global.LDDF.ft.DQ["91001"] = "La Coupure ? Trop de sel d'un coup dans la mer, ça a tout fait trancher. C'est basique.";
+_global.LDDF.ft.DR["91001"] = "Et sinon, des conseils ?";
 _global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
 _global.LDDF.ft.DR["91003"] = "Au revoir.";
 _global.LDDF.ft.DQ["91002"] = "Si tu veux mon avis — et même si tu le veux pas — tes bottes manquent de poivre.";

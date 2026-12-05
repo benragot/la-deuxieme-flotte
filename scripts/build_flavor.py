@@ -217,6 +217,17 @@ def item_effects(it: dict) -> str:
     return ",".join(out)
 
 
+def item_ranges(it: dict) -> list:
+    """Plages des effets du modèle pour le client (`[effet, min, max]`, max 0 = valeur fixe), effet 700 exclu :
+    l'onglet « Effets » de la fenêtre d'objet affiche « +11 à 35 Intelligence » (mod MOD_ITEM_RANGES)."""
+    out = []
+    for e in filter(None, item_effects(it).split(",")):
+        eid, lo, hi = (int(x, 16) for x in e.split("#")[:3])
+        if eid != CHANGE_ATTACK_ELEMENT:
+            out.append([eid, lo, hi])
+    return out
+
+
 def set_bonus(st: dict) -> str:
     """Bonus de panoplie Araknemu : une entrée par nombre d'objets portés à partir de 2 (`id:valeur,…;…`)."""
     counts = sorted(int(n) for n in st["bonus_by_count"])
@@ -1343,6 +1354,9 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
                     "p": it["price"]})
         if it.get("set"):
             obj["s"] = it["set"]
+        ranges = item_ranges(it)
+        if ranges:
+            obj["lr"] = ranges
         if it["type"] == FRUIT_TYPE:
             obj["u"] = True  # bouton « Utiliser » : le fruit se mange
             obj.pop("ut", None)

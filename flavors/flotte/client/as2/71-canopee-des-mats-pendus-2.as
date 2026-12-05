@@ -1,6 +1,17 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.I["50542"] = {n: "Bottes de Recul", t: 11, d: "Cinq sangles pour rester dedans quand la culasse part dans l'autre sens.", ep: 22, g: 100, l: 82, wd: true, fm: false, w: 5, p: 4920, s: 554, lr: [[128, 1, 0], [126, 39, 61], [125, 62, 102], [178, 4, 8]]};
+_global.LDDF.ft.I["50543"] = {n: "Amulette Boussole Contrariée", t: 1, d: "Indique toujours le haut. Ou le bas. Elle a son caractère.", ep: 14, g: 60, l: 70, wd: true, fm: true, w: 5, p: 4200, lr: [[111, 1, 0], [123, 24, 38], [119, 24, 38], [124, 15, 25]]};
+_global.LDDF.ft.I["50544"] = {n: "Masque de Planches", t: 16, d: "On voit très bien entre deux planches, à condition d'aimer les planches.", ep: 22, g: 191, l: 80, wd: true, fm: true, w: 5, p: 4800, lr: [[118, 38, 60], [117, 1, 0], [125, 45, 75]]};
+_global.LDDF.ft.I["50545"] = {n: "Anneau de Palétuvier", t: 9, d: "Il prend racine dès qu'on reste assis plus de cinq minutes.", ep: 16, g: 141, l: 76, wd: true, fm: true, w: 5, p: 4560, lr: [[126, 25, 40], [118, 25, 40], [125, 50, 85]]};
+_global.LDDF.ft.IS["551"] = {n: "Panoplie du Gabier Funambule", i: [50523, 50524, 50525, 50526, 50527]};
+_global.LDDF.ft.IS["552"] = {n: "Panoplie du Perroquet Muté", i: [50528, 50529, 50530, 50531, 50532]};
+_global.LDDF.ft.IS["553"] = {n: "Panoplie du Tonneau de Quart", i: [50533, 50534, 50535, 50536, 50537]};
+_global.LDDF.ft.IS["554"] = {n: "Panoplie de la Poudre à Rebours", i: [50538, 50539, 50540, 50541, 50542]};
+_global.LDDF.ft.N["9051"] = {n: "Jean Poulie", a: [3]};
+_global.LDDF.ft.DQ["95001"] = "Pose pas tes bottes n'importe où : ici, tout ce qui touche le sol est considéré comme tombé. Moi, c'est Jean Poulie. Je monte les navires, je descends les verres.";
+_global.LDDF.ft.DR["95001"] = "C'est quoi, cette flotte dans les arbres ?";
 _global.LDDF.ft.DR["95004"] = "Et pour aller plus loin que cette île ?";
 _global.LDDF.ft.DR["95002"] = "Reprendre la mer vers la Caldeira des Forges Molles.";
 _global.LDDF.ft.DR["95003"] = "Au revoir.";

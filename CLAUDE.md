@@ -242,7 +242,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   `PlayerCharacteristics#feats`, remplace le précédent, table `PLAYER_FRUIT`, rechargé au `PlayerLoaded`). Fruit
   élémentaire = effet 700 sur le modèle (`"element"` dans le JSON) : `EffectsHandler#attackEffectId` convertit les
   dégâts 91-100 des **sorts** du mangeur (pas les armes). Affiché comme un bonbon : `FruitBuffEntry` envoyé en case 20
-  (barre en haut), mod client `MOD_FRUITS` (texte de l'effet 700, élément dans le grimoire). Détails :
+  (barre en haut), mod client `MOD_FRUITS` (texte de l'effet 700, élément dans le grimoire). Fenêtre d'objet,
+  onglet Effets : plages du modèle (`MOD_ITEM_RANGES`, champ `lr` des objets écrit par `build_flavor.py`). Détails :
   `docs/flavors.md`. Amulettes droppables des îles 2-8 : +1 PA ; bottes des îles 3-8 : +1 PM (`migrate-db.sh` les donne aux exemplaires déjà possédés).
 - **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
   milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de

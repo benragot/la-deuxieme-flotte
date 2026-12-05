@@ -1,6 +1,23 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["92002"] = "Les Sonneurs de Vêpres Tardives. Des moines sourds comme des enclumes, qui déclarent la guerre à quiconque arrive en retard à l'office. L'office n'existe pas, donc tout le monde est en retard.";
+_global.LDDF.ft.DR["92004"] = "Un conseil pour la suite ?";
+_global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92003"] = "Au revoir.";
+_global.LDDF.ft.DQ["92003"] = "Traverse le Détroit vers l'ouest. Frère Dimanche campe à côté d'une roulotte, juste au sud-ouest d'ici. Au bout, il y a les Clochers Engloutis, et la grande tour de Père Fulgence au milieu. Sers-toi des piliers, jamais en ligne avec une cloche.";
+_global.LDDF.ft.DR["92001"] = "Qui sonne comme ça, au loin ?";
+_global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92003"] = "Au revoir.";
+_global.LDDF.ft.DQ["92004"] = "Un Pavillon de Complaisance ! Avec ça, même un douanier te tiendrait la passerelle. On met le cap sur le Bastion du Tampon Humide ?";
+_global.LDDF.ft.DR["92005"] = "Hisser le pavillon : cap sur le Bastion du Tampon Humide !";
+_global.LDDF.ft.DR["92004"] = "Un conseil pour la suite ?";
+_global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92003"] = "Au revoir.";
+_global.LDDF.ft.DQ["92050"] = "Dong. Dong. Dong. Toute la nuit ! Je n'ai pas fermé l'œil depuis la Coupure.";
+_global.LDDF.ft.DR["92050"] = "Je t'écoute.";
+_global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["92051"] = "Dans le Détroit, les Corbeaux du Mauvais Quart d'Heure dénoncent les passants, et les Frères Tire-la-Corde sonnent l'alerte.";
 _global.LDDF.ft.DR["92051"] = "Je t'écoute.";
 _global.LDDF.ft.DQ["92052"] = "Rapporte-moi six Pattes de Corbeau Pointeur et cinq Cordes de Cloche. En échange, je te donne la clé de la tour.";

@@ -1,6 +1,24 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
+_global.LDDF.ft.DR["93003"] = "Au revoir.";
+_global.LDDF.ft.DQ["93002"] = "La citadelle s'étend à l'est. Le pont-levis, au sud des remparts, descend vers les Douves du Triplicata. Le Quartier des Huissiers est tout au bout, encore plus à l'est : ne t'y présente pas seul.";
+_global.LDDF.ft.DR["93004"] = "C'est quoi, la Garde du Cerfa-XIII ?";
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
+_global.LDDF.ft.DR["93003"] = "Au revoir.";
+_global.LDDF.ft.DQ["93003"] = "Des chevaliers qui refusent de mourir tant que tu n'as pas visé leur formulaire en triple exemplaire. J'en connais un qui attend une signature depuis La Coupure.";
+_global.LDDF.ft.DR["93001"] = "Un conseil pour circuler ici ?";
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
+_global.LDDF.ft.DR["93003"] = "Au revoir.";
+_global.LDDF.ft.DQ["93004"] = "Un Blindage en Cuivre Ignifugé ! Avec ça sur la coque, les braises glissent. On met le cap sur la Caldeira des Forges Molles ?";
+_global.LDDF.ft.DR["93005"] = "Larguer les amarres : cap sur la Caldeira des Forges Molles !";
+_global.LDDF.ft.DR["93001"] = "Un conseil pour circuler ici ?";
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
+_global.LDDF.ft.DR["93003"] = "Au revoir.";
+_global.LDDF.ft.DQ["93050"] = "Trente ans que j'attends mon permis d'amarrage ! Les Rats d'Archives ont mangé mon dossier, page après page.";
+_global.LDDF.ft.DR["93050"] = "Je t'écoute.";
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
 _global.LDDF.ft.DR["93052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["93051"] = "Reprends-leur cinq Rognures d'Archives dans la citadelle, et quatre Formulaires Cerfa-XIII aux Inspecteurs en Imper ou aux Hallebardiers du Guichet.";
 _global.LDDF.ft.DR["93051"] = "Je t'écoute.";

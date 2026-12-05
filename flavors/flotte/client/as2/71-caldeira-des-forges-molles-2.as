@@ -1,6 +1,21 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.I["50444"] = {n: "Amulette Sauve-qui-Peut", t: 1, d: "Elle pointe toujours vers la sortie.", ep: 1, g: 66, l: 58, wd: true, fm: true, w: 5, p: 3480, s: 544, lr: [[111, 1, 0], [119, 31, 49], [125, 41, 66], [160, 3, 6]]};
+_global.LDDF.ft.IS["541"] = {n: "Panoplie du Souffleur de Braise", i: [50435, 50436, 50437, 50438, 50439]};
+_global.LDDF.ft.IS["542"] = {n: "Panoplie de Tôle Recuite", i: [50425, 50426, 50427, 50428, 50429]};
+_global.LDDF.ft.IS["543"] = {n: "Panoplie de la Trempe Oubliée", i: [50430, 50431, 50432, 50433, 50434]};
+_global.LDDF.ft.IS["544"] = {n: "Panoplie de l'Apprenti Fuyard", i: [50440, 50441, 50442, 50443, 50444]};
+_global.LDDF.ft.N["9041"] = {n: "Gaston Lescarbille", a: [3]};
+_global.LDDF.ft.DQ["94001"] = "Bienvenue à la Caldeira ! Pose pas ta main sur la rambarde : ici, même l'ombre est à quatre-vingts degrés.";
+_global.LDDF.ft.DR["94001"] = "C'est quoi, cette Guilde du Marteau Mou ?";
+_global.LDDF.ft.DR["94004"] = "Un conseil pour visiter le volcan ?";
+_global.LDDF.ft.DR["94002"] = "Reprendre la mer vers le Bastion du Tampon Humide.";
+_global.LDDF.ft.DR["94003"] = "Au revoir.";
+_global.LDDF.ft.DQ["94002"] = "Des forgerons qui ont oublié la trempe. Leurs épées plient comme des nouilles, mais va leur dire ! Ils te répondront que c'est ton ennemi qui est trop raide.";
+_global.LDDF.ft.DR["94004"] = "Un conseil pour visiter le volcan ?";
+_global.LDDF.ft.DR["94002"] = "Reprendre la mer vers le Bastion du Tampon Humide.";
+_global.LDDF.ft.DR["94003"] = "Au revoir.";
 _global.LDDF.ft.DQ["94003"] = "Vers l'ouest et le nord, ça chauffe : les Coulées de Laitier, la Plaine des Enclumes, puis la Corniche. Tout au bout, une grotte ; dedans, Maître Rognard. Et au sud, le Bassin de Trempe : le seul endroit frais de l'île.";
 _global.LDDF.ft.DR["94001"] = "C'est quoi, cette Guilde du Marteau Mou ?";
 _global.LDDF.ft.DR["94002"] = "Reprendre la mer vers le Bastion du Tampon Humide.";

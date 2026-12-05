@@ -1,8 +1,13 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
-_global.LDDF.ft.I["50663"] = {n: "Bottes de Fer Froid", t: 11, d: "On n'avance pas vite, mais on ne recule plus du tout.", ep: 5, g: 77, l: 88, wd: true, fm: true, w: 5, p: 5280, s: 562};
-_global.LDDF.ft.I["50664"] = {n: "Heaume aux Cornes de Givre", t: 16, d: "Les cornes ont poussé après, par accumulation.", ep: 16, g: 93, l: 90, wd: false, fm: true, w: 5, p: 5400, s: 562};
+_global.LDDF.ft.I["50655"] = {n: "Hache Engourdie", t: 19, d: "Sortie de la glace avec la main de son propriétaire. La main a été rendue.", ep: 14, g: 16, l: 87, wd: true, fm: true, w: 20, an: 17, p: 5220, lr: [[97, 31, 43], [100, 6, 10], [118, 42, 66], [125, 65, 105]], e: [13, 4, 1, 1, 35, 0, false, true]};
+_global.LDDF.ft.I["50656"] = {n: "Marteau à Ponctuer", t: 7, d: "Il met un point final à toutes les conversations.", ep: 18, g: 50, l: 89, wd: true, fm: true, w: 20, an: 15, tw: true, p: 5340, lr: [[97, 40, 55], [118, 43, 68], [138, 15, 25], [125, 60, 100]], e: [15, 5, 1, 1, 45, 0, false, true]};
+_global.LDDF.ft.I["50660"] = {n: "Gantelet à l'Anneau Coincé", t: 9, d: "L'anneau ne sort plus du gantelet, ni le gantelet de la glace.", ep: 18, g: 121, l: 85, wd: true, fm: true, w: 5, p: 5100, s: 562, lr: [[118, 41, 64], [125, 75, 120], [240, 4, 8]]};
+_global.LDDF.ft.I["50661"] = {n: "Collier de la Herse", t: 1, d: "Une herse en pendentif, pour fermer la discussion.", ep: 18, g: 116, l: 86, wd: true, fm: true, w: 5, p: 5160, s: 562, lr: [[111, 1, 0], [118, 42, 65], [125, 75, 125], [244, 4, 8]]};
+_global.LDDF.ft.I["50662"] = {n: "Ceinture de Plates Glacées", t: 10, d: "Elle tient le ventre, les reins et la température.", ep: 16, g: 110, l: 87, wd: true, fm: true, w: 5, p: 5220, s: 562, lr: [[118, 42, 66], [125, 78, 128], [241, 4, 8]]};
+_global.LDDF.ft.I["50663"] = {n: "Bottes de Fer Froid", t: 11, d: "On n'avance pas vite, mais on ne recule plus du tout.", ep: 5, g: 77, l: 88, wd: true, fm: true, w: 5, p: 5280, s: 562, lr: [[128, 1, 0], [118, 43, 67], [125, 80, 130], [161, 6, 12]]};
+_global.LDDF.ft.I["50664"] = {n: "Heaume aux Cornes de Givre", t: 16, d: "Les cornes ont poussé après, par accumulation.", ep: 16, g: 93, l: 90, wd: false, fm: true, w: 5, p: 5400, s: 562, lr: [[118, 44, 69], [125, 85, 135], [242, 4, 8], [243, 4, 8]]};
 _global.LDDF.ft.IS["561"] = {n: "Panoplie du Glaciologue Égaré", i: [50620, 50621, 50622, 50623, 50624]};
 _global.LDDF.ft.IS["562"] = {n: "Panoplie du Chevalier Congelé", i: [50660, 50661, 50662, 50663, 50664]};
 _global.LDDF.ft.IS["563"] = {n: "Panoplie du Docteur Casse-Tête", i: [50630, 50631, 50632, 50633, 50634]};

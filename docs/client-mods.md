@@ -116,3 +116,13 @@ info-bulles et la portée suivent les sorts du site, `mods/client/as2/60-site-sp
 les niveaux `l1..l6` des sorts du site. Mise à jour : `python3 -I scripts/solomonk_spells.py`, puis
 `python3 -I scripts/gen-site-spells-as.py`, `make patch-client` et `make reload-data` (serveur arrêté).
 Désactiver : `MOD_SITE_SPELLS=0` dans `mods/client/mods.env`, puis `make patch-client`.
+
+## MOD_FRUITS et MOD_ITEM_RANGES (5/12)
+
+- `MOD_FRUITS` (`57-fruits.as`, activé par `flavors/flotte/client.env`) : texte de l'effet 700 (« Tous vos sorts
+  frappent en Feu ») et élément du Fruit d'Écho mangé dans le grimoire / les infobulles de sorts. Le fruit mangé
+  arrive du serveur en case 20 : barre des bonbons en haut de l'écran (voir `docs/flavors.md`).
+- `MOD_ITEM_RANGES` (`58-item-ranges.as`) : fenêtre d'objet, onglet « Effets » : plages du modèle, lues dans le
+  champ `lr` des données de langue de l'objet (`[[effet, min, max], …]`, écrit par `scripts/build_flavor.py` pour
+  les objets d'un jeu). Exemplaire : « +26 Intelligence (11 à 35) » ; objet sans exemplaire (butin, recette) :
+  « +11 à 35 Intelligence ». Sans `lr` (objets Dofus d'origine) : affichage natif inchangé.
