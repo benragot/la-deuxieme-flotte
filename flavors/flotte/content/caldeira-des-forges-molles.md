@@ -71,16 +71,16 @@ Faiblesses : eau pour le Coq, le Souffleur, le Scarabée et Rognard ; air pour l
 
 ## 6. Panoplies (5 pièces, une par élément)
 
-**Panoplie du Souffleur de Braise** : Coiffe du Souffleur de Braise (65) ; Cape du Souffleur de Braise (66) ; Ceinture à Soufflets (67) ; Bottes Marche-sur-Braise (68) ; Amulette Dernière-Étincelle (69).
+**Panoplie du Souffleur de Braise** : Coiffe du Souffleur de Braise (65) ; Cape du Souffleur de Braise (66) ; Ceinture à Soufflets (67) ; Bottes Marche-sur-Braise (+1 PM, 68) ; Amulette Dernière-Étincelle (69).
 Bonus : 2 → intelligence 25, flatDamage 3 ; 3 → intelligence 45, flatDamage 5, vitality 30 ; 4 → intelligence 65, flatDamage 8, vitality 55 ; 5 → intelligence 90, flatDamage 12, vitality 90, pa 1.
 
-**Panoplie de Tôle Recuite** : Masque de Tôle Recuite (71) ; Cape de Tôle Recuite (72) ; Ceinture à Lames Molles (70) ; Sabots de Tôle Recuite (73) ; Anneau Écrou-Recuit (74).
+**Panoplie de Tôle Recuite** : Masque de Tôle Recuite (71) ; Cape de Tôle Recuite (72) ; Ceinture à Lames Molles (70) ; Sabots de Tôle Recuite (+1 PM, 73) ; Anneau Écrou-Recuit (74).
 Bonus : 2 → strength 25, crit 2 ; 3 → strength 45, crit 3, vitality 30 ; 4 → strength 65, crit 4, vitality 55, res_pct_fire 4, res_pct_earth 4, res_pct_neutral 4 ; 5 → strength 90, crit 6, vitality 90, res_pct_fire 4, res_pct_earth 4, res_pct_neutral 4, pa 1.
 
-**Panoplie de la Trempe Oubliée** : Coiffe de la Trempe Oubliée (59) ; Cape de la Trempe Oubliée (60) ; Ceinture Pschitt (61) ; Bottes du Bassin (62) ; Anneau du Dernier Bain (63).
+**Panoplie de la Trempe Oubliée** : Coiffe de la Trempe Oubliée (59) ; Cape de la Trempe Oubliée (60) ; Ceinture Pschitt (61) ; Bottes du Bassin (+1 PM, 62) ; Anneau du Dernier Bain (63).
 Bonus : 2 → chance 25, prospection 10 ; 3 → chance 45, prospection 18, vitality 30 ; 4 → chance 65, prospection 26, vitality 55, wisdom 15 ; 5 → chance 90, prospection 36, vitality 90, wisdom 15, pm 1.
 
-**Panoplie de l'Apprenti Fuyard** : Casque de l'Apprenti Fuyard (55) ; Cape Prise-dans-la-Porte (56) ; Slip Ignifugé (57) ; Bottes Prends-tes-Jambes (58) ; Amulette Sauve-qui-Peut (58).
+**Panoplie de l'Apprenti Fuyard** : Casque de l'Apprenti Fuyard (55) ; Cape Prise-dans-la-Porte (56) ; Slip Ignifugé (57) ; Bottes Prends-tes-Jambes (+1 PM, 58) ; Amulette Sauve-qui-Peut (58).
 Bonus : 2 → agility 25, initiative 60 ; 3 → agility 45, initiative 100, vitality 30 ; 4 → agility 65, initiative 150, vitality 55, crit 3 ; 5 → agility 90, initiative 220, vitality 90, crit 3, pm 1.
 
 ## 7. Donjon : La Fonderie des Lames Molles (Clé de la Fonderie)

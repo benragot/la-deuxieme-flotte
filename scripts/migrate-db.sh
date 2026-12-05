@@ -4,7 +4,7 @@
 #   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
-#   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) déjà possédées ; fruits élémentaires déjà possédés :
+#   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) et +1 PM aux bottes (îles 3-8) déjà possédées ; fruits élémentaires déjà possédés :
 #       effet d'élément (700) ajouté, sinon le client n'affiche aucun effet
 #   2. flotte : anciens objets « Mission … » / « Mission accomplie … » (2/12) -> PLAYER_QUEST, puis objets supprimés ;
 #      seulement une fois les nouvelles définitions chargées (make reload-data), sinon les anciens dialogues les cherchent
@@ -36,6 +36,15 @@ UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_
     SET B.ITEM_EFFECTS = CONCAT('6f#1#0#0#0d0+1,', B.ITEM_EFFECTS)
     WHERE T.ITEM_TYPE = 1 AND T.ITEM_TEMPLATE_ID >= 50000 AND T.ITEM_EFFECTS LIKE '6f#1#0#0#%'
       AND B.ITEM_EFFECTS NOT LIKE '6f#%' AND B.ITEM_EFFECTS NOT LIKE '%,6f#%';
+-- +1 PM des bottes des îles 3 à 8 (5/12), même principe (effet PM = 80, en tête des effets du modèle)
+UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
+    SET P.ITEM_EFFECTS = CONCAT_WS(',', '80#1#0#0#0d0+1', NULLIF(P.ITEM_EFFECTS, ''))
+    WHERE T.ITEM_TYPE = 11 AND T.ITEM_TEMPLATE_ID >= 50200 AND T.ITEM_EFFECTS LIKE '80#1#0#0#%'
+      AND P.ITEM_EFFECTS NOT LIKE '80#%' AND P.ITEM_EFFECTS NOT LIKE '%,80#%';
+UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_ID
+    SET B.ITEM_EFFECTS = CONCAT_WS(',', '80#1#0#0#0d0+1', NULLIF(B.ITEM_EFFECTS, ''))
+    WHERE T.ITEM_TYPE = 11 AND T.ITEM_TEMPLATE_ID >= 50200 AND T.ITEM_EFFECTS LIKE '80#1#0#0#%'
+      AND B.ITEM_EFFECTS NOT LIKE '80#%' AND B.ITEM_EFFECTS NOT LIKE '%,80#%';
 -- Fruits élémentaires (5/12) : l'effet 700 (élément des sorts, texte = nom de l'élément) est maintenant envoyé au
 -- client ; les exemplaires créés avant ne l'avaient pas. Copié du modèle, seulement s'il manque (idempotent).
 UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID

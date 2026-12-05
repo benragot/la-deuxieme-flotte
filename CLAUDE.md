@@ -243,7 +243,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   élémentaire = effet 700 sur le modèle (`"element"` dans le JSON) : `EffectsHandler#attackEffectId` convertit les
   dégâts 91-100 des **sorts** du mangeur (pas les armes). Affiché comme un bonbon : `FruitBuffEntry` envoyé en case 20
   (barre en haut), mod client `MOD_FRUITS` (texte de l'effet 700, élément dans le grimoire). Détails :
-  `docs/flavors.md`. Amulettes droppables des îles 2-8 : +1 PA (`migrate-db.sh` le donne aux exemplaires déjà possédés).
+  `docs/flavors.md`. Amulettes droppables des îles 2-8 : +1 PA ; bottes des îles 3-8 : +1 PM (`migrate-db.sh` les donne aux exemplaires déjà possédés).
 - **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
   milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de
   dégâts perdues, déplacement en cours qui glisse au-delà de sa case (la durée serveur d'un `Move`, 300 ms × (cases + 1),

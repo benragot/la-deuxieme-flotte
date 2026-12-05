@@ -36,9 +36,9 @@ Thibault : Majoration de Retard (+30 % dommages, bouclier 120) sous 80 % de vie,
 ## 4. Panoplies et armes
 
 - **Panoplie du Scribe Blindé** : Anneau de Papier Timbré (55), Amulette Plume-Blindée (56), Cape du Scribe Blindé (57), Ceinture à Classeurs (58), Casque du Scribe Blindé (60). Bonus 5 pièces : {'intelligence': 85, 'wisdom': 50, 'vitality': 85, 'dodge_pa': 10, 'dodge_pm': 10, 'pa': 1}.
-- **Panoplie du Douanier Zélé** : Médaille du Zèle (59), Ceinturon du Douanier (60), Bottes du Douanier Zélé (61), Melon du Douanier Zélé (64), Cape de la Fouille (63). Bonus 5 pièces : {'strength': 85, 'agility': 35, 'vitality': 80, 'crit': 5, 'po': 1, 'pm': 1}.
-- **Panoplie de l'Estafette Express** : Ceinture à Sacoches (47), Anneau du Pli Urgent (47), Casquette de l'Estafette (51), Ailes du Courrier Express (50), Bottes du Saute-Guichet (52). Bonus 5 pièces : {'agility': 78, 'vitality': 70, 'crit': 4, 'initiative': 150, 'pm': 1}.
-- **Panoplie du Percepteur des Douves** : Collier de Gouttes Fiscales (53), Anneau de Corail Taxé (48), Bottes d'Égoutier Assermenté (54), Tricorne du Percepteur (55), Cape des Douves (54). Bonus 5 pièces : {'chance': 80, 'prospection': 40, 'vitality': 75, 'flatDamage': 6, 'pa': 1}.
+- **Panoplie du Douanier Zélé** : Médaille du Zèle (59), Ceinturon du Douanier (60), Bottes du Douanier Zélé (+1 PM, 61), Melon du Douanier Zélé (64), Cape de la Fouille (63). Bonus 5 pièces : {'strength': 85, 'agility': 35, 'vitality': 80, 'crit': 5, 'po': 1, 'pm': 1}.
+- **Panoplie de l'Estafette Express** : Ceinture à Sacoches (47), Anneau du Pli Urgent (47), Casquette de l'Estafette (51), Ailes du Courrier Express (50), Bottes du Saute-Guichet (+1 PM, 52). Bonus 5 pièces : {'agility': 78, 'vitality': 70, 'crit': 4, 'initiative': 150, 'pm': 1}.
+- **Panoplie du Percepteur des Douves** : Collier de Gouttes Fiscales (53), Anneau de Corail Taxé (48), Bottes d'Égoutier Assermenté (+1 PM, 54), Tricorne du Percepteur (55), Cape des Douves (54). Bonus 5 pièces : {'chance': 80, 'prospection': 40, 'vitality': 75, 'flatDamage': 6, 'pa': 1}.
 - **Armes** : Marteau Tampon-Encreur (57, fire), Bardiche du Contentieux (61, earth), Arc à Accusé de Réception (50, air), Pelle à Douves (54, lifesteal_water).
 - **Hors panoplie** : Anneau du Visa Définitif, Pendule des Délais de Recours.
 
