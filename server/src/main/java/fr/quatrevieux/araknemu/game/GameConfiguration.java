@@ -175,6 +175,18 @@ public final class GameConfiguration {
     }
 
     /**
+     * Multiplier applied to the experience given by quest rewards (NPC action ADD_XP)
+     * Mod La Deuxième Flotte. The value should be a positive decimal number, other values are replaced by 1.0
+     *
+     * Default value : 1.0
+     */
+    public double questXpRate() {
+        final double rate = pool.decimal("quest.rate.xp", 1.0);
+
+        return rate > 0 ? rate : 1.0;
+    }
+
+    /**
      * Get player configuration
      */
     public PlayerConfiguration player() {

@@ -106,6 +106,17 @@ public final class NpcDialog implements Interaction {
     public void answer(int id) {
         for (Response response : current.responses) {
             if (response.id() == id) {
+                // Conditions may have changed between the display and the click (items removed, quest changed...)
+                if (!current.question.check(player) || !response.check(player)) {
+                    if (current.question.check(player)) {
+                        next(current.question);
+                    } else {
+                        stop();
+                    }
+
+                    return;
+                }
+
                 response.apply(player);
                 return;
             }

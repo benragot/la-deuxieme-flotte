@@ -98,6 +98,20 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void questXpRate() {
+        assertEquals(1.0, configuration.questXpRate());
+
+        setConfigValue("quest.rate.xp", "50");
+        assertEquals(50.0, configuration.questXpRate());
+
+        setConfigValue("quest.rate.xp", "0");
+        assertEquals(1.0, configuration.questXpRate());
+
+        setConfigValue("quest.rate.xp", "-2");
+        assertEquals(1.0, configuration.questXpRate());
+    }
+
+    @Test
     void fightRatesTimesTwenty() {
         setConfigValue("fight.rate.xp", "20");
         setConfigValue("fight.rate.drop", "20.0");

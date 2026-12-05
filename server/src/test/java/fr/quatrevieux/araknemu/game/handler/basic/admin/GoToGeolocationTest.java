@@ -64,6 +64,22 @@ class GoToGeolocationTest extends GameBaseCase {
     }
 
     @Test
+    void teleportToUnknownGeolocationShouldSendNoopError() throws Exception {
+        ExplorationPlayer player = explorationPlayer();
+        player.account().grant(Permission.ACCESS);
+        int mapId = player.map().id();
+
+        try {
+            handlePacket(new AdminMove(new Geolocation(-99, -99)));
+            fail("Expects ErrorPacket");
+        } catch (ErrorPacket e) {
+            assertEquals(new Noop().toString(), e.packet().toString());
+        }
+
+        assertEquals(mapId, player.map().id());
+    }
+
+    @Test
     void teleportNotAdmin() throws Exception {
         ExplorationPlayer player = explorationPlayer();
 

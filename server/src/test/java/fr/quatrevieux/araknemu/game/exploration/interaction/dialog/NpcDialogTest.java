@@ -32,12 +32,19 @@ import fr.quatrevieux.araknemu.network.game.out.dialog.DialogCreated;
 import fr.quatrevieux.araknemu.network.game.out.dialog.DialogCreationError;
 import fr.quatrevieux.araknemu.network.game.out.dialog.DialogLeaved;
 import fr.quatrevieux.araknemu.network.game.out.dialog.DialogQuestion;
+import fr.quatrevieux.araknemu.data.world.entity.environment.npc.Question;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.Response;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.Action;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.parameter.ParametersResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.NoSuchElementException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -167,6 +174,67 @@ class NpcDialogTest extends GameBaseCase {
 
         requestStack.assertLast(new DialogLeaved());
         assertFalse(player.interactions().busy());
+    }
+
+    @Test
+    void answerShouldRecheckConditionsAtClickTime() {
+        GameNpc npc = service.get(472);
+        player.interactions().start(new NpcDialog(player, npc));
+        NpcDialog dialog = player.interactions().get(NpcDialog.class);
+
+        AtomicBoolean allowed = new AtomicBoolean(true);
+        AtomicBoolean questionAllowed = new AtomicBoolean(true);
+        AtomicInteger applied = new AtomicInteger();
+
+        Action action = new Action() {
+            @Override
+            public boolean check(ExplorationPlayer player) {
+                return allowed.get();
+            }
+
+            @Override
+            public void apply(ExplorationPlayer player) {
+                applied.incrementAndGet();
+            }
+        };
+
+        NpcQuestion question = new NpcQuestion(
+            new Question(9999, new int[] {1}, new String[0], ""),
+            Collections.singletonList(new Response(1, Collections.singletonList(action))),
+            container.get(ParametersResolver.class),
+            p -> questionAllowed.get()
+        );
+
+        dialog.next(question);
+
+        // Item removed between display and click : nothing applied, question displayed again
+        allowed.set(false);
+        requestStack.clear();
+        dialog.forQuestion(9999).answer(1);
+
+        assertEquals(0, applied.get());
+        assertTrue(player.interactions().busy());
+        requestStack.assertLast(new DialogQuestion(question, question.responses(player), player));
+
+        // The question itself is no more available : dialog closed
+        allowed.set(true);
+        dialog.next(question);
+        questionAllowed.set(false);
+        dialog.forQuestion(9999).answer(1);
+
+        assertEquals(0, applied.get());
+        assertFalse(player.interactions().busy());
+        requestStack.assertLast(new DialogLeaved());
+
+        // Still valid : applied
+        allowed.set(true);
+        questionAllowed.set(true);
+        player.interactions().start(new NpcDialog(player, npc));
+        dialog = player.interactions().get(NpcDialog.class);
+        dialog.next(question);
+        dialog.forQuestion(9999).answer(1);
+
+        assertEquals(1, applied.get());
     }
 
     @Test

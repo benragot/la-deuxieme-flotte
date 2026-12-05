@@ -760,7 +760,7 @@ public final class GameModule implements ContainerModule {
                     new OpenBank.Factory(container.get(BankService.class)),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddObjects.Factory(container.get(ItemService.class)),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.RemoveObjects.Factory(),
-                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddExperience.Factory(),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddExperience.Factory(container.get(GameConfiguration.class).questXpRate()),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddKamas.Factory(),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.SavePosition.Factory(),
                     new StartQuest.Factory(container.get(QuestService.class)),

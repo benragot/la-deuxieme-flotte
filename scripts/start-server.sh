@@ -24,6 +24,7 @@ fi
 
 # Rates et options moteur : déjà chargés par env.sh depuis flavors/$FLAVOR/flavor.env
 export RATE_XP="${RATE_XP:-1.0}" RATE_DROP="${RATE_DROP:-1.0}" RATE_PODS="${RATE_PODS:-1.0}"
+export RATE_QUEST_XP="${RATE_QUEST_XP:-1.0}"
 export DB_NAME CRITICAL_FAILURE="${CRITICAL_FAILURE:-true}" RESTORE_LIFE="${RESTORE_LIFE:-false}"
 export RESTORE_LIFE_DEAD="${RESTORE_LIFE_DEAD:-false}"
 export DIALOG_CONDITIONS="${DIALOG_CONDITIONS:-false}"

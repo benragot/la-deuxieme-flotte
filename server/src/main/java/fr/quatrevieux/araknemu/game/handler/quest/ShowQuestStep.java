@@ -41,8 +41,15 @@ public final class ShowQuestStep extends AbstractPlayingPacketHandler<AskQuestSt
     public void handle(GameSession session, GamePlayer player, AskQuestStep packet) {
         final QuestTemplate quest = service.template(packet.questId());
 
-        if (quest != null && service.isActive(player, quest.id())) {
+        if (quest == null) {
+            return;
+        }
+
+        if (service.isActive(player, quest.id())) {
             session.send(new QuestStep(quest, objective -> service.isReached(player, objective)));
+        } else if (service.isFinished(player, quest.id())) {
+            // Finished quest : all objectives are done
+            session.send(new QuestStep(quest, objective -> true));
         }
     }
 

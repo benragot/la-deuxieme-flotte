@@ -87,11 +87,22 @@ class RewardActionsTest extends GameBaseCase {
     void addExperience() {
         long before = player.player().properties().experience().current();
 
-        Action action = new AddExperience.Factory().create(new ResponseAction(1, "ADD_XP", "1200"));
+        Action action = new AddExperience.Factory(1.0).create(new ResponseAction(1, "ADD_XP", "1200"));
         assertTrue(action.check(player));
         action.apply(player);
 
         assertEquals(before + 1200, player.player().properties().experience().current());
+    }
+
+    @Test
+    void addExperienceWithQuestRate() {
+        long before = player.player().properties().experience().current();
+
+        Action action = new AddExperience.Factory(50.0).create(new ResponseAction(1, "ADD_XP", "1200"));
+        action.apply(player);
+
+        assertEquals(before + 60000, player.player().properties().experience().current());
+        requestStack.assertLast(new Information(8, 60000L));
     }
 
     @Test
