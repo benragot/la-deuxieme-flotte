@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.fight.fighter.player;
 
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.fighter.BaseFighterLife;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterLife;
@@ -26,6 +27,7 @@ import fr.quatrevieux.araknemu.game.world.creature.Life;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.checkerframework.checker.index.qual.Positive;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
  * Handle life points for {@link PlayerFighter}
@@ -74,6 +76,24 @@ public final class PlayerFighterLife implements FighterLife {
         }
 
         return delegate.damage(caster, value, baseDamage);
+    }
+
+    @Override
+    public @NonNegative int heal(Fighter caster, @NonNegative int value, @Nullable Element element) {
+        if (delegate == null) {
+            throw new IllegalStateException("PlayerFighterLife must be initialized");
+        }
+
+        return delegate.heal(caster, value, element);
+    }
+
+    @Override
+    public @NonNegative int damage(Fighter caster, @NonNegative int value, @NonNegative int baseDamage, @Nullable Element element) {
+        if (delegate == null) {
+            throw new IllegalStateException("PlayerFighterLife must be initialized");
+        }
+
+        return delegate.damage(caster, value, baseDamage, element);
     }
 
     @Override

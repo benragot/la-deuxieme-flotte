@@ -21,6 +21,7 @@ package fr.quatrevieux.araknemu.game.fight.fighter.player;
 
 import fr.quatrevieux.araknemu.core.di.ContainerException;
 import fr.quatrevieux.araknemu.game.fight.Fight;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.event.FighterDie;
@@ -113,6 +114,38 @@ class PlayerFighterLifeTest extends FightBaseCase {
         assertSame(caster, ref.get().caster());
         assertSame(fighter, ref.get().fighter());
         assertEquals(-10, ref.get().value());
+    }
+
+    @Test
+    void damageWithElement() {
+        player.properties().life().set(100);
+        life.init();
+
+        AtomicReference<FighterLifeChanged> ref = new AtomicReference<>();
+        fight.dispatcher().add(FighterLifeChanged.class, ref::set);
+
+        assertEquals(10, life.damage(Mockito.mock(Fighter.class), 10, 10, Element.FIRE));
+        assertEquals(Element.FIRE, ref.get().element());
+        assertEquals(-10, ref.get().value());
+    }
+
+    @Test
+    void healWithElement() {
+        player.properties().life().set(50);
+        life.init();
+
+        AtomicReference<FighterLifeChanged> ref = new AtomicReference<>();
+        fight.dispatcher().add(FighterLifeChanged.class, ref::set);
+
+        assertEquals(10, life.heal(Mockito.mock(Fighter.class), 10, Element.WATER));
+        assertEquals(Element.WATER, ref.get().element());
+        assertEquals(10, ref.get().value());
+    }
+
+    @Test
+    void elementNotInit() {
+        assertThrows(IllegalStateException.class, () -> life.damage(fighter, 10, 10, Element.FIRE));
+        assertThrows(IllegalStateException.class, () -> life.heal(fighter, 10, Element.FIRE));
     }
 
     @Test

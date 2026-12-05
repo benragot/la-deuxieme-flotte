@@ -41,6 +41,24 @@ class FightPlacesTransformerTest extends TestCase {
     }
 
     @Test
+    void unserializeEmptyFirstTeam() {
+        int[][] places = transformer.unserialize("|fIftfe");
+
+        assertCount(2, places);
+        assertEquals(0, places[0].length);
+        assertEquals(3, places[1].length);
+    }
+
+    @Test
+    void unserializeEmptySecondTeam() {
+        int[][] places = transformer.unserialize("dKdv|");
+
+        assertCount(2, places);
+        assertEquals(2, places[0].length);
+        assertEquals(0, places[1].length);
+    }
+
+    @Test
     void unserializeError() {
         assertThrows(RuntimeException.class, () -> transformer.unserialize("  invalid  "));
     }

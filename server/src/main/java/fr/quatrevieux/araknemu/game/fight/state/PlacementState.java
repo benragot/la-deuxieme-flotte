@@ -54,6 +54,7 @@ import org.checkerframework.checker.nullness.util.NullnessUtil;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.stream.Collectors;
@@ -306,10 +307,16 @@ public final class PlacementState implements LeavableState, EventsSubscriber {
 
         for (Fighter fighter : fighters) {
             final FightCell joinCell = cellsGenerators
-                .computeIfAbsent(fighter.team(), team -> randomize
-                    ? PlacementCellsGenerator.randomized(fight.map(), team.startPlaces())
-                    : new PlacementCellsGenerator(fight.map(), team.startPlaces())
-                )
+                .computeIfAbsent(fighter.team(), team -> {
+                    final List<FightCell> opponentPlaces = fight.teams().stream()
+                        .filter(other -> other != team)
+                        .flatMap(other -> other.startPlaces().stream())
+                        .collect(Collectors.toList());
+
+                    return randomize
+                        ? PlacementCellsGenerator.randomized(fight.map(), team.startPlaces(), opponentPlaces)
+                        : new PlacementCellsGenerator(fight.map(), team.startPlaces(), opponentPlaces);
+                })
                 .next()
             ;
 

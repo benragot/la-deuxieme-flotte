@@ -84,6 +84,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -130,6 +131,60 @@ class PlacementStateTest extends FightBaseCase {
         assertThrows(InvalidFightStateException.class, () -> state.leave(fighter));
 
         state.changePlace(fighter, fight.map().get(0));
+    }
+
+    @Test
+    void startWithUnusableStartPlaceShouldNotTakeOpponentStartPlace() {
+        FightMap map = loadFightMap(10340);
+
+        // Find a blocked cell, and the walkable cell nearest to it
+        FightCell blocked = null;
+        FightCell nearest = null;
+        for (int i = 0; i < map.size() && blocked == null; ++i) {
+            if (map.get(i).walkable()) {
+                continue;
+            }
+
+            FightCell candidate = null;
+            int best = Integer.MAX_VALUE;
+            for (int j = 0; j < map.size(); ++j) {
+                if (map.get(j).walkable() && map.get(i).coordinate().distance(map.get(j)) < best) {
+                    best = map.get(i).coordinate().distance(map.get(j));
+                    candidate = map.get(j);
+                }
+            }
+
+            blocked = map.get(i);
+            nearest = candidate;
+        }
+
+        final FightCell blockedCell = blocked;
+        final FightCell opponentCell = nearest;
+
+        fight = new Fight(
+            1,
+            new ChallengeType(configuration.fight()),
+            map,
+            new ArrayList<>(Arrays.asList(
+                fight -> new SimpleTeam(fight, fighter = makePlayerFighter(player), Arrays.asList(blockedCell), 0),
+                fight -> new SimpleTeam(fight, makePlayerFighter(other), Arrays.asList(opponentCell), 1)
+            )),
+            new StatesFlow(
+                new NullState(),
+                new InitialiseState(),
+                state = new PlacementState(false),
+                new ActiveState()
+            ),
+            container.get(Logger.class),
+            ExecutorFactory.createSingleThread(),
+            container.get(ActionsFactory.Factory.class)
+        );
+
+        state.start(fight);
+
+        assertNotEquals(blockedCell.id(), fighter.cell().id());
+        assertNotEquals(opponentCell.id(), fighter.cell().id());
+        assertEquals(opponentCell.id(), fight.team(1).leader().cell().id());
     }
 
     @Test

@@ -150,6 +150,34 @@ class ClientTurnReadyModuleTest extends FightBaseCase {
     }
 
     @Test
+    void lateAcknowledgeShouldNotReleaseNextWait() throws Exception {
+        fight = createFight();
+        ClientTurnReadyModule module = new ClientTurnReadyModule(fight, 50);
+        startFight();
+
+        // First turn end : nobody answers, the timeout releases the wait
+        new EndFighterTurn().handle(session, new TurnEnd());
+        Thread.sleep(300);
+        assertFalse(module.waiting());
+        assertSame(other.fighter(), fight.turnList().current().get().fighter());
+
+        // Second wait, long enough to be observed
+        ClientTurnReadyModule slow = module;
+        module.await(other.fighter(), () -> {});
+        assertTrue(slow.waiting());
+
+        // Late "GT" of the first wait : ignored
+        module.ready(player.fighter());
+        module.ready(other.fighter());
+        assertTrue(module.waiting());
+
+        // "GT" of the second wait : releases
+        module.ready(player.fighter());
+        module.ready(other.fighter());
+        assertFalse(module.waiting());
+    }
+
+    @Test
     void fightStoppedDuringWaitShouldNotStartNextTurn() throws Exception {
         fight = createFight();
         ClientTurnReadyModule module = new ClientTurnReadyModule(fight, 10000);

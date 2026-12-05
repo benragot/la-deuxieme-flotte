@@ -27,7 +27,9 @@ import fr.quatrevieux.araknemu.network.game.out.fight.turn.TurnReady;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 
@@ -46,7 +48,11 @@ import java.util.concurrent.ScheduledFuture;
 public final class ClientTurnReadyModule implements FightModule {
     private final Fight fight;
     private final Duration timeout;
+    private static final int MAX_LATE = 3;
+
     private final Set<PlayerFighter> waiting = new HashSet<>();
+    /** Number of "GT" still expected from a client which missed a timeout : they must not release a later wait */
+    private final Map<PlayerFighter, Integer> late = new HashMap<>();
     private @Nullable Runnable next;
     private @Nullable ScheduledFuture<?> timer;
 
@@ -92,18 +98,33 @@ public final class ClientTurnReadyModule implements FightModule {
 
         this.next = next;
         fight.send(new TurnReady(ended));
-        timer = fight.schedule(this::release, timeout);
+        timer = fight.schedule(this::timeout, timeout);
     }
 
     /**
      * The client of the fighter has played all actions
      */
     public void ready(PlayerFighter fighter) {
+        // Players who left the fight will never answer
+        late.keySet().retainAll(fight.fighters().all());
+
+        final Integer debt = late.get(fighter);
+
+        // This "GT" answers to a previous turn, for which the timeout has already expired
+        if (debt != null) {
+            if (debt <= 1) {
+                late.remove(fighter);
+            } else {
+                late.put(fighter, debt - 1);
+            }
+
+            return;
+        }
+
         if (!waiting.remove(fighter)) {
             return;
         }
 
-        // Players who left the fight will never answer
         waiting.retainAll(fight.fighters().all());
 
         if (waiting.isEmpty()) {
@@ -116,6 +137,17 @@ public final class ClientTurnReadyModule implements FightModule {
      */
     public boolean waiting() {
         return next != null;
+    }
+
+    /**
+     * The timer has expired : remember the clients which did not answer, then start the next turn
+     */
+    private void timeout() {
+        for (PlayerFighter fighter : waiting) {
+            late.merge(fighter, 1, (old, one) -> Math.min(MAX_LATE, old + one));
+        }
+
+        release();
     }
 
     /**
