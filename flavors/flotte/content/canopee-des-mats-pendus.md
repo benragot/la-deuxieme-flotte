@@ -41,7 +41,7 @@ Butin (taux de base avant ×50, seuil de prospection) :
 - **Rebouteuse des Racines** : Carpelle Médicinale 62, Écorce de Grand-Mât 30, Lait de Palétuvier 2, Clé de la Cale du Dessus 2, Anneau Mèche-Courte 1, Ceinture de l'Artificier 1, Anneau de Palétuvier 1, Bâton de Rebouteuse 1
 - **Canonnier Tête-en-Bas** : Poudre à Rebours 60, Planche de Passerelle 35, Lait de Palétuvier 2, Chapeau d'Étoupe Fumante 1, Cape de Trajectoire Inverse 1, Bottes de Recul 1 (4/12 : panoplie intelligence complète hors donjon)
 - **Tonneau de Quart** : Tonneau de Fonction 55, Écorce de Grand-Mât 30, Galon d'Amiral Décousu 20 (110), Lait de Palétuvier 2, Amulette de la Souche 1, Ceinture de Bastingage 1, Casque du Tonneau de Quart 1, Cape-Hamac 1, Bottes du Plancher des Mâts 1, Hache d'Abordage Vertical 1, Masque de Planches 1
-- **Amiral Borgne-des-Deux-Yeux** : Double Bandeau de l'Amiral 80, Galon d'Amiral Décousu 60, Éperon Brise-Glace 5, Fruit du Cordage 4 (140), Bottes de Recul 2 (120)
+- **Amiral Borgne-des-Deux-Yeux** : Double Bandeau de l'Amiral 80, Galon d'Amiral Décousu 60, Éperon Brise-Glace 5, Fruit du Cordage 4 (100), Bottes de Recul 2 (120)
 
 ## 4. Sorts
 

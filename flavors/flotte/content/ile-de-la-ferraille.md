@@ -258,7 +258,7 @@ monsters:
       - { itemId: fer_ecrou_sacre_yvon, baseDropRate: 0.80, ppThreshold: 100 }
       - { itemId: fer_huile_de_coude, baseDropRate: 0.45, ppThreshold: 100 }
       - { itemId: fer_casque_chantier_cabosse, baseDropRate: 0.05, ppThreshold: 120 }
-      - { itemId: fer_fruit_coup_de_boulon, baseDropRate: 0.04, ppThreshold: 150 }
+      - { itemId: fer_fruit_coup_de_boulon, baseDropRate: 0.04, ppThreshold: 100 }
 
 ```
 
@@ -1187,7 +1187,7 @@ dungeon:
 echoFruit:
   id: fer_fruit_coup_de_boulon
   name: "Fruit du Coup-de-Boulon"
-  obtainMethod: "Drop rare sur Yvon Rouiller (baseDropRate: 0.04, ppThreshold: 150) ou via craft long avec 5x fer_ecrou_sacre_yvon."
+  obtainMethod: "Drop rare sur Yvon Rouiller (baseDropRate: 0.04, ppThreshold: 100) ou via craft long avec 5x fer_ecrou_sacre_yvon."
   passiveEffect:
     summary: "Augmente de +1 case la distance de poussée de tous les sorts du porteur qui appliquent une poussée."
     pipelineRule: "In combat pipeline hook `onBeforeApplyPush(caster, spell, pushCells)`: if caster has equipped `fer_fruit_coup_de_boulon` and `pushCells` is at least 1, set `pushCells = pushCells + 1`."
