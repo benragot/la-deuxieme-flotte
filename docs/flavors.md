@@ -254,17 +254,27 @@ table `PLAYER_FRUIT`, créée par `migrate-db.sh` et `000-init_mysql.sql`). Opti
 (`FRUIT_ITEM_TYPE=42` dans `flavors/flotte/flavor.env`, 0 = désactivé, défaut).
 
 - Bonus : les caractéristiques tirées de l'objet mangé (`stats`), affichées dans la colonne « dons » des
-  caractéristiques ; la vitalité monte la vie max (vie pleine gardée pleine à la connexion).
-- `"element": "fire"` (`earth`, `water`, `air`, `neutral`) : effet 700 dans `ITEM_EFFECTS` du modèle, jamais montré au
-  client ; tous les dégâts du mangeur (sorts et armes, dégâts directs 96-100 et vols de vie 91-95, poisons compris)
-  passent dans cet élément, donc calculés sur la caractéristique de l'élément et réduits par les résistances de la cible
-  (`EffectsHandler#attackEffectId`). Soins et autres effets inchangés. Seuls les joueurs : pas leurs invocations.
+  caractéristiques ; la vitalité monte la vie max (vie pleine gardée pleine à la connexion). Les effets spéciaux
+  (initiative, prospection, pods) s'appliquent comme ceux de l'équipement (`PlayerCharacteristics#setFruit`, gardés par
+  `rebuildSpecialEffects`).
+- `"element": "fire"` (`earth`, `water`, `air`, `neutral`) : effet 700 (`2bc#63#0#0#Feu`, texte = nom de l'élément) ;
+  tous les dégâts **des sorts** du mangeur (dégâts directs 96-100 et vols de vie 91-95, poisons compris) passent dans
+  cet élément, donc calculés sur la caractéristique de l'élément et réduits par les résistances de la cible
+  (`EffectsHandler#attackEffectId`, `cast.action() instanceof Spell`). Armes et corps à corps gardent leur élément.
+  Soins et autres effets inchangés. Seuls les joueurs : pas leurs invocations.
+- Affichage (comme les bonbons) : le serveur envoie le fruit mangé en case 20 (`FruitBuffEntry`, id `0x7FFFFFF0`,
+  jamais stocké ; `OAKO` au `GameJoined` et à chaque repas, `OR` avant le remplacement) → barre des bonbons en haut
+  de l'écran (`dofus.graphics.gapi.ui.Buff`), clic = ses effets. Mod client `MOD_FRUITS` (`57-fruits.as`, activé par
+  `flavors/flotte/client.env`) : texte de l'effet 700 « Tous vos sorts frappent en #4 », et grimoire/infobulles de
+  sorts avec les dégâts dans l'élément du fruit (`Spell#getSpellLevelText` 0 et 1).
 - Les fruits ne se mangent pas en combat (placement compris).
 - Fruits élémentaires (sans caractéristiques), lâchés par les boss à 4 %, 100 de prospection : Fruit de la Glaise
   (terre, 50149, Duc de la Moutarde), Fruit du Ressac (eau, 50246, Père Fulgence), Fruit de la Braise (feu, 50448,
   Maître Rognard), Fruit du Grand Large (air, 50546, Amiral Borgne). Les 8 fruits d'île (stats) : 100 de prospection.
 - Garde de `build_flavor.py` : un fruit sans `stats` ni `element` = erreur ; `element` hors fruit = erreur ; type 23 refusé.
-- Migration : un fruit encore porté dans un emplacement de Dofus revient dans l'inventaire (`migrate-db.sh`).
-- Tests : `FruitTest`, `EffectsHandlerTest#applyDamageWithFruitElement`, `GameConfigurationTest`.
+- Migration (`migrate-db.sh`) : un fruit encore porté dans un emplacement de Dofus revient dans l'inventaire ; les
+  fruits élémentaires déjà possédés reçoivent l'effet 700 (sinon aucun effet affiché) ; les amulettes des îles 2-8
+  déjà possédées reçoivent le +1 PA.
+- Tests : `FruitTest`, `EffectsHandlerTest#applyDamageWithFruitElement` / `#attackEffectId`, `GameConfigurationTest`.
 
 Amulettes droppables des îles 2 à 8 : `+1 PA` (`"pa": [1, 1]`), cumulable avec le PA du bonus 5 pièces des panoplies.

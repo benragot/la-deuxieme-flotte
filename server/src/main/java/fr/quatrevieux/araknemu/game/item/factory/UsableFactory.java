@@ -73,7 +73,7 @@ public final class UsableFactory implements ItemFactory {
         final EffectMapper<CharacteristicEffect> fruitMapper = fruitMapper(type);
 
         if (fruitMapper != null) {
-            return new FruitItem(template, type, fruitMapper.create(template.effects(), maximize));
+            return new FruitItem(template, type, fruitMapper.create(template.effects(), maximize), specialEffectEffectMapper.create(template.effects(), maximize));
         }
 
         return create(template, type, template.effects());
@@ -84,7 +84,7 @@ public final class UsableFactory implements ItemFactory {
         final EffectMapper<CharacteristicEffect> fruitMapper = fruitMapper(type);
 
         if (fruitMapper != null) {
-            return new FruitItem(template, type, fruitMapper.create(effects, false));
+            return new FruitItem(template, type, fruitMapper.create(effects, false), specialEffectEffectMapper.create(effects, false));
         }
 
         return create(template, type, effects);

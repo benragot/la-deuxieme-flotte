@@ -32,6 +32,8 @@ import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterData;
 import fr.quatrevieux.araknemu.game.fight.map.BattlefieldCell;
 import fr.quatrevieux.araknemu.game.fight.turn.Turn;
+import fr.quatrevieux.araknemu.game.item.type.FruitItem;
+import fr.quatrevieux.araknemu.game.spell.Spell;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
 import fr.quatrevieux.araknemu.game.spell.effect.target.EffectTarget;
 import org.apache.logging.log4j.Logger;
@@ -116,7 +118,7 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
 
         for (FightCastScope.EffectScope effect : cast.effects()) {
             final SpellEffect spellEffect = effect.effect();
-            final int effectId = attackEffectId(cast.caster(), spellEffect.effect());
+            final int effectId = attackEffectId(cast.caster(), cast.action(), spellEffect.effect());
             final EffectHandler handler = handlers.get(effectId);
 
             if (handler == null) {
@@ -146,23 +148,17 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
     }
 
     /**
-     * Call {@link fr.quatrevieux.araknemu.game.fight.castable.effect.buff.BuffListHooks#onCastTarget(FightCastScope)}
-     * on each target.
-     *
-     * If a target is changed (by calling {@link CastScope#replaceTarget(FighterData, FighterData)}),
-     * new targets will also be called
-     */
-    /**
      * Mod La Deuxième Flotte : a player who has eaten an elemental fruit inflicts all its damage
-     * (direct damage 96-100 and steal life 91-95, of spells and weapons) in the element of the fruit
+     * of spells (direct damage 96-100 and steal life 91-95) in the element of the fruit.
+     * Weapons and close combat keep their element.
      *
      * @return The effect id to use for find the handler
      */
-    static int attackEffectId(Fighter caster, int effectId) {
+    static int attackEffectId(Fighter caster, Castable action, int effectId) {
         final boolean damage = effectId >= 96 && effectId <= 100;
         final boolean stealLife = effectId >= 91 && effectId <= 95;
 
-        if ((!damage && !stealLife) || !(caster instanceof PlayerFighter)) {
+        if ((!damage && !stealLife) || !(action instanceof Spell) || !(caster instanceof PlayerFighter)) {
             return effectId;
         }
 
@@ -172,19 +168,18 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
             return effectId;
         }
 
-        final int damageEffect;
-
-        switch (element) {
-            case WATER: damageEffect = 96; break;
-            case EARTH: damageEffect = 97; break;
-            case AIR: damageEffect = 98; break;
-            case FIRE: damageEffect = 99; break;
-            default: damageEffect = 100; break;
-        }
+        final int damageEffect = FruitItem.damageEffectOf(element);
 
         return stealLife ? damageEffect - 5 : damageEffect;
     }
 
+    /**
+     * Call {@link fr.quatrevieux.araknemu.game.fight.castable.effect.buff.BuffListHooks#onCastTarget(FightCastScope)}
+     * on each target.
+     *
+     * If a target is changed (by calling {@link CastScope#replaceTarget(FighterData, FighterData)}),
+     * new targets will also be called
+     */
     private void applyCastTarget(FightCastScope cast) {
         Set<Fighter> visitedTargets = Collections.emptySet();
 

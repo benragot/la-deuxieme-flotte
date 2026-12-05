@@ -4,6 +4,8 @@
 #   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
+#   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) déjà possédées ; fruits élémentaires déjà possédés :
+#       effet d'élément (700) ajouté, sinon le client n'affiche aucun effet
 #   2. flotte : anciens objets « Mission … » / « Mission accomplie … » (2/12) -> PLAYER_QUEST, puis objets supprimés ;
 #      seulement une fois les nouvelles définitions chargées (make reload-data), sinon les anciens dialogues les cherchent
 set -euo pipefail
@@ -24,6 +26,26 @@ if [[ "$FLAVOR" == flotte ]]; then
     mariadb "$DB_NAME" <<'SQL'
 UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
     SET P.POSITION = -1 WHERE T.ITEM_TYPE = 42 AND P.POSITION BETWEEN 0 AND 34;
+-- +1 PA des amulettes des îles 2 à 8 (5/12) : les exemplaires déjà possédés le reçoivent aussi (le modèle seul ne
+-- change que les nouveaux drops). Idempotent : seulement si l'objet n'a encore aucun effet PA (6f).
+UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
+    SET P.ITEM_EFFECTS = CONCAT('6f#1#0#0#0d0+1,', P.ITEM_EFFECTS)
+    WHERE T.ITEM_TYPE = 1 AND T.ITEM_TEMPLATE_ID >= 50000 AND T.ITEM_EFFECTS LIKE '6f#1#0#0#%'
+      AND P.ITEM_EFFECTS NOT LIKE '6f#%' AND P.ITEM_EFFECTS NOT LIKE '%,6f#%';
+UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_ID
+    SET B.ITEM_EFFECTS = CONCAT('6f#1#0#0#0d0+1,', B.ITEM_EFFECTS)
+    WHERE T.ITEM_TYPE = 1 AND T.ITEM_TEMPLATE_ID >= 50000 AND T.ITEM_EFFECTS LIKE '6f#1#0#0#%'
+      AND B.ITEM_EFFECTS NOT LIKE '6f#%' AND B.ITEM_EFFECTS NOT LIKE '%,6f#%';
+-- Fruits élémentaires (5/12) : l'effet 700 (élément des sorts, texte = nom de l'élément) est maintenant envoyé au
+-- client ; les exemplaires créés avant ne l'avaient pas. Copié du modèle, seulement s'il manque (idempotent).
+UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
+    SET P.ITEM_EFFECTS = CONCAT_WS(',', NULLIF(P.ITEM_EFFECTS, ''),
+        SUBSTRING_INDEX(SUBSTRING(T.ITEM_EFFECTS, LOCATE('2bc#', T.ITEM_EFFECTS)), ',', 1))
+    WHERE T.ITEM_TYPE = 42 AND T.ITEM_EFFECTS LIKE '%2bc#%' AND P.ITEM_EFFECTS NOT LIKE '%2bc#%';
+UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_ID
+    SET B.ITEM_EFFECTS = CONCAT_WS(',', NULLIF(B.ITEM_EFFECTS, ''),
+        SUBSTRING_INDEX(SUBSTRING(T.ITEM_EFFECTS, LOCATE('2bc#', T.ITEM_EFFECTS)), ',', 1))
+    WHERE T.ITEM_TYPE = 42 AND T.ITEM_EFFECTS LIKE '%2bc#%' AND B.ITEM_EFFECTS NOT LIKE '%2bc#%';
 SQL
     mariadb "$DB_NAME" <<'SQL'
 START TRANSACTION;

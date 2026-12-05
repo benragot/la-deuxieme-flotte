@@ -142,20 +142,27 @@ class EffectsHandlerTest extends FightBaseCase {
 
     @Test
     void attackEffectId() {
-        assertEquals(96, EffectsHandler.attackEffectId(player.fighter(), 96));
-        assertEquals(91, EffectsHandler.attackEffectId(player.fighter(), 91));
+        final Spell spell = Mockito.mock(Spell.class);
+        final fr.quatrevieux.araknemu.game.fight.castable.Castable weapon = Mockito.mock(fr.quatrevieux.araknemu.game.fight.castable.Castable.class);
+
+        assertEquals(96, EffectsHandler.attackEffectId(player.fighter(), spell, 96));
+        assertEquals(91, EffectsHandler.attackEffectId(player.fighter(), spell, 91));
 
         player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.FIRE, false);
 
-        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), 96));
-        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), 100));
-        assertEquals(94, EffectsHandler.attackEffectId(player.fighter(), 91));
-        assertEquals(108, EffectsHandler.attackEffectId(player.fighter(), 108)); // heal unchanged
-        assertEquals(96, EffectsHandler.attackEffectId(other.fighter(), 96)); // only the eater
+        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), spell, 96));
+        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), spell, 100));
+        assertEquals(94, EffectsHandler.attackEffectId(player.fighter(), spell, 91));
+        assertEquals(108, EffectsHandler.attackEffectId(player.fighter(), spell, 108)); // heal unchanged
+        assertEquals(96, EffectsHandler.attackEffectId(other.fighter(), spell, 96)); // only the eater
 
         player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.NEUTRAL, false);
-        assertEquals(100, EffectsHandler.attackEffectId(player.fighter(), 97));
-        assertEquals(95, EffectsHandler.attackEffectId(player.fighter(), 92));
+        assertEquals(100, EffectsHandler.attackEffectId(player.fighter(), spell, 97));
+        assertEquals(95, EffectsHandler.attackEffectId(player.fighter(), spell, 92));
+
+        // Spells only : weapons keep their element
+        assertEquals(97, EffectsHandler.attackEffectId(player.fighter(), weapon, 97));
+        assertEquals(92, EffectsHandler.attackEffectId(player.fighter(), weapon, 92));
     }
 
     @Test

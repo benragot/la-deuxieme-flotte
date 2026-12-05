@@ -74,6 +74,10 @@ class FruitTest extends GameBaseCase {
         dataSet.pushItemTemplate(new ItemTemplate(90002, 42, "Fruit de la Braise", 10, Collections.singletonList(
             new ItemTemplateEffectEntry(Effect.CHANGE_ATTACK_ELEMENT, 99, 0, 0, "0d0+99")
         ), 1, "", 0, null, 0));
+        dataSet.pushItemTemplate(new ItemTemplate(90003, 42, "Fruit du Cordage", 10, Arrays.asList(
+            new ItemTemplateEffectEntry(Effect.ADD_AGILITY, 5, 0, 0, "0d0+5"),
+            new ItemTemplateEffectEntry(Effect.ADD_INITIATIVE, 150, 0, 0, "0d0+150")
+        ), 1, "", 0, null, 0));
 
         player = explorationPlayer();
         service = container.get(FruitService.class);
@@ -100,9 +104,17 @@ class FruitTest extends GameBaseCase {
         assertNull(((FruitItem) fruit).element());
         assertEquals(10, ((FruitItem) fruit).bonus().get(Characteristic.STRENGTH));
 
-        // The element (effect 700) is not sent to the client
-        assertEquals(0, fire.effects().size());
+        // The element is shown with effect 700 and the element name as text
+        assertEquals(1, fire.effects().size());
+        assertEquals(Effect.CHANGE_ATTACK_ELEMENT, fire.effects().get(0).toTemplate().effect());
+        assertEquals(99, fire.effects().get(0).toTemplate().min());
+        assertEquals("Feu", fire.effects().get(0).toTemplate().text());
+        assertEquals(0, ((FruitItem) fire).specials().size());
         assertEquals(Element.FIRE, ((FruitItem) fire).element());
+
+        final FruitItem initiative = (FruitItem) itemService.create(90003);
+        assertEquals(1, initiative.specials().size());
+        assertEquals(2, initiative.effects().size());
     }
 
     @Test
@@ -139,6 +151,42 @@ class FruitTest extends GameBaseCase {
         final PlayerFruit saved = container.get(PlayerFruitRepository.class).get(PlayerFruit.forPlayer(player.id()));
         assertEquals(90001, saved.itemTemplateId());
         assertEquals(2, saved.effects().size());
+
+        // Shown in the buff bar of the client
+        requestStack.assertOne("OAKO" + Integer.toHexString(FruitBuffEntry.ID) + "~15f91~1~14~76#a#0#0#0d0+10,7d#14#0#0#0d0+20");
+    }
+
+    @Test
+    void initiativeAndBuffBarReplaced() throws Exception {
+        final int initiative = player.player().properties().characteristics().initiative();
+
+        eat(90003);
+
+        assertEquals(150, player.player().properties().characteristics().specials().get(fr.quatrevieux.araknemu.game.player.characteristic.SpecialEffects.Type.INITIATIVE));
+
+        // Kept when the stuff specials are rebuilt
+        player.player().properties().characteristics().rebuildSpecialEffects();
+        assertEquals(150, player.player().properties().characteristics().specials().get(fr.quatrevieux.araknemu.game.player.characteristic.SpecialEffects.Type.INITIATIVE));
+        assertTrue(player.player().properties().characteristics().initiative() > initiative);
+
+        requestStack.clear();
+        eat(90002);
+
+        assertEquals(0, player.player().properties().characteristics().specials().get(fr.quatrevieux.araknemu.game.player.characteristic.SpecialEffects.Type.INITIATIVE));
+        requestStack.assertOne("OR" + FruitBuffEntry.ID);
+        requestStack.assertOne("OAKO" + Integer.toHexString(FruitBuffEntry.ID) + "~15f92~1~14~2bc#63#0#0#Feu");
+    }
+
+    @Test
+    void loadSendsTheBuffOnGameJoined() throws Exception {
+        eat(90002);
+        requestStack.clear();
+
+        service.load(player.player());
+        requestStack.assertEmpty();
+
+        player.player().dispatch(new fr.quatrevieux.araknemu.game.player.event.GameJoined());
+        requestStack.assertOne("OAKO" + Integer.toHexString(FruitBuffEntry.ID) + "~15f92~1~14~2bc#63#0#0#Feu");
     }
 
     @Test

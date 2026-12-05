@@ -35,6 +35,9 @@ import fr.quatrevieux.araknemu.game.world.creature.characteristics.DefaultCharac
 import fr.quatrevieux.araknemu.game.world.creature.characteristics.MutableCharacteristics;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Characteristic map for player
  * This class will handle aggregation of stats, and computed stats
@@ -52,6 +55,7 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
     private Characteristics stuff;
     private Characteristics fruit = new DefaultCharacteristics();
     private @Nullable Element fruitElement = null;
+    private List<SpecialEffect> fruitSpecials = Collections.emptyList();
 
     public PlayerCharacteristics(Dispatcher dispatcher, GamePlayer player, Player entity) {
         this(dispatcher, player, entity, 1.0);
@@ -110,8 +114,29 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
      * @param notify Dispatch {@link CharacteristicsChanged} (false while loading the player)
      */
     public void setFruit(Characteristics characteristics, @Nullable Element element, boolean notify) {
+        setFruit(characteristics, Collections.emptyList(), element, notify);
+    }
+
+    /**
+     * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
+     *
+     * @param characteristics The characteristics bonus
+     * @param specials The special effects of the fruit (ex: initiative), applied like the ones of the stuff
+     * @param element The attack element of the spells, or null to keep the element of each damage
+     * @param notify Dispatch {@link CharacteristicsChanged} (false while loading the player)
+     */
+    public void setFruit(Characteristics characteristics, List<SpecialEffect> specials, @Nullable Element element, boolean notify) {
+        for (SpecialEffect effect : fruitSpecials) {
+            effect.relieve(player);
+        }
+
         this.fruit = characteristics;
         this.fruitElement = element;
+        this.fruitSpecials = specials;
+
+        for (SpecialEffect effect : fruitSpecials) {
+            effect.apply(player);
+        }
 
         if (notify) {
             dispatcher.dispatch(new CharacteristicsChanged());
@@ -225,6 +250,10 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
         }
 
         player.inventory().itemSets().applySpecials(player);
+
+        for (SpecialEffect effect : fruitSpecials) {
+            effect.apply(player);
+        }
     }
 
     /**

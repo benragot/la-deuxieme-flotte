@@ -26,10 +26,13 @@ import fr.quatrevieux.araknemu.data.living.repository.player.PlayerFruitReposito
 import fr.quatrevieux.araknemu.data.value.ItemTemplateEffectEntry;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
-import fr.quatrevieux.araknemu.game.item.effect.CharacteristicEffect;
+import fr.quatrevieux.araknemu.game.item.effect.ItemEffect;
 import fr.quatrevieux.araknemu.game.item.type.FruitItem;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
+import fr.quatrevieux.araknemu.game.player.event.GameJoined;
 import fr.quatrevieux.araknemu.game.player.event.PlayerLoaded;
+import fr.quatrevieux.araknemu.network.game.out.object.AddItem;
+import fr.quatrevieux.araknemu.network.game.out.object.DestroyItem;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
@@ -37,7 +40,8 @@ import java.util.stream.Collectors;
 
 /**
  * Fruits d'Écho (mod La Deuxième Flotte) : a player keeps the bonus of the last eaten fruit, for ever.
- * Eating another fruit replaces it (characteristics and attack element).
+ * Eating another fruit replaces it (characteristics, special effects and attack element of the spells).
+ * The client shows the fruit in its buff bar ({@link FruitBuffEntry}).
  */
 public final class FruitService implements EventsSubscriber {
     private final PlayerFruitRepository repository;
@@ -55,13 +59,23 @@ public final class FruitService implements EventsSubscriber {
      * The item must be removed from the inventory by the caller
      */
     public void eat(GamePlayer player, FruitItem fruit) {
-        final List<ItemTemplateEffectEntry> effects = fruit.characteristics().stream()
-            .map(CharacteristicEffect::toTemplate)
+        final List<ItemTemplateEffectEntry> effects = fruit.effects().stream()
+            .map(ItemEffect::toTemplate)
             .collect(Collectors.toList())
         ;
+        final boolean hadFruit = repository.has(PlayerFruit.forPlayer(player.id()));
 
         repository.add(new PlayerFruit(player.id(), fruit.template().id(), effects));
-        apply(player, fruit);
+        player.properties().characteristics().setFruit(fruit.bonus(), fruit.specials(), fruit.element(), true);
+
+        // Buff bar of the client : replace the previous fruit
+        final FruitBuffEntry entry = new FruitBuffEntry(fruit);
+
+        if (hadFruit) {
+            player.send(new DestroyItem(entry));
+        }
+
+        player.send(new AddItem(entry));
     }
 
     /**
@@ -83,8 +97,11 @@ public final class FruitService implements EventsSubscriber {
                 final FruitItem fruitItem = (FruitItem) item;
                 final boolean fullLife = player.properties().life().current() >= player.properties().life().max();
 
-                player.properties().characteristics().setFruit(fruitItem.bonus(), fruitItem.element(), false);
+                player.properties().characteristics().setFruit(fruitItem.bonus(), fruitItem.specials(), fruitItem.element(), false);
                 player.properties().life().reinit(fullLife);
+
+                // Show the fruit in the buff bar, once the inventory is sent to the client
+                player.dispatcher().add(GameJoined.class, event -> player.send(new AddItem(new FruitBuffEntry(fruitItem))));
             } else {
                 logger.warn("The eaten fruit {} of player {} is no more a fruit item : ignored", fruit.itemTemplateId(), player.id());
             }
@@ -108,9 +125,5 @@ public final class FruitService implements EventsSubscriber {
                 }
             },
         };
-    }
-
-    private void apply(GamePlayer player, FruitItem fruit) {
-        player.properties().characteristics().setFruit(fruit.bonus(), fruit.element());
     }
 }

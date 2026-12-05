@@ -28,6 +28,7 @@ import flavor_maps as fm  # noqa: E402
 
 ROOT = c.ROOT
 ELEMENT_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98}
+ELEMENT_NAME_FR = {"neutral": "Neutre", "earth": "Terre", "fire": "Feu", "water": "Eau", "air": "Air"}
 # Characteristic.id() = ordinal + 8 (base 32 dans MONSTER_TEMPLATE.CHARACTERISTICS)
 CHAR = {"pa": 8, "pm": 9, "strength": 10, "wisdom": 12, "chance": 13, "agility": 14, "intelligence": 15,
         "summons": 17, "dodge_pa": 28, "dodge_pm": 29}
@@ -210,8 +211,9 @@ def item_effects(it: dict) -> str:
     for k, (lo, hi) in it.get("stats", {}).items():
         out.append(item_effect(ITEM_STAT[k], lo, hi))
     if it.get("element"):
+        # texte = nom de l'élément, affiché par le client (« Tous vos sorts frappent en #4 », mod MOD_FRUITS)
         dmg = ELEMENT_DAMAGE[it["element"]]
-        out.append(item_effect(CHANGE_ATTACK_ELEMENT, dmg, dmg))
+        out.append(f"{CHANGE_ATTACK_ELEMENT:x}#{dmg:x}#0#0#{ELEMENT_NAME_FR[it['element']]}")
     return ",".join(out)
 
 
