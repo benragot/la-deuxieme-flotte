@@ -692,7 +692,7 @@ shipUpgrades:
 | ID | Nom | Type | Niv. | PA | PO | Élément & Jet | Stats clés |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `fer_dague_ouvre_boite` | Dague Ouvre-Boîte | `dagger` | 9 | 3 | 1–1 | Air (7–11) | Agilité, Crit |
-| `fer_baguette_soudeur` | Baguette du Soudeur | `wand` | 12 | 4 | 2–4 | Feu (9–14) | Intelligence, Sagesse |
+| `fer_baguette_soudeur` | Baguette du Soudeur | `wand` | 12 | 4 | 2–4 | Feu (14–21) | Intelligence, Sagesse |
 | `fer_marteau_cle_de_douze` | Marteau Clé-de-Douze | `hammer` | 15 | 4 | 1–1 | Terre (11–16) + Neutre (4–6) | Force, Vitalité |
 | `fer_pelle_a_gravats` | Pelle à Gravats | `shovel` | 17 | 4 | 1–1 | Eau (12–18, vol de vie) | Chance, Prospection |
 

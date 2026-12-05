@@ -5,7 +5,8 @@
 // langue portent « lr » ([[effet, min, max], …], max 0 = valeur fixe ; écrit par scripts/build_flavor.py),
 // l'onglet affiche chaque effet du modèle :
 //  - exemplaire : « +26 Intelligence (11 à 35) » (valeur tirée, puis plage possible) ;
-//  - sans exemplaire : « +11 à 35 Intelligence » (texte natif de l'effet avec deux paramètres).
+//  - sans exemplaire : « +11 à 35 Intelligence » (texte natif de l'effet avec deux paramètres) ;
+//  - dégâts d'une arme : ligne native (elle montre déjà la plage).
 // Les effets de l'exemplaire absents du modèle (ex. élément d'un Fruit d'Écho) suivent, inchangés.
 // Les lignes restent des dofus.datacenter.Effect (ItemViewerItem en lit couleur, icône d'élément…) : seule
 // leur description est remplacée, par une propriété posée sur l'instance.
@@ -56,7 +57,9 @@ _global.LDDF.register("item-ranges", function(loader)
          }
          var base;
          var d;
-         if (r[2] > r[1])
+         // Dégâts / vols de vie / soins d'une arme (91 à 101, 108) : la ligne native montre déjà « 11 à 35 »
+         var weaponLine = (r[0] >= 91 && r[0] <= 101) || r[0] == 108;
+         if (r[2] > r[1] && !(weaponLine && found != undefined))
          {
             if (found != undefined)
             {

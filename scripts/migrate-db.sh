@@ -4,7 +4,8 @@
 #   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
-#   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) et +1 PM aux bottes (îles 3-8) déjà possédées ; fruits élémentaires déjà possédés :
+#   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) et +1 PM aux bottes (îles 3-8) déjà possédées ; dégâts
+#       des armes possédées alignés sur le modèle (armes feu renforcées le 5/12) ; fruits élémentaires déjà possédés :
 #       effet d'élément (700) ajouté, sinon le client n'affiche aucun effet
 #   2. flotte : anciens objets « Mission … » / « Mission accomplie … » (2/12) -> PLAYER_QUEST, puis objets supprimés ;
 #      seulement une fois les nouvelles définitions chargées (make reload-data), sinon les anciens dialogues les cherchent
@@ -45,6 +46,20 @@ UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_
     SET B.ITEM_EFFECTS = CONCAT_WS(',', '80#1#0#0#0d0+1', NULLIF(B.ITEM_EFFECTS, ''))
     WHERE T.ITEM_TYPE = 11 AND T.ITEM_TEMPLATE_ID >= 50200 AND T.ITEM_EFFECTS LIKE '80#1#0#0#%'
       AND B.ITEM_EFFECTS NOT LIKE '80#%' AND B.ITEM_EFFECTS NOT LIKE '%,80#%';
+-- Dégâts d'arme (5/12, armes feu renforcées) : la 1re ligne de dégâts (effets 91-100, hex 5b-64) est copiée telle
+-- quelle du modèle dans chaque exemplaire ; on la réaligne sur le modèle si elle diffère (même effet). Idempotent.
+UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
+    SET P.ITEM_EFFECTS = CONCAT(SUBSTRING_INDEX(T.ITEM_EFFECTS, ',', 1),
+        SUBSTRING(P.ITEM_EFFECTS, CHAR_LENGTH(SUBSTRING_INDEX(P.ITEM_EFFECTS, ',', 1)) + 1))
+    WHERE T.ITEM_TEMPLATE_ID >= 50000 AND T.ITEM_EFFECTS REGEXP '^(5[b-f]|6[0-4])#'
+      AND SUBSTRING_INDEX(P.ITEM_EFFECTS, '#', 1) = SUBSTRING_INDEX(T.ITEM_EFFECTS, '#', 1)
+      AND SUBSTRING_INDEX(P.ITEM_EFFECTS, ',', 1) <> SUBSTRING_INDEX(T.ITEM_EFFECTS, ',', 1);
+UPDATE BANK_ITEM B JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = B.ITEM_TEMPLATE_ID
+    SET B.ITEM_EFFECTS = CONCAT(SUBSTRING_INDEX(T.ITEM_EFFECTS, ',', 1),
+        SUBSTRING(B.ITEM_EFFECTS, CHAR_LENGTH(SUBSTRING_INDEX(B.ITEM_EFFECTS, ',', 1)) + 1))
+    WHERE T.ITEM_TEMPLATE_ID >= 50000 AND T.ITEM_EFFECTS REGEXP '^(5[b-f]|6[0-4])#'
+      AND SUBSTRING_INDEX(B.ITEM_EFFECTS, '#', 1) = SUBSTRING_INDEX(T.ITEM_EFFECTS, '#', 1)
+      AND SUBSTRING_INDEX(B.ITEM_EFFECTS, ',', 1) <> SUBSTRING_INDEX(T.ITEM_EFFECTS, ',', 1);
 -- Fruits élémentaires (5/12) : l'effet 700 (élément des sorts, texte = nom de l'élément) est maintenant envoyé au
 -- client ; les exemplaires créés avant ne l'avaient pas. Copié du modèle, seulement s'il manque (idempotent).
 UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID

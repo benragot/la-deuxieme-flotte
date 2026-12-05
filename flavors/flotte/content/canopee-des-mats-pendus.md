@@ -83,7 +83,7 @@ Le Gabier Funambule et le Perroquet Muté viennent du tableau de l'humain ; le T
 ## 6. Armes et hors panoplie
 
 - **Arc à Poulie Folle** (niv. 66, 4 PA, PO 2–7) : air 24–35 ; Agi 32–52, CC 2–4, Ini 80–140
-- **Bâton de Rebouteuse** (niv. 75, 4 PA, PO 1–2) : fire 29–41 ; Int 36–57, Sag 18–30, Dom 4–7
+- **Bâton de Rebouteuse** (niv. 75, 4 PA, PO 1–2) : fire 38–54 ; Int 36–57, Sag 18–30, Dom 4–7
 - **Hache d'Abordage Vertical** (niv. 80, 4 PA, PO 1–1) : earth 32–45 + neutral 8–12 ; For 38–60, Vit 45–75, CC 2–4
 - **Sabre de Gabier Assoiffé** (niv. 72, 4 PA, PO 1–1) : lifesteal_water 26–38 ; Cha 35–56, Vit 40–70, CC 2–3
 - **Amulette Boussole Contrariée** (niv. 70) : +1 PA, Cha 24–38, Agi 24–38, Sag 15–25

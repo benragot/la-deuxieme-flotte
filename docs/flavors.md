@@ -278,5 +278,7 @@ table `PLAYER_FRUIT`, créée par `migrate-db.sh` et `000-init_mysql.sql`). Opti
 - Tests : `FruitTest`, `EffectsHandlerTest#applyDamageWithFruitElement` / `#attackEffectId`, `GameConfigurationTest`.
 
 Amulettes droppables des îles 2 à 8 : `+1 PA` (`"pa": [1, 1]`), cumulable avec le PA du bonus 5 pièces des panoplies.
+Armes feu renforcées (5/12) : dégâts ×1,3 à ×1,5, au niveau des armes force (terre + neutre) du même niveau + 10 %.
+Les armes possédées reprennent les dégâts du modèle au démarrage (`migrate-db.sh`, 1re ligne de dégâts).
 Bottes des îles 3 à 8 (toutes, 5/12) : `+1 PM` (`"pm": [1, 1]`, en tête des `stats`), cumulable avec le PM des panoplies.
 Les exemplaires déjà possédés reçoivent ce PA/PM au démarrage (`migrate-db.sh`, idempotent).
