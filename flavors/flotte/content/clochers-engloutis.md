@@ -35,7 +35,7 @@ Boss (`CloFulgence.groovy`) : bouclier et +20 % de dommages sous 70 % de vie, un
 | Crachat de Gouttière | 3 | 1-4 | Pa | damage water 13 18 |
 | Chute de Pierre | 4 | 1-1 | Pa | damage earth 24 32 |
 | Peau de Granit | 3 | 0-0 | Pa | shield 45 2 |
-| Cantique Tiède | 4 | 0-5 | Pa | heal 13 17 |
+| Cantique Tiède | 4 | 0-5 | Pa | heal 20 26 |
 | Fausse Note | 3 | 1-5 | Pa | damage fire 16 22 |
 | Minute de Silence | 3 | 1-4 | Pa | damage air 11 15 ; pa_loss 1 1 |
 | Hallebarde Protocolaire | 4 | 1-2 | Pa | damage earth 23 31 ; push 1 |
