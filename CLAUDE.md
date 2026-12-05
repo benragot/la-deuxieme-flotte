@@ -146,7 +146,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 - **La Deuxième Flotte, île 1 (30/11)** : `flavors/flotte/content/ile-de-la-ferraille.json` (+ dossier de design `.md`).
   Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 175) : `PLAYER_RACE` est la seule table `PLAYER*`
   que `reset-db.sh` accepte dans un calque SQL. Monstres/sorts 5001+, groupes 90001+, IA Groovy `server/scripts/ai/Fer*.groovy`
-  (`fight.ai.scripts.path`, rechargées à chaque combat, erreurs seulement au combat → tester avec le bot :
+  (`fight.ai.scripts.path`, chargées au premier combat qui les utilise : modifier un `.groovy` exige `make restart`, erreurs seulement au combat → tester avec le bot :
   `FLAVOR=flotte REALM_PORT=14444 python3 -I scripts/bot.py run --max-group-ratio 3`, zone par jeu dans `dofusbot/bot.py#ZONES_BY_FLAVOR`).
   Le client ne connaît pas ces monstres/sorts : `MOD_FLAVOR_TEXTS` (calque `flavors/<jeu>/client/as2`, passé à
   `patch-client-mods.py --as2-extra`) fournit noms et niveaux. Liens entre cartes : beaucoup de bords n'ont pas de
@@ -227,6 +227,16 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ;
   écourter une attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action
   au GKK ou à sa durée (`Move` 300 ms/case, `Cast` 500 ms) : pas de blocage possible par le client.
+- **Audit de nuit (5/12)** : IA scriptées — `clone()` partageait la liste d'actions entre monstres (pipeline qui
+  grossit à chaque combat) et un `whether` imbriqué remontait au niveau supérieur (soigneur seul qui fuyait) :
+  corrigé dans `GeneratorBuilder`/`AbstractScriptingAiBuilderFactory`, `FlotteAiScriptsTest` charge toutes les IA.
+  Boss : `h:1` (`MAX_SUMMONED_CREATURES`, `max_summons`) sinon aucune invocation de monstre. XP des quêtes :
+  `quest.rate.xp` (`RATE_QUEST_XP=50` pour flotte, exporté par `start-server.sh`). `GA;100` vers un joueur porte
+  l'élément (tests amont adaptés). GT tardif ignoré, pas de soin en quittant le placement, cases de placement
+  manquantes = case libre la plus proche (plus de tirage au hasard). Générateur : réponse « Parlons de la
+  traversée. » chez les passeurs, déclencheurs vers la même carte écartés (`keep_internal`), arrivées hors
+  passage, places de combat praticables (`room.places`), sous-zones neuves (`subareas`), icônes uniques entre
+  îles, gardes soin/Fruit/articles. Options `--lenient`, `--content-dir`, `--out` (tests hors dépôt).
 - **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
   milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de
   dégâts perdues, déplacement en cours qui glisse au-delà de sa case (la durée serveur d'un `Move`, 300 ms × (cases + 1),

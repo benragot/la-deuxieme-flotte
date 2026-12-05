@@ -10,7 +10,7 @@
     "subareas": {"161": [838, 825, 812, 852, 839, 826, 813, 800, 853, 840, 827, 814, 801, 854, 841, 1194, 815, 802, 855, 842, 829, 816, 803], "1101": [856, 843, 830, 817, 804], "1102": [844, 831, 818, 845, 832, 819, 833]},
     "_maps": "Cartes recyclées : l'île des Wabbits (sous-zone 161) du client 1.29, 35 cartes contiguës. Les sorties vers le reste du monde Dofus sont coupées.",
     "maps": [812, 825, 838, 800, 813, 826, 839, 852, 801, 814, 827, 840, 853, 802, 815, 1194, 841, 854, 803, 816, 829, 842, 855, 804, 817, 830, 843, 856, 818, 831, 844, 819, 832, 845, 833],
-    "start": {"map": 819, "cell": 175, "_doc": "plage sud (0,3), où accoste l'épave ; respawn et statue aussi ici"},
+    "start": {"map": 819, "cell": 175, "_doc": "plage sud (1,3), où accoste l'épave ; respawn et statue aussi ici"},
     "_layout": "Agencement : l'île entière est retournée gauche-droite (chaque carte en miroir, cases, pentes, déclencheurs et placements de combat compris) et reçoit ses propres coordonnées (x = origin_x - x d'origine, y = y d'origine - origin_y : de (-2,-4) au nord à (0,4) au sud). Toutes les cases de ce fichier (départ, PNJ) sont celles des cartes FINALES, après miroir. superarea : carte du monde propre au jeu (clips/maps/<id>.swf du client, dessinée par scripts/build_flavor_worldmap.py).",
     "mirror": true,
     "sun_links": true,

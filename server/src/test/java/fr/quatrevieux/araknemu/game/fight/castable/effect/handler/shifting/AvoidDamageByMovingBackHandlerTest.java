@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.castable.effect.handler.shifting;
 import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.FightBuff;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
@@ -215,7 +216,7 @@ class AvoidDamageByMovingBackHandlerTest extends FightBaseCase {
         assertEquals(15, target.life().max() - target.life().current());
         assertEquals(150, target.cell().id());
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -15));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -15, Element.NEUTRAL));
     }
 
     @Test

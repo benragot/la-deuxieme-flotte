@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.turn.action.closeCombat;
 import fr.quatrevieux.araknemu.core.di.ContainerException;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.closeCombat.CloseCombatValidator;
 import fr.quatrevieux.araknemu.game.fight.fighter.ActiveFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.PlayableFighter;
@@ -329,7 +330,7 @@ class CloseCombatTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.usedActionPoints(fighter, 4),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.NEUTRAL)
         );
     }
 
@@ -357,7 +358,7 @@ class CloseCombatTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.usedActionPoints(fighter, 4),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.NEUTRAL)
         );
     }
 
@@ -387,7 +388,7 @@ class CloseCombatTest extends FightBaseCase {
         requestStack.assertAll(
             ActionEffect.criticalHitCloseCombat(fighter),
             ActionEffect.usedActionPoints(fighter, 4),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.NEUTRAL)
         );
     }
 
@@ -416,7 +417,7 @@ class CloseCombatTest extends FightBaseCase {
         requestStack.assertAll(
             ActionEffect.criticalHitCloseCombat(fighter),
             ActionEffect.usedActionPoints(fighter, 4),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.NEUTRAL)
         );
     }
 

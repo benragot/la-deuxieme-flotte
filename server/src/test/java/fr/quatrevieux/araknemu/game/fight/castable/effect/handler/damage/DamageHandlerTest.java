@@ -91,7 +91,7 @@ class DamageHandlerTest extends FightBaseCase {
 
         assertBetween(10, 15, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test
@@ -113,7 +113,7 @@ class DamageHandlerTest extends FightBaseCase {
 
         assertEquals(10, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10, Element.AIR));
     }
 
     @Test
@@ -175,7 +175,7 @@ class DamageHandlerTest extends FightBaseCase {
 
         assertEquals(8, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -8));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -8, Element.AIR));
     }
 
     @Test
@@ -193,8 +193,8 @@ class DamageHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, fight.map().get(122));
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -10));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -10, Element.AIR));
     }
 
     @Test
@@ -230,15 +230,15 @@ class DamageHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, caster.cell());
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -20));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(166).fighter(), -18));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(151).fighter(), -16));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(165).fighter(), -14));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(179).fighter(), -13));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(222).fighter(), -11));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(250).fighter(), -9));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(292).fighter(), -6));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(320).fighter(), -5));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -20, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(166).fighter(), -18, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(151).fighter(), -16, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(165).fighter(), -14, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(179).fighter(), -13, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(222).fighter(), -11, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(250).fighter(), -9, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(292).fighter(), -6, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, fight.map().get(320).fighter(), -5, Element.AIR));
     }
 
     @Test
@@ -301,7 +301,7 @@ class DamageHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, target.cell());
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50, Element.AIR));
         requestStack.assertNotContainsPrefix("GA;100;1;1");
 
         assertTrue(target.dead());
@@ -368,7 +368,7 @@ class DamageHandlerTest extends FightBaseCase {
 
         assertBetween(10, 15, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test
@@ -399,7 +399,7 @@ class DamageHandlerTest extends FightBaseCase {
 
         assertBetween(10, 15, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test

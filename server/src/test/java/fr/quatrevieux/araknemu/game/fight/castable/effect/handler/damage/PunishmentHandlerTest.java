@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.spell.Spell;
@@ -91,7 +92,7 @@ class PunishmentHandlerTest extends FightBaseCase {
 
         assertBetween(29, 44, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.NEUTRAL));
     }
 
     @Test
@@ -113,7 +114,7 @@ class PunishmentHandlerTest extends FightBaseCase {
 
         assertEquals(29, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29, Element.NEUTRAL));
     }
 
     @ParameterizedTest
@@ -138,7 +139,10 @@ class PunishmentHandlerTest extends FightBaseCase {
 
         assertEquals(expectedDamage, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -expectedDamage));
+        requestStack.assertLast(expectedDamage == 0
+            ? ActionEffect.alterLifePoints(caster, target, 0)
+            : ActionEffect.alterLifePoints(caster, target, -expectedDamage, Element.NEUTRAL)
+        );
     }
 
     public static Stream<Arguments> provideLifeAndExpectedDamage() {
@@ -237,7 +241,7 @@ class PunishmentHandlerTest extends FightBaseCase {
 
         assertEquals(29, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29, Element.NEUTRAL));
     }
 
     @Test
@@ -255,8 +259,8 @@ class PunishmentHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, fight.map().get(122));
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -29));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -29));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -29, Element.NEUTRAL));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -29, Element.NEUTRAL));
     }
 
     @Test
@@ -274,7 +278,7 @@ class PunishmentHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, target.cell());
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50, Element.NEUTRAL));
         requestStack.assertNotContainsPrefix("GA;100;1;1");
 
         assertTrue(target.dead());

@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.castable.effect.handler.misc;
 import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.FightBuff;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
@@ -207,7 +208,7 @@ class ApplySpellOnStartTurnHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             new ActionEffect(208, target, target.cell().id(), 1001, "11,1,1", 1),
-            ActionEffect.alterLifePoints(target, target, -damage)
+            ActionEffect.alterLifePoints(target, target, -damage, Element.EARTH)
         );
     }
 
@@ -238,7 +239,7 @@ class ApplySpellOnStartTurnHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             new ActionEffect(208, target, target.cell().id(), 1001, "11,1,1", 5),
-            ActionEffect.alterLifePoints(target, target, -damage)
+            ActionEffect.alterLifePoints(target, target, -damage, Element.EARTH)
         );
     }
 

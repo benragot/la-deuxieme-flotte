@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.castable.effect.handler.object;
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.fight.module.CommonEffectsModule;
 import fr.quatrevieux.araknemu.game.spell.SpellService;
@@ -164,7 +165,7 @@ class TrapTest extends FightBaseCase {
             ActionEffect.trapTriggered(caster, target, fight.map().get(123), container.get(SpellService.class).get(65).level(3)),
             new RemoveZone(trap),
             new UpdateCells(UpdateCells.Data.reset(123)),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.EARTH)
         );
     }
 
@@ -195,7 +196,7 @@ class TrapTest extends FightBaseCase {
             ActionEffect.trapTriggered(caster, target, fight.map().get(123), container.get(SpellService.class).get(65).level(3)),
             new RemoveZone(trap),
             new UpdateCells(UpdateCells.Data.reset(123)),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.EARTH)
         );
     }
 
@@ -226,7 +227,7 @@ class TrapTest extends FightBaseCase {
             ActionEffect.trapTriggered(caster, target, fight.map().get(123), container.get(SpellService.class).get(65).level(3)),
             new RemoveZone(trap),
             new UpdateCells(UpdateCells.Data.reset(123)),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.EARTH)
         );
     }
 

@@ -95,7 +95,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertBetween(29, 44, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test
@@ -117,7 +117,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertEquals(29, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29, Element.AIR));
     }
 
     @ParameterizedTest
@@ -142,7 +142,10 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertEquals(expectedDamage, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -expectedDamage));
+        requestStack.assertLast(expectedDamage == 0
+            ? ActionEffect.alterLifePoints(caster, target, 0)
+            : ActionEffect.alterLifePoints(caster, target, -expectedDamage, Element.AIR)
+        );
     }
 
     public static Stream<Arguments> provideLifeAndExpectedDamage() {
@@ -236,7 +239,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertEquals(29, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -29, Element.AIR));
     }
 
     @Test
@@ -254,8 +257,8 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, fight.map().get(122));
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -29));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -29));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -29, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -29, Element.AIR));
     }
 
     @Test
@@ -273,7 +276,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, target.cell());
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50, Element.AIR));
         requestStack.assertNotContainsPrefix("GA;100;1;1");
 
         assertTrue(target.dead());
@@ -340,7 +343,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertBetween(29, 44, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test
@@ -371,7 +374,7 @@ class PercentLifeDamageHandlerTest extends FightBaseCase {
 
         assertBetween(29, 44, damage);
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR));
     }
 
     @Test

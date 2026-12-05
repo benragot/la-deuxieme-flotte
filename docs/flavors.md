@@ -60,7 +60,8 @@ Fichiers de carte et carte du monde (client du jeu seulement, jamais `client/`) 
 Règles : identifiants propres au jeu (monstres et sorts 5001+, objets 50001+, panoplies 501+, PNJ 9001+, questions et
 réponses 90101+, groupes 90001+) ; sprites et races empruntés à des monstres du client (`gfx_from`, `race_from`),
 animations à des sorts existants (`sprite_from`), icônes à des objets (`icon_from`), apparences à des PNJ (`look_from`) ; IA = script Groovy
-`server/scripts/ai/<Nom>.groovy` (nom = classe en majuscules, 12 caractères max), rechargé à chaque combat.
+`server/scripts/ai/<Nom>.groovy` (nom = classe en majuscules, 12 caractères max), chargé au premier combat qui l'utilise : modifier un script
+exige un redémarrage du serveur (`make restart`) ou `fight.ai.scripts.hot-reload = true`.
 Les cartes et déclencheurs d'origine sont lus dans la base de référence `araknemu_clean` (`--source-db`) pour que la
 sortie reste déterministe. Assertions : sorts/monstres/groupes référencés existants, IA présentes, groupes sur l'île.
 
@@ -75,28 +76,29 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
   y = y d'origine + 6). Décor rappelant les Wabbits remplacé (`decor` : statues -> tour à canon / épave, maison
   Wabbit -> maison, murets à oreilles -> rochers, carottes -> caisses / tonneaux, piliers -> fourneau de métal ;
   repérés par leur part d'usage dans les sous-zones Wabbit, choix vérifiés sur des planches ffdec). Les cases du
-  JSON (départ, PNJ) sont celles des cartes finales. Départ et respawn : plage sud, carte 819 (0,3) case 175.
+  JSON (départ, PNJ) sont celles des cartes finales. Départ et respawn : plage sud, carte 819 (1,3) case 175.
   73 liens d'origine + 39 liens générés (les cartes 803/804 étaient inaccessibles, le passage 831 -> 830 exigeait
   l'objet 960) ; vérifié : les 119 déclencheurs partent et arrivent sur des cases praticables, 35/35 cartes
   atteignables depuis le départ, bot 12/12 combats sur 33 cartes.
 - Carte du monde : super-zone 10 « L'Archipel de la Coupure » (`AREA.SUPERAREA_ID` = 10 : la téléportation MJ par
   la carte cherche dans cette super-zone), `clips/maps/10.swf` dessiné (île, zones, épave, village, casse d'Yvon,
   îles inconnues dans la brume).
-- Zones (sud -> nord) : village sans monstre (y -4..-2) ; Plage aux Pious (y -5, 1 Piou par groupe : un niveau 1
+- Zones (nord y=-4 -> sud y=4 ; sous-zones 161 Terrils de la Casse, 1101 Plage aux Pious, 1102 Village du Dégrippant,
+  champ `subareas` du JSON) : village sans monstre au sud ; Plage aux Pious (1 Piou par groupe : un niveau 1
   gagne, deux Pious le battent) ; Dunes de la Casse (Pious + Rats) ; Cimetière des Coques (Rats, Crabes, Marmites) ;
-  Parvis des Vis-Sans-Fin (Crabes, Marmites, Écrous-Batons) ; Yvon Rouiller et sa garde sur la carte 825 (pointe
+  Parvis des Vis-Sans-Fin (Crabes, Marmites, Écrous-Bâtons) ; Yvon Rouiller et sa garde sur la carte 825 (pointe
   nord) en attendant le donjon.
 - IA : `FerKiter` (Piou : tire puis recule), `FerRusher` (Rat : retrait PA puis morsure, ne recule pas), `FerTank`
   (Crabe : bouclier, se colle), `FerHealer` (Marmite : soigne sous 65 %, repousse au contact), `FerPusher`
-  (Écrou-Baton : poussée, graissage), `FerYvon` (bouclier sous 90 %, invoque un Rat s'il a moins de 2 alliés).
-- Objets (34, ids 50001-50034, extraits du dossier de design) : 12 ressources, 2 consommables (soin hors combat),
-  la clef, les voiles, 4 armes, 13 équipements, 2 panoplies (501 Goudron-et-Plumes, 502 Brico-Lourd), le Fruit du
-  Coup-de-Boulon (type Dofus, sans effet pour l'instant). Drops des monstres = taux et prospection du design.
+  (Écrou-Bâton : poussée, graissage), `FerYvon` (bouclier sous 90 %, invoque un Rat s'il a moins de 2 alliés).
+- Objets (42, ids 50001-50042, extraits du dossier de design) : 12 ressources, 2 consommables (soin hors combat),
+  la clef, les voiles, 4 armes, 21 équipements, 2 panoplies (501 Goudron-et-Plumes, 502 Brico-Lourd), le Fruit du
+  Coup-de-Boulon (type Dofus : vitalité et intelligence). Drops des monstres = taux et prospection du design.
 - PNJ : Jean-Marteau de la Bricole (plage d'arrivée, 819 case 146) et Gertrude du Dégrippant (village, 832 case 256),
   répliques du design et texte d'introduction de leur quête.
 - Panoplies (1/12, hors dossier de design) : Soudeur Fou (intelligence, niv. 11-14, pièces rouges du Piou Rouge,
   avec l'Amulette Louche-Chaude) et Marée Noire (chance, niv. 13-17, pièces bleues du Piou Bleu, avec l'Anneau
-  Rondelle-du-Bonheur) ; +1 PA à 5 pièces. Pièces en drop sur Marmite, Écrou-Baton et Yvon.
+  Rondelle-du-Bonheur) ; +1 PA à 5 pièces. Pièces en drop sur Marmite, Écrou-Bâton et Yvon.
 - Décor remplacé : garde-fous de taille et de blocage dans `build_flavor.py` (`check_decor`, `unblock_paths`,
   `check_layout`), tailles des objets par `scripts/gfx_bounds.py`.
 - Soleils : les deux îles passent le garde-fou `dead_suns` de `build_flavor.py` (chaque soleil visible change de carte) ;

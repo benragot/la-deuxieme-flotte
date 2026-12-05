@@ -40,6 +40,7 @@ _global.LDDF.register("flavor-texts", function(loader)
       for (var k in o) { r[k] = o[k]; }
       r.x = p[0];
       r.y = p[1];
+      if (p[2] != undefined) { r.sa = p[2]; }
       return r;
    };
    // Super-zone du jeu : la carte du monde charge clips/maps/<super-zone>.swf

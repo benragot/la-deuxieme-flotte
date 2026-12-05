@@ -46,10 +46,17 @@ public final class FightPlacesTransformer implements Transformer<@NonNegative in
         }
 
         try {
-            return Arrays.stream(StringUtils.splitPreserveAllTokens(serialize, "|", 2))
+            final @NonNegative int[][] places = Arrays.stream(StringUtils.splitPreserveAllTokens(serialize, "|", 2))
                 .map(this::parseTeamPlaces)
                 .toArray(int[][]::new)
             ;
+
+            // No placement at all (e.g. "" or "|") : the map has no fight places
+            if (Arrays.stream(places).allMatch(team -> team.length == 0)) {
+                return new int[0][];
+            }
+
+            return places;
         } catch (RuntimeException e) {
             throw new TransformerException("Cannot parse places '" + serialize + "'", e);
         }

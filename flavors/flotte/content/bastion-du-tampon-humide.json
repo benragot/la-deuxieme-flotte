@@ -12,6 +12,8 @@
     "arrival": {"map": 9466, "cell": 419, "_doc": "Falaise du Préavis, pointe ouest : arrivée du bateau et point de retour"},
     "mirror": true,
     "sun_links": true,
+    "keep_internal": [[9463, 189], [9463, 364]],
+    "_keep_internal": "Escaliers de la carte 9463 (téléports internes d'origine) : sans eux 46 cartes sont coupées",
     "origin": [-5, -16],
     "superarea": {"id": 10, "name": "L'Archipel de la Coupure"},
     "_decor": "Bannières à couronne et fanions rouges -> toiles unies ; donjon du château -> tour ; zaaps -> globe du Cadastre ; zaapis -> piles de registres et caisses ; statues, panneaux et halles des hôtels de vente -> étagères de registres, pot, maisons.",

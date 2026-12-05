@@ -28,6 +28,7 @@ import fr.quatrevieux.araknemu.game.GameBaseCase;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMap;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.fight.builder.ChallengeBuilder;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.spell.SpellConstraintsValidator;
 import fr.quatrevieux.araknemu.game.fight.castable.closeCombat.CloseCombatValidator;
 import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
@@ -303,7 +304,7 @@ public class FunctionalTest extends GameBaseCase {
         int damage = other.fighter().life().max() - other.fighter().life().current();
 
         assertBetween(4, 15, damage);
-        requestStack.assertOne(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -damage));
+        requestStack.assertOne(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -damage, Element.FIRE));
 
         nextTurn();
 
@@ -323,7 +324,7 @@ public class FunctionalTest extends GameBaseCase {
         other.fighter().turn().terminate();
         requestStack.assertOne(ActionEffect.criticalHitSpell(other.fighter(), other.fighter().spells().get(3)));
         requestStack.assertOne(ActionEffect.usedActionPoints(other.fighter(), 5));
-        requestStack.assertOne(ActionEffect.alterLifePoints(other.fighter(), player.fighter(), -8));
+        requestStack.assertOne(ActionEffect.alterLifePoints(other.fighter(), player.fighter(), -8, Element.FIRE));
         assertEquals(player.fighter().life().max() - 8, player.fighter().life().current());
 
         nextTurn();
@@ -373,7 +374,7 @@ public class FunctionalTest extends GameBaseCase {
         damage = baseLife - player.fighter().life().current();
 
         assertBetween(1, 4, damage);
-        requestStack.assertOne(ActionEffect.alterLifePoints(other.fighter(), player.fighter(), -damage));
+        requestStack.assertOne(ActionEffect.alterLifePoints(other.fighter(), player.fighter(), -damage, Element.NEUTRAL));
         nextTurn();
 
         castNormal(3, fight.map().get(95));

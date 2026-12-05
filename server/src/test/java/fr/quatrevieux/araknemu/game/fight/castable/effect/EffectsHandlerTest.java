@@ -110,7 +110,7 @@ class EffectsHandlerTest extends FightBaseCase {
 
         handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15));
+        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15, Element.NEUTRAL));
         Mockito.verify(logger).warn(
             "Hook {} not found when casting {}. Ignoring...",
             404,
@@ -133,7 +133,7 @@ class EffectsHandlerTest extends FightBaseCase {
 
         handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15));
+        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15, Element.NEUTRAL));
     }
 
     @Test
@@ -209,8 +209,8 @@ class EffectsHandlerTest extends FightBaseCase {
         handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15),
-            ActionEffect.alterLifePoints(player.fighter(), player.fighter(), 7)
+            ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15, Element.NEUTRAL),
+            ActionEffect.alterLifePoints(player.fighter(), player.fighter(), 7, Element.NEUTRAL)
         );
     }
 
@@ -251,7 +251,7 @@ class EffectsHandlerTest extends FightBaseCase {
         ));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -5),
+            ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -5, Element.WATER),
             ActionEffect.fighterDie(player.fighter(), other.fighter())
         );
 
@@ -361,7 +361,7 @@ class EffectsHandlerTest extends FightBaseCase {
         other.fighter().life().heal(player.fighter(), 1); // Trigger hook
 
         assertEquals(15, other.fighter().life().max() - other.fighter().life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15));
+        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15, Element.NEUTRAL));
     }
 
     @Test
@@ -384,7 +384,7 @@ class EffectsHandlerTest extends FightBaseCase {
         handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
 
         assertEquals(15, other.fighter().life().max() - other.fighter().life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15));
+        requestStack.assertLast(ActionEffect.alterLifePoints(player.fighter(), other.fighter(), -15, Element.NEUTRAL));
     }
 
     @Test

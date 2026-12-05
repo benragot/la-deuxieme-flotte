@@ -33,6 +33,15 @@ CONTENT = Path(__file__).resolve().parent.parent / "flavors" / os.environ.get("F
 IDS = "BETWEEN 90000 AND 99999"  # questions et réponses des jeux
 
 
+def quest_xp_rate() -> float:
+    """Taux d'XP des quêtes du serveur (quest.rate.xp) : $RATE_QUEST_XP, sinon flavors/<jeu>/flavor.env, sinon 1."""
+    if os.environ.get("RATE_QUEST_XP"):
+        return float(os.environ["RATE_QUEST_XP"])
+    env = CONTENT.parent / "flavor.env"
+    m = re.search(r"RATE_QUEST_XP:=([0-9.]+)", env.read_text(encoding="utf-8")) if env.exists() else None
+    return float(m.group(1)) if m else 1.0
+
+
 class Tester:
     def __init__(self):
         self.failed = 0
@@ -148,7 +157,7 @@ class Tester:
         got = {i: self.count(i) - before[i] for i in expected}
         self.check(got == dict(expected), f"objets {got}")
         gains = (self.bot.xp - xp, self.bot.kamas - kamas)
-        self.check(gains == (q["rewards"]["xp"], q["rewards"]["kamas"]), f"XP +{gains[0]}, kamas +{gains[1]}")
+        self.check(gains == (int(q["rewards"]["xp"] * quest_xp_rate()), q["rewards"]["kamas"]), f"XP +{gains[0]}, kamas +{gains[1]}")
 
 
 def crossing_item(prev: dict, cur: dict) -> int | None:

@@ -1,12 +1,14 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["92054"] = "Pas maintenant.";
 _global.LDDF.ft.DQ["92053"] = "« À la Bonne Heure » : 1) Vaincre des Corbeaux du Mauvais Quart d'Heure dans le Détroit des Cloches Sonnées et rapporter 6 Pattes de Corbeau Pointeur 2) Vaincre des Frères Tire-la-Corde, au sud et à l'ouest du Détroit, et rapporter 5 Cordes de Cloche 3) Retourner voir Capitaine Brumaire au ponton d'arrivée";
 _global.LDDF.ft.DR["92055"] = "Compris, j'y vais !";
 _global.LDDF.ft.DQ["92054"] = "J'entends encore sonner. Les corbeaux sont tout près d'ici ; les Frères Tire-la-Corde traînent au sud et à l'ouest du Détroit.";
 _global.LDDF.ft.DR["92056"] = "Rappelle-moi ce qu'il faut faire.";
 _global.LDDF.ft.DR["92057"] = "J'y retourne.";
 _global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["92055"] = "Écoute... Rien ! Pas un dong. Montre-moi ce que tu rapportes !";
 _global.LDDF.ft.DR["92058"] = "Voici : 6 × Patte de Corbeau Pointeur, 5 × Corde de Cloche.";
 _global.LDDF.ft.DR["92059"] = "Pas tout de suite.";
@@ -38,7 +40,7 @@ _global.LDDF.ft.DQ["92154"] = "Père Fulgence sonne toujours. Il te faut son Bat
 _global.LDDF.ft.DR["92156"] = "Rappelle-moi ce qu'il faut faire.";
 _global.LDDF.ft.DR["92157"] = "J'y retourne.";
 _global.LDDF.ft.DQ["92155"] = "Ce silence... Tu l'as fait ? Montre-moi le Battant et le Pavillon !";
-_global.LDDF.ft.DR["92158"] = "Voici : 1 × Battant du Grand Bourdon, 1 × Pavillon de Complaisance.";
+_global.LDDF.ft.DR["92158"] = "Regarde : 1 × Battant du Grand Bourdon, 1 × Pavillon de Complaisance.";
 _global.LDDF.ft.DR["92159"] = "Pas tout de suite.";
 _global.LDDF.ft.DQ["92156"] = "Le Battant du Grand Bourdon ! Sans lui, la cloche fait « mmh ». C'est presque poli.";
 _global.LDDF.ft.DR["92160"] = "Et ensuite ?";

@@ -97,7 +97,7 @@ class ApplyOnElementDamageTest extends FightBaseCase {
         FightBuff addedBuff = target.buffs().stream().filter(b -> b.effect().effect() == 145 && b.hook() instanceof AddCharacteristicHandler).findFirst().get();
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -1),
+            ActionEffect.alterLifePoints(caster, target, -1, Element.AIR),
             ActionEffect.buff(addedBuff, 10),
             new AddBuff(addedBuff)
         );
@@ -133,7 +133,7 @@ class ApplyOnElementDamageTest extends FightBaseCase {
         assertFalse(target.buffs().stream().anyMatch(b -> b.effect().effect() == 145 && b.hook() instanceof AddCharacteristicHandler));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -1)
+            ActionEffect.alterLifePoints(caster, target, -1, Element.EARTH)
         );
 
         assertEquals(0, target.characteristics().get(Characteristic.FIXED_DAMAGE));

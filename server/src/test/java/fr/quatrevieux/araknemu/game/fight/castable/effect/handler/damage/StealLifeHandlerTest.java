@@ -92,8 +92,8 @@ class StealLifeHandlerTest extends FightBaseCase {
         assertEquals(5, caster.life().current() - baseLife);
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
-            ActionEffect.alterLifePoints(caster, caster, 5)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
+            ActionEffect.alterLifePoints(caster, caster, 5, Element.AIR)
         );
     }
 
@@ -137,7 +137,7 @@ class StealLifeHandlerTest extends FightBaseCase {
         handler.handle(scope, scope.effects().get(0));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.alterLifePoints(caster, caster, 0)
         );
     }
@@ -179,8 +179,8 @@ class StealLifeHandlerTest extends FightBaseCase {
         handler.handle(scope, scope.effects().get(0));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -20),
-            ActionEffect.alterLifePoints(caster, caster, 5)
+            ActionEffect.alterLifePoints(caster, target, -20, Element.AIR),
+            ActionEffect.alterLifePoints(caster, caster, 5, Element.AIR)
         );
     }
 
@@ -200,8 +200,8 @@ class StealLifeHandlerTest extends FightBaseCase {
         handler.handle(scope, scope.effects().get(0));
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -1),
-            ActionEffect.alterLifePoints(caster, caster, 1)
+            ActionEffect.alterLifePoints(caster, target, -1, Element.AIR),
+            ActionEffect.alterLifePoints(caster, caster, 1, Element.AIR)
         );
     }
 
@@ -240,8 +240,8 @@ class StealLifeHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, fight.map().get(122));
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 4));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 4, Element.AIR));
     }
 
     @Test
@@ -259,11 +259,11 @@ class StealLifeHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, fight.map().get(122));
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 4));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -8, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 4, Element.AIR));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -10));
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 5));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, -10, Element.AIR));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, caster, 5, Element.AIR));
     }
 
     @Test
@@ -281,7 +281,7 @@ class StealLifeHandlerTest extends FightBaseCase {
         FightCastScope scope = makeCastScope(caster, spell, effect, target.cell());
         handler.handle(scope, scope.effects().get(0));
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -50, Element.AIR));
         requestStack.assertNotContainsPrefix("GA;100;1;1");
 
         assertTrue(target.dead());
@@ -311,7 +311,7 @@ class StealLifeHandlerTest extends FightBaseCase {
         assertTrue(caster.dead());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, caster, -245),
+            ActionEffect.alterLifePoints(caster, caster, -245, Element.AIR),
             ActionEffect.fighterDie(caster, caster)
         );
     }
@@ -374,8 +374,8 @@ class StealLifeHandlerTest extends FightBaseCase {
         assertEquals(5, caster.life().current() - baseLife);
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
-            ActionEffect.alterLifePoints(caster, caster, 5)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
+            ActionEffect.alterLifePoints(caster, caster, 5, Element.AIR)
         );
     }
 

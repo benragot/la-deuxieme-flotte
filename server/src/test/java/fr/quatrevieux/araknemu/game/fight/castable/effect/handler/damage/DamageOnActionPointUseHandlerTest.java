@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.FightBuff;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
@@ -180,7 +181,7 @@ class DamageOnActionPointUseHandlerTest extends FightBaseCase {
         caster.buffs().onEndTurn(caster.turn());
 
         assertEquals(30, caster.life().max() - caster.life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -30));
+        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -30, Element.FIRE));
     }
 
     @Test
@@ -209,7 +210,7 @@ class DamageOnActionPointUseHandlerTest extends FightBaseCase {
         caster.buffs().onEndTurn(caster.turn());
 
         assertEquals(50, caster.life().max() - caster.life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -50));
+        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -50, Element.FIRE));
     }
 
     @Test
@@ -236,6 +237,6 @@ class DamageOnActionPointUseHandlerTest extends FightBaseCase {
         caster.buffs().onEndTurn(caster.turn());
 
         assertEquals(20, caster.life().max() - caster.life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -20));
+        requestStack.assertLast(ActionEffect.alterLifePoints(target, caster, -20, Element.FIRE));
     }
 }

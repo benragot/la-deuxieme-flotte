@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.turn.action.cast;
 import fr.arakne.utils.maps.constant.Direction;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.spell.SpellConstraintsValidator;
 import fr.quatrevieux.araknemu.game.fight.castable.validator.CastConstraintValidator;
 import fr.quatrevieux.araknemu.game.fight.fighter.ActiveFighter;
@@ -295,7 +296,7 @@ class CastTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.usedActionPoints(fighter, 5),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.FIRE)
         );
 
         assertEquals(1, turn.points().actionPoints());
@@ -328,7 +329,7 @@ class CastTest extends FightBaseCase {
         requestStack.assertAll(
             ActionEffect.criticalHitSpell(fighter, fighter.spells().get(3)),
             ActionEffect.usedActionPoints(fighter, 5),
-            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage)
+            ActionEffect.alterLifePoints(fighter, other.fighter(), -damage, Element.FIRE)
         );
 
         assertEquals(1, turn.points().actionPoints());

@@ -98,7 +98,7 @@ class ApplyOnHealTest extends FightBaseCase {
         assertBetween(9, 14, damage);
         requestStack.assertAll(
             ActionEffect.alterLifePoints(target, target, 1),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR)
         );
 
         int life = target.life().current();
@@ -137,7 +137,7 @@ class ApplyOnHealTest extends FightBaseCase {
         assertBetween(10, 15, damage);
         requestStack.assertAll(
             ActionEffect.alterLifePoints(target, target, 0),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR)
         );
 
         int life = target.life().current();
@@ -184,7 +184,7 @@ class ApplyOnHealTest extends FightBaseCase {
         assertBetween(9, 14, damage);
         requestStack.assertAll(
             ActionEffect.alterLifePoints(target, target, 1),
-            ActionEffect.alterLifePoints(caster, target, -damage)
+            ActionEffect.alterLifePoints(caster, target, -damage, Element.AIR)
         );
     }
 }

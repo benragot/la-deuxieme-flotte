@@ -81,7 +81,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, value);
         assertEquals(10, target.life().max() - target.life().current());
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10, Element.AIR));
     }
 
     @Test
@@ -97,7 +97,7 @@ class DamageApplierTest extends FightBaseCase {
 
         assertEquals(-10, value);
         assertEquals(10, target.life().max() - target.life().current());
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, -10, Element.AIR));
 
         target.life().alterMax(target, 1000);
         target.life().heal(target, 1000);
@@ -128,7 +128,7 @@ class DamageApplierTest extends FightBaseCase {
         assertBetween(-15, -10, value);
         assertEquals(value, target.life().current() - target.life().max());
 
-        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, value));
+        requestStack.assertLast(ActionEffect.alterLifePoints(caster, target, value, Element.AIR));
     }
 
     @Test
@@ -255,7 +255,7 @@ class DamageApplierTest extends FightBaseCase {
 
         assertEquals(-3, value);
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -3));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -3, Element.AIR));
         requestStack.assertOne(ActionEffect.reducedDamage(target, 7));
     }
 
@@ -283,7 +283,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-20, value);
         assertEquals(10, previousMaxLife - target.life().max());
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -20));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -20, Element.AIR));
         requestStack.assertOne(ActionEffect.reducedDamage(target, 80));
     }
 
@@ -302,7 +302,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-30, value);
         assertEquals(3, previousMaxLife - target.life().max());
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -30));
+        requestStack.assertOne(ActionEffect.alterLifePoints(caster, target, -30, Element.AIR));
     }
 
     @Test
@@ -463,7 +463,7 @@ class DamageApplierTest extends FightBaseCase {
         assertSame(caster, calledReflectedDamage.get().target());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.reflectedDamage(target, 5),
             ActionEffect.alterLifePoints(target, caster, -5)
         );
@@ -484,7 +484,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-5, caster.life().current() - caster.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.reflectedDamage(target, 5),
             ActionEffect.alterLifePoints(target, caster, -5)
         );
@@ -507,7 +507,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-7, caster.life().current() - caster.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -20),
+            ActionEffect.alterLifePoints(caster, target, -20, Element.AIR),
             ActionEffect.reflectedDamage(target, 7),
             ActionEffect.alterLifePoints(target, caster, -7)
         );
@@ -543,7 +543,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-5, newTarget.life().current() - newTarget.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.reflectedDamage(target, 5),
             ActionEffect.alterLifePoints(target, newTarget, -5)
         );
@@ -563,7 +563,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, caster.life().current() - caster.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, caster, -10)
+            ActionEffect.alterLifePoints(caster, caster, -10, Element.AIR)
         );
     }
 
@@ -619,7 +619,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-5, caster.life().current() - caster.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.reflectedDamage(target, 5),
             ActionEffect.alterLifePoints(target, caster, 5)
         );
@@ -700,7 +700,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.EARTH)
         );
 
         assertSame(buff, calledBuff.get());
@@ -741,7 +741,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.EARTH)
         );
     }
 
@@ -777,7 +777,7 @@ class DamageApplierTest extends FightBaseCase {
         assertSame(caster, calledReflectedDamage.get().target());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10),
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR),
             ActionEffect.reflectedDamage(target, 5),
             ActionEffect.alterLifePoints(target, caster, -5)
         );
@@ -795,7 +795,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-6, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -6)
+            ActionEffect.alterLifePoints(caster, target, -6, Element.EARTH)
         );
     }
 
@@ -837,7 +837,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.EARTH)
         );
 
         assertSame(buff, calledBuff.get());
@@ -862,7 +862,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-10, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.EARTH)
         );
     }
 
@@ -888,7 +888,7 @@ class DamageApplierTest extends FightBaseCase {
         Mockito.verify(hook, Mockito.never()).onReflectedDamage(Mockito.any(), Mockito.any());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -10)
+            ActionEffect.alterLifePoints(caster, target, -10, Element.AIR)
         );
     }
 
@@ -904,7 +904,7 @@ class DamageApplierTest extends FightBaseCase {
         assertEquals(-6, target.life().current() - target.life().max());
 
         requestStack.assertAll(
-            ActionEffect.alterLifePoints(caster, target, -6)
+            ActionEffect.alterLifePoints(caster, target, -6, Element.EARTH)
         );
     }
 

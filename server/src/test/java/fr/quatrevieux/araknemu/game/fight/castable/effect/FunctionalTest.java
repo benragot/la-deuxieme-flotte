@@ -150,19 +150,19 @@ public class FunctionalTest extends FightBaseCase {
 
         assertEquals(12, lifeBefore - fighter2.life().current());
         assertEquals(1, maxBefore - fighter2.life().max());
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12, Element.FIRE));
 
         assertEquals(4, buff1.get().remainingTurns());
         assertEquals(4, buff2.get().remainingTurns());
 
         fighter2.turn().stop();
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter1, -12));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter1, -12, Element.FIRE));
         assertEquals(4, buff1.get().remainingTurns());
         assertEquals(3, buff2.get().remainingTurns());
         fighter1.turn().stop();
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12, Element.FIRE));
         assertEquals(3, buff1.get().remainingTurns());
         assertEquals(3, buff2.get().remainingTurns());
     }
@@ -211,7 +211,7 @@ public class FunctionalTest extends FightBaseCase {
             "GAS1",
             new FightAction(new CastSuccess(null, fighter1, spell, fighter2.cell(), false)),
             ActionEffect.usedActionPoints(fighter1, 4),
-            ActionEffect.alterLifePoints(fighter1, fighter2, -damage),
+            ActionEffect.alterLifePoints(fighter1, fighter2, -damage, Element.AIR),
             "GAF0|1"
         );
     }
@@ -229,7 +229,7 @@ public class FunctionalTest extends FightBaseCase {
 
         assertBetween(1, 50, damage);
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter2, -damage));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter2, -damage, Element.AIR));
         requestStack.assertOne(ActionEffect.returnSpell(fighter1, true));
     }
 
@@ -319,13 +319,13 @@ public class FunctionalTest extends FightBaseCase {
         int damage = fighter1.life().max() - fighter1.life().current();
 
         assertBetween(3, 7, damage);
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -damage));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -damage, Element.NEUTRAL));
 
         castNormal(181, fighter2.cell()); // Tremblement
         requestStack.clear();
         fighter2.turn().stop();
 
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -5));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -5, Element.FIRE));
         requestStack.assertNotContainsPrefix("GA;105");
     }
 
@@ -344,7 +344,10 @@ public class FunctionalTest extends FightBaseCase {
 
             int lifeChange = fighter1.life().current() - lifeBefore;
 
-            requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, lifeChange));
+            requestStack.assertOne(lifeChange < 0
+                ? ActionEffect.alterLifePoints(fighter2, fighter1, lifeChange, Element.FIRE)
+                : ActionEffect.alterLifePoints(fighter2, fighter1, lifeChange)
+            );
 
             if (lifeChange < 0) {
                 assertBetween(14, 22, -lifeChange);
@@ -702,7 +705,7 @@ public class FunctionalTest extends FightBaseCase {
 
         // Damage reflected to himself
         requestStack.assertOne(ActionEffect.reflectedDamage(fighters.get(0), 1));
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighters.get(2), fighters.get(0), -damage + 1));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighters.get(2), fighters.get(0), -damage + 1, Element.EARTH));
         requestStack.assertOne(ActionEffect.alterLifePoints(fighters.get(0), fighters.get(0), -1));
 
         // Position switches
@@ -886,8 +889,8 @@ public class FunctionalTest extends FightBaseCase {
             fighter1.cell(),
             container.get(SpellService.class).get(1679).level(5)
         ));
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter1, -33));
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -33));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter1, -33, Element.NEUTRAL));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -33, Element.NEUTRAL));
         requestStack.assertOne(ActionEffect.resetAppearance(fighter1, fighter1));
 
         assertEquals(67, fighter1.life().current());
@@ -920,7 +923,7 @@ public class FunctionalTest extends FightBaseCase {
         castNormal(109, fighter2.cell()); // Bluff
 
         assertEquals(45, lifeBefore - fighter2.life().current());
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -45));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -45, Element.AIR));
     }
 
     @Test
@@ -931,7 +934,7 @@ public class FunctionalTest extends FightBaseCase {
         castNormal(109, fighter1.cell()); // Bluff
 
         assertEquals(1, fighter1.life().max() - fighter1.life().current());
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -1));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter2, fighter1, -1, Element.AIR));
     }
 
     @Test
@@ -955,7 +958,7 @@ public class FunctionalTest extends FightBaseCase {
 
         int damage = lifeBefore - fighter2.life().current();
         assertEquals(12, damage);
-        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12));
+        requestStack.assertOne(ActionEffect.alterLifePoints(fighter1, fighter2, -12, Element.FIRE));
     }
 
     @Test
