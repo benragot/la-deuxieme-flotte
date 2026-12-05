@@ -74,8 +74,8 @@ L'Amiral (`CanAmiral.groovy`) : La Mer est en Haut ! sous 80 % de vie, Branle-Ba
 | Panoplie | Pièces | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | Panoplie du Gabier Funambule | Anneau du Funambule (niv. 65 : Agi 32–52, Ini 60–110) ; Ceinture de Haubans (niv. 66 : Agi 32–52, Vit 45–80, Esq. PM 3–6) ; Bottes Sans Fond (niv. 68 : Agi 33–53, Vit 46–82, Esq. PA 3–6) ; Chapeau du Gabier Funambule (niv. 70 : Agi 34–55, Vit 50–86, CC 2–4) ; Ailes de Voilure (niv. 72 : Agi 35–56, Vit 52–88, Dom 3–6) | Agi 30, Esq. PM 5 | Agi 50, Esq. PM 8, Esq. PA 8 | Agi 72, Esq. PM 12, Esq. PA 12, Vit 60 | Agi 100, Esq. PM 15, Esq. PA 15, Vit 100, PM 1 |
-| Panoplie du Perroquet Muté | Amulette Jacassière (niv. 66 : Cha 32–52, Vit 45–80, CC 1–3) ; Anneau de Corail Muté (niv. 69 : Cha 33–53, Vit 46–82) ; Ceinture à Serres (niv. 72 : Cha 35–56, Vit 50–88, CC 1–3) ; Huppe du Perroquet Muté (niv. 73 : Cha 35–57, Agi 10–18, Vit 52–90) ; Cape Gouttière (niv. 74 : Cha 36–57, Vit 54–92, Dom 3–6) | Cha 30, CC 2 | Cha 48, Agi 15, CC 3 | Cha 70, Agi 25, CC 4, Vit 60 | Cha 95, Agi 40, CC 6, Vit 100, PA 1 |
-| Panoplie du Tonneau de Quart | Amulette de la Souche (niv. 78 : For 37–59, Vit 58–97, %Dom 6–12) ; Ceinture de Bastingage (niv. 79 : For 38–60, Vit 60–99, Dom 3–6) ; Casque du Tonneau de Quart (niv. 80 : For 38–60, Vit 60–100, % Rés. neutre 2–4) ; Cape-Hamac (niv. 80 : For 38–60, Vit 60–100, Sag 10–20) ; Bottes du Plancher des Mâts (niv. 81 : For 38–61, Vit 60–100, Ini 70–120) | For 30, Vit 30 | For 50, Vit 60, Dom 4 | For 75, Vit 100, Dom 7 | For 105, Vit 150, Dom 10, PA 1 |
+| Panoplie du Perroquet Muté | Amulette Jacassière (niv. 66 : +1 PA, Cha 32–52, Vit 45–80, CC 1–3) ; Anneau de Corail Muté (niv. 69 : Cha 33–53, Vit 46–82) ; Ceinture à Serres (niv. 72 : Cha 35–56, Vit 50–88, CC 1–3) ; Huppe du Perroquet Muté (niv. 73 : Cha 35–57, Agi 10–18, Vit 52–90) ; Cape Gouttière (niv. 74 : Cha 36–57, Vit 54–92, Dom 3–6) | Cha 30, CC 2 | Cha 48, Agi 15, CC 3 | Cha 70, Agi 25, CC 4, Vit 60 | Cha 95, Agi 40, CC 6, Vit 100, PA 1 |
+| Panoplie du Tonneau de Quart | Amulette de la Souche (niv. 78 : +1 PA, For 37–59, Vit 58–97, %Dom 6–12) ; Ceinture de Bastingage (niv. 79 : For 38–60, Vit 60–99, Dom 3–6) ; Casque du Tonneau de Quart (niv. 80 : For 38–60, Vit 60–100, % Rés. neutre 2–4) ; Cape-Hamac (niv. 80 : For 38–60, Vit 60–100, Sag 10–20) ; Bottes du Plancher des Mâts (niv. 81 : For 38–61, Vit 60–100, Ini 70–120) | For 30, Vit 30 | For 50, Vit 60, Dom 4 | For 75, Vit 100, Dom 7 | For 105, Vit 150, Dom 10, PA 1 |
 | Panoplie de la Poudre à Rebours | Anneau Mèche-Courte (niv. 74 : Int 36–57, Sag 12–22) ; Ceinture de l'Artificier (niv. 75 : Int 36–57, Vit 54–92, Dom 3–6) ; Chapeau d'Étoupe Fumante (niv. 76 : Int 37–58, Vit 56–94, CC 1–3) ; Cape de Trajectoire Inverse (niv. 77 : Int 37–58, Vit 56–95, Sag 12–22) ; Bottes de Recul (niv. 82 : Int 39–61, Vit 62–102, Soins 4–8) | Int 30, Sag 10 | Int 50, Sag 20, Dom 4 | Int 75, Sag 30, Dom 6, Vit 60 | Int 105, Sag 40, Dom 9, Vit 100, PM 1 |
 
 Le Gabier Funambule et le Perroquet Muté viennent du tableau de l'humain ; le Tonneau de Quart (force) et la Poudre à Rebours (intelligence) complètent les éléments.
@@ -86,7 +86,7 @@ Le Gabier Funambule et le Perroquet Muté viennent du tableau de l'humain ; le T
 - **Bâton de Rebouteuse** (niv. 75, 4 PA, PO 1–2) : fire 29–41 ; Int 36–57, Sag 18–30, Dom 4–7
 - **Hache d'Abordage Vertical** (niv. 80, 4 PA, PO 1–1) : earth 32–45 + neutral 8–12 ; For 38–60, Vit 45–75, CC 2–4
 - **Sabre de Gabier Assoiffé** (niv. 72, 4 PA, PO 1–1) : lifesteal_water 26–38 ; Cha 35–56, Vit 40–70, CC 2–3
-- **Amulette Boussole Contrariée** (niv. 70) : Cha 24–38, Agi 24–38, Sag 15–25
+- **Amulette Boussole Contrariée** (niv. 70) : +1 PA, Cha 24–38, Agi 24–38, Sag 15–25
 - **Masque de Planches** (niv. 80) : For 38–60, PO 1–1, Vit 45–75
 - **Anneau de Palétuvier** (niv. 76) : Int 25–40, For 25–40, Vit 50–85
 

@@ -129,12 +129,12 @@ Vit 15–28, PP 8–15), Cape en Toile de Saumure (Cha 18–32, Vit 18–30, Dom
 Vit 18–32, PP 10–18), Bottes du Paludier Pressé (Cha 20–34, Vit 16–30, Ini 45–85).
 Bonus : 2 → Cha 15, PP 10 ; 3 → Cha 28, PP 18, Vit 20 ; 4 → Cha 40, PP 25, Vit 32, Ini 60 ; 5 → Cha 55, PP 35, Vit 45, +1 PM.
 
-**Chou-Fleur-de-Lys** (intelligence, niv. 30–34) : Amulette Bouillon-Cube (Int 20–36, Sag 15–26, Dom 2–4), Cape
+**Chou-Fleur-de-Lys** (intelligence, niv. 30–34) : Amulette Bouillon-Cube (+1 PA, Int 20–36, Sag 15–26, Dom 2–4), Cape
 Feuille-de-Chou (Int 22–38, Vit 22–38, Sag 12–22), Tablier de l'Ordre du Bouillon (Int 22–40, Vit 20–36, Dom 3–5),
 Couronne Chou-Fleur-de-Lys (Int 25–44, Sag 16–28, Vit 24–42), Sabots de Haute-Cuisine (Int 24–42, Vit 24–40, Sag 14–25).
 Bonus : 2 → Int 15, Sag 10 ; 3 → Int 30, Sag 18, Vit 25 ; 4 → Int 45, Sag 25, Vit 45, Dom 4 ; 5 → Int 60, Sag 35, Vit 65, Dom 6, +1 PA.
 
-**Hors panoplie** : Anneau du Grain-de-Sel (For 16–28, Agi 16–28, Crit 2–4), Amulette Dent-de-Cochon (For 22–38,
+**Hors panoplie** : Anneau du Grain-de-Sel (For 16–28, Agi 16–28, Crit 2–4), Amulette Dent-de-Cochon (+1 PA, For 22–38,
 Vit 20–36, %Dom 8–16), Passoire de Vigie en Cuivre (Agi 24–42, +1 PO, Ini 60–110).
 
 ## 7. Recettes de craft
