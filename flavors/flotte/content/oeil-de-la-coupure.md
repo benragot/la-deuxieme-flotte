@@ -83,8 +83,8 @@ Zones :
 | Pendentif Œil-du-Cyclone | 95 | Panoplie du Maelström Apprivoisé | Croupier du Conseil 1 |
 | Coiffe de Haute Marée | 97 | Panoplie du Maelström Apprivoisé | Croupier du Conseil 1, Souverain Aldéric le Mauvais-Perdant 2 |
 
-Panoplies (5 pièces) : **Faille Souveraine** (les 4 éléments ; 5e : +1 PA, +1 PM, +1 PO), **Tricheur de l'Écho** (agilité, critiques,
-% dommages ; jets très variables ; 5e : +1 PA), **Trône Bancal** (force, vitalité ; 5e : +1 PA), **Maelström Apprivoisé**
+Panoplies (5 pièces) : **Faille Souveraine** (les 4 éléments ; 5e : +1 PA, +1 PO), **Tricheur de l'Écho** (agilité, critiques,
+dommages fixes (+12 au complet, +5 critiques) ; % dommages des pièces plafonné à 20 % au total ; 5e : +1 PA), **Trône Bancal** (force, vitalité ; 5e : +1 PA), **Maelström Apprivoisé**
 (intelligence et chance, sagesse, soins ; 5e : +1 PM).
 
 **Fruit de la Coupure** — passif prévu : 1 fois par tour, le prochain sort ignore la ligne de vue pour 1 PM. Sort prévu :
@@ -105,7 +105,7 @@ Panoplies (5 pièces) : **Faille Souveraine** (les 4 éléments ; 5e : +1 PA, +1
 
 **La Main dans le Sac** (niv. 86) — Battre des Échos de Tricheur sur les Lambeaux de l'Ancien Monde, autour du Perron du Monde, et rapporter 6 Dés à Sept Faces ; Battre des Horloges en Retard de Phase sur la corniche nord ou les falaises du sud et rapporter 4 Aiguilles Têtues ; Retourner voir le Cap'taine Haut-le-Cœur (débarcadère). Récompenses : 66000 XP, 3500 kamas, 1 × Clé du Dernier Lancer, 3 × Cordial de Consolation.
 
-**La Dernière Manche** (niv. 96) — Entrer dans le Palais du Dernier Lancer (Clé du Dernier Lancer, Huissier du Vide, au centre des Ruines de l'Anneau) et vaincre Souverain Aldéric dans la 4e salle ; Rapporter la Couronne Fêlée d'Aldéric ; Rapporter le Dé Royal Pipé, caché dans la manche du Souverain ; Montrer les deux à Dame Pioche (Perron du Monde). Récompenses : 150000 XP, 12000 kamas, 1 × Sifflet de Dame Pioche.
+**La Dernière Manche** (niv. 96) — Entrer dans le Palais du Dernier Lancer (Clé du Dernier Lancer, Huissier du Vide, au centre des Ruines de l'Anneau) et vaincre Souverain Aldéric dans la 4e salle ; Obtenir la Couronne Fêlée d'Aldéric ; Obtenir le Dé Royal Pipé, caché dans la manche du Souverain ; Montrer les deux à Dame Pioche (Perron du Monde). Récompenses : 150000 XP, 12000 kamas, 1 × Sifflet de Dame Pioche.
 
 **Chute de l'histoire** : il n'y a pas eu de cri au tricheur. Le croupier a tendu des cartes au roi en disant « À vous de couper. »
 Le roi, qui jouait aux dés, n'a pas osé demander, et avait une très grande épée. La « manche » à refaire est une manche décousue :

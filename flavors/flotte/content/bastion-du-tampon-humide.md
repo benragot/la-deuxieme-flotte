@@ -55,11 +55,11 @@ Entrée : Chevalier de Faction (4221), Clé des Archives Pétrifiées.
 
 ## 6. PNJ et quêtes
 
-- **Aimé Préavis** (9466, case 432) : Passeur, Falaise du Préavis (arrivée). Quête « Le Rat, le Bol et le Formulaire » ; retour vers l'île 3 ; avec le Blindage en Cuivre Ignifugé, cap sur l'île 5.
+- **Aimé Préavis** (9466, case 432) : Passeur, Falaise du Préavis (arrivée). Quête « Le Rat, le Café et le Formulaire » ; retour vers l'île 3 ; avec le Blindage en Cuivre Ignifugé, cap sur l'île 5.
 - **Hector Arpent** (9454, case 328) : Géomètre à la retraite, Place du Globe (citadelle). Quête « Humide, mais Définitif » (après celle d'Aimé).
 - **Chevalier de Faction** (4221, case 600) : Entrée du donjon « Les Archives Pétrifiées » : prend la Clé des Archives Pétrifiées et fait entrer.
 
-**Le Rat, le Bol et le Formulaire** — Aimé Préavis attend depuis trente ans un permis d'amarrage. Les rats en ont mangé la moitié, les inspecteurs gardent l'autre.
+**Le Rat, le Café et le Formulaire** — Aimé Préavis attend depuis trente ans un permis d'amarrage. Les rats en ont mangé la moitié, les inspecteurs gardent l'autre.
 - Chasser des Rats d'Archives dans la Citadelle du Contentieux, à l'est de la falaise, et rapporter 5 Rognures d'Archives
 - Rapporter 4 Formulaires Cerfa-XIII (Inspecteurs en Imper et Hallebardiers du Guichet, citadelle et remparts)
 - Montrer 1 Café de Guichet (Rats et Inspecteurs en traînent)

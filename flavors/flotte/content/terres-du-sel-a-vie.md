@@ -28,7 +28,9 @@ Une fois les vents côtiers vaincus, l'odeur te frappe avant la terre ferme : un
 | --- | --- | --- | --- |
 | Panoplie (5 pièces) | **Cul-Salé** (`sel_set_cul_sale`) | 22–26 | Chance / Prospection / +1 PM (set complet) |
 | Panoplie (5 pièces) | **Chou-Fleur-de-Lys** (`sel_set_chou_fleur_de_lys`) | 30–34 | Intelligence / Sagesse / +1 PA (set complet) |
-| Hors-panoplie (3 pièces) | Anneau Grain-de-Sel, Amulette Dent-de-Cochon, Passoire en Cuivre | 27–32 | Force-Agi/Crit, Force/Dommages %, Agi/+1 PO |
+| Panoplie (5 pièces) | **Cochon-Salé** (`sel_set_cochon_sale`) | 27–31 | Force / Vitalité / Dommages fixes / +1 PA (set complet ; avec l'Amulette Dent-de-Cochon) |
+| Panoplie (5 pièces) | **Goéland Chapardeur** (`sel_set_goeland_chapardeur`) | 21–26 | Agilité / Critique / +1 PM (set complet) |
+| Hors-panoplie (2 pièces) | Anneau du Grain-de-Sel, Passoire de Vigie en Cuivre | 27–32 | Force-Agilité/Critique, Agilité/+PO/Initiative |
 | Armes (4 types) | Arc Brin-de-Paille, Bâton Poireau-Géant, Hache de Boucher-Salé, Épée-Louche Royale | 22–34 | Air, Feu, Terre/Neutre, Eau (vol de vie) |
 
 ### Synthèse des Quêtes (2 max)
@@ -65,7 +67,7 @@ Drops (taux de base, seuil de prospection) :
 - Épouvantail : Paille Humide 0.65, Bois Flotté Salé 0.34, Lambeau d'Épouvantail 0.22 (110)
 - Marmiton : Cube de Bouillon Ancien 0.62, Louche Tordue 0.28 (110), Poireau Géant Muté 0.14 (130), Couronne Chou-Fleur-de-Lys 0.01, Sabots de Haute-Cuisine 0.01 (4/12 : panoplie intelligence complète hors donjon)
 - Cochon-Salé : Couenne Cristallisée 0.64, Bois Flotté Salé 0.30, Os à Moelle Salé 0.18 (130)
-- Duc : Pot de Moutarde Ducale 0.80, Os à Moelle Salé 0.50, Couronne Chou-Fleur-de-Lys 0.05 (140), Fruit du Grain-de-Sel 0.04 (180)
+- Duc : Pot de Moutarde Ducale 0.80, Os à Moelle Salé 0.50, Couronne Chou-Fleur-de-Lys 0.05 (140), Fruit du Grain-de-Sel 0.04 (140)
 
 ## 3. Sorts des monstres
 
@@ -78,7 +80,7 @@ Drops (taux de base, seuil de prospection) :
 | `sel_spell_faux_mouvement` | Faux Mouvement | 3 | 2–4 | Cible | 12–16 Terre + attirance 2 cases |
 | `sel_spell_coup_de_manche` | Coup de Manche | 4 | 1–1 | Cible | 18–24 Neutre + poussée 2 cases |
 | `sel_spell_vent_de_panique` | Vent de Panique | 3 | 1–3 | Croix 1 | 10–14 Air + retrait 1 PM |
-| `sel_spell_potage_revigorant` | Potage Revigorant | 4 | 0–4 (sans LoS) | Cible | Soin 28–38 |
+| `sel_spell_potage_revigorant` | Potage Revigorant | 4 | 0–4 (sans LoS) | Cible | Soin 18–24 |
 | `sel_spell_eclaboussure_bouillante` | Éclaboussure Bouillante | 3 | 1–4 | Cercle 1 | 15–21 Feu |
 | `sel_spell_pincee_de_poivre` | Pincée de Poivre | 3 | 1–5 | Cible | 11–15 Air + retrait 2 PO (2 tours) |
 | `sel_spell_charge_jambon` | Charge Jambon | 4 | 1–1 | Cible | 22–30 Terre |
@@ -167,7 +169,7 @@ tente de lui retirer 1 PM ; sort signature **Addition Salée** (4 PA, 1–5, gly
 le faire goûter à Alain. Récompenses : 1200 XP, 320 kamas, Clé de la Marmite Royale, 2 Soupes à la Grimace.
 
 **La Moutarde qui Monte au Nez** (Pot-au-Feu, niv. 30, après la précédente) : vaincre le Duc dans la Marmite Royale,
-fabriquer la Coque en Chêne-et-en-Os, la poser avec Pot-au-Feu. Récompenses : 2800 XP, 650 kamas, Pot de Moutarde
+obtenir la Coque en Chêne-et-en-Os toute faite (elle tombe du Duc), la montrer à Pot-au-Feu. Récompenses : 2800 XP, 650 kamas, Pot de Moutarde
 Ducale, Anneau du Grain-de-Sel. Débloque l'île 3 (Détroit des Cloches Sonnées).
 
 ---
@@ -176,9 +178,10 @@ Ducale, Anneau du Grain-de-Sel. Débloque l'île 3 (Détroit des Cloches Sonnée
 
 - **Cartes** : Champs d'Astrub (sous-zone 98) + calanques d'Astrub (335), 50 cartes, retournées gauche-droite (les
   moulins tournent à l'envers) ; donjon = les 4 salles du donjon des Champs (9768-9771).
-- **Quêtes** : dialogues à états (objets « Mission » / « Mission accomplie », conditions de questions). « Tuer 5
-  Navets » = rapporter 5 Fanes Salines (seuls les Navets en lâchent) ; « fabriquer » = montrer l'objet (le craft
-  n'existe pas : bouillon et coque tombent des monstres). Le pot ducal n'est pas consommé (donc pas rendu).
+- **Quêtes** : dialogues à états (conditions `QE`/`QT`/`PO`), suivies dans « Tes quêtes » (`QuestService`, plus aucun objet
+  « Mission »). « Tuer 5 Navets » = rapporter 5 Fanes Salines (seuls les Navets en lâchent) ; « fabriquer » = montrer
+  l'objet (le craft n'existe pas : bouillon et coque tombent des monstres). Le pot ducal et la coque sont montrés, jamais
+  repris (donc pas rendus).
 - **Panoplies** : une par élément (demande de l'humain) : ajout du **Cochon-Salé** (force, avec l'Amulette
   Dent-de-Cochon) et du **Goéland Chapardeur** (agilité).
 - **Tout équipement droppable** (provisoire, sans craft), clé comprise (Marmitons).

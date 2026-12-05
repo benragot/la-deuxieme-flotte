@@ -13,10 +13,10 @@
 | ID | Nom | Niv. | PV | PA / PM | Archétype IA | Drop notable |
 | --- | --- | --- | --- | --- | --- | --- |
 | `piou_mazoute` | Piou Mazouté | 3 | 35 | 5 / 4 | `ranged_kiter` | `plume_mazoutee`, `fer_anneau_mazoute` |
-| `fer_rat_de_cale` | Rat d'Égoût-dron | 6 | 52 | 5 / 3 | `melee_rusher` | `fer_dent_rouillee`, `fer_queue_caoutchouc` |
+| `fer_rat_de_cale` | Rat d'Égout-dron | 6 | 52 | 5 / 3 | `melee_rusher` | `fer_dent_rouillee`, `fer_queue_caoutchouc` |
 | `fer_crabe_cle_molette` | Crabe à Clé-à-Molette | 9 | 75 | 5 / 3 | `tank_tackler` | `fer_pince_de_douze`, `fer_carapace_tole` |
 | `fer_marmite_fuyarde` | Marmite qui Fuit | 12 | 85 | 6 / 3 | `support_healer` | `fer_couvercle_cabosse`, `fer_huile_de_coude` |
-| `fer_boulon_pousseur` | Écrou-Baton | 15 | 105 | 6 / 3 | `pusher_control` | `fer_boulon_sans_fin`, `fer_ressort_tendu` |
+| `fer_boulon_pousseur` | Écrou-Bâton | 15 | 105 | 6 / 3 | `pusher_control` | `fer_boulon_sans_fin`, `fer_ressort_tendu` |
 | `fer_boss_yvon_rouiller` | **Yvon Rouiller** *(Boss)* | 20 | 140 | 6 / 4 | `boss_custom` | `fer_ecrou_sacre_yvon`, `fer_fruit_coup_de_boulon` |
 
 ### Synthèse des Équipements & Panoplies
@@ -25,7 +25,9 @@
 | --- | --- | --- | --- |
 | Panoplie (5 pièces) | **Goudron-et-Plumes** (`fer_set_goudron_plumes`) | 7–10 | Agilité / Critique / +1 PM (set complet) |
 | Panoplie (5 pièces) | **Brico-Lourd** (`fer_set_brico_lourd`) | 16–18 | Force / Vitalité / Dommages fixes / +1 PA (set complet) |
-| Hors-panoplie (3 pièces) | Amulette Bouillon-Fer, Anneau Rondelle-Chance, Passoire de Sagesse | 11–15 | Intelligence, Chance/PP, Sagesse |
+| Panoplie (5 pièces) | **Soudeur Fou** (`fer_set_soudeur_fou`) | 11–14 | Intelligence / Vitalité / Dommages fixes / +1 PA (set complet ; avec l'Amulette Louche-Chaude) |
+| Panoplie (5 pièces) | **Marée Noire** (`fer_set_maree_noire`) | 13–17 | Chance / Prospection / Dommages fixes / +1 PA (set complet ; avec l'Anneau Rondelle-du-Bonheur) |
+| Hors-panoplie (1 pièce) | Passoire de Sagesse | 15 | Sagesse, Vitalité |
 | Armes (4 types) | Dague Ouvre-Boîte, Baguette du Soudeur, Marteau Clé-de-Douze, Pelle à Gravats | 9–17 | Air, Feu, Terre/Neutre, Eau |
 
 ### Synthèse des Quêtes (2 max)
@@ -78,7 +80,7 @@ monsters:
       - { itemId: fer_anneau_mazoute, baseDropRate: 0.02, ppThreshold: 100 }
 
   - id: fer_rat_de_cale
-    name: "Rat d'Égoût-dron"
+    name: "Rat d'Égout-dron"
     level: 6
     isBoss: false
     hp: 52
@@ -183,7 +185,7 @@ monsters:
       - { itemId: fer_huile_de_coude, baseDropRate: 0.14, ppThreshold: 110 }
 
   - id: fer_boulon_pousseur
-    name: "Écrou-Baton"
+    name: "Écrou-Bâton"
     level: 15
     isBoss: false
     hp: 105
@@ -272,7 +274,7 @@ monsters:
 | `fer_spell_grignotage_cable` | Grignotage de Câble | 2 | 1–1 | Cible | 3–5 Terre + retrait 1 PA |
 | `fer_spell_pince_de_douze` | Pince de Douze | 3 | 1–1 | Cible | 9–13 Terre |
 | `fer_spell_serrage_de_boulon` | Serrage de Boulon | 2 | 0–0 | Cible | +12 Bouclier (2 tours) |
-| `fer_spell_soupe_a_lhuile` | Soupe à l'Huile | 3 | 1–4 (sans LoS) | Cible | Soin 12–18 Feu |
+| `fer_spell_soupe_a_lhuile` | Soupe à l'Huile | 3 | 0–4 (sans LoS) | Cible | Soin 12–18 Feu |
 | `fer_spell_jet_de_vapeur` | Jet de Vapeur | 3 | 1–3 | Croix 1 | 8–12 Feu |
 | `fer_spell_coup_de_couvercle` | Coup de Couvercle | 3 | 1–1 | Cible | 6–9 Neutre + poussée 2 cases |
 | `fer_spell_coup_de_tete_filete` | Coup de Tête Fileté | 3 | 1–1 | Cible | 10–14 Terre + poussée 2 cases |
@@ -679,7 +681,7 @@ shipUpgrades:
     name: "Voiles de Fortune-de-Pot"
     unlocksIslandId: terres_du_sel_a_vie
     sellValue: 0
-    description: "Un patchwork de vieux draps, de sacs à patates et de ressorts qui permet enfin de remonter les vents côtiers vers Les Terres du Sel-à-Vie."
+    description: "Un patchwork de vieux draps, de sacs à patates et de ressorts qui permet enfin de remonter les vents côtiers vers les Terres du Sel-à-Vie."
 
 ```
 
@@ -1293,7 +1295,7 @@ quests:
         targetId: fer_donjon_casse_vis_sans_fin
         quantity: 1
         consumeItems: false
-        objectiveText: "Vaincre Yvon Rouiller dans La Casse aux Vis-Sans-Fin"
+        objectiveText: "Vaincre Yvon Rouiller dans la Casse aux Vis-Sans-Fin"
       - type: craft_item
         targetId: fer_voiles_fortune_de_pot
         quantity: 1
@@ -1313,7 +1315,7 @@ quests:
         - { speaker: "Jean-Marteau de la Bricole", text: "Tant qu'Yvon garde ses écrous et qu'on n'a pas ces voiles, ton navire reste un banc public." }
       completion:
         - { speaker: "Jean-Marteau de la Bricole", text: "Magnifique ! C'est moche, ça penche à tribord, mais ça prend le vent comme un charme." }
-        - { speaker: "Jean-Marteau de la Bricole", text: "Cap sur Les Terres du Sel-à-Vie ! Et garde cet anneau, il paraît que ça porte bonheur aux marins qui savent pas nager." }
+        - { speaker: "Jean-Marteau de la Bricole", text: "Cap sur les Terres du Sel-à-Vie ! Et garde cet anneau, il paraît que ça porte bonheur aux marins qui savent pas nager." }
     rewards:
       xp: 650
       kamas: 250

@@ -42,7 +42,7 @@ Faiblesses : eau pour le Coq, le Souffleur, le Scarabée et Rognard ; air pour l
 | Pioche Molle | 4 | 1–1 | Pa | damage earth 22 30 |
 | Clou Tordu | 3 | 2–5 | Pa | damage earth 15 21 ; pm_loss 1 1 |
 | Réclamation du Client | 2 | 1–3 | Pa | damage neutral 10 14 ; pa_loss 1 1 |
-| Tisane de Braises | 4 | 0–5 | Pa | heal 16 22 |
+| Tisane de Braises | 4 | 0–5 | Pa | heal 22 30 |
 | Souffle Tiède | 4 | 1–5 | Cb | damage fire 20 28 |
 | Fumée dans les Yeux | 2 | 1–6 | Pa | damage air 9 13 ; po_loss 2 2 |
 | Bousculade en Fusion | 4 | 1–1 | Pa | damage fire 24 33 ; push 3 |

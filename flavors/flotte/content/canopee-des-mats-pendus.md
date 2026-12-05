@@ -53,7 +53,7 @@ Butin (taux de base avant ×50, seuil de prospection) :
 | Vertige Contagieux | 3 | 1–5 | Pa | damage air 14 20 + pm_loss 1 1 |
 | Coup de Crochet | 4 | 1–1 | Pa | damage earth 27 38 |
 | Bout de Ficelle | 3 | 2–5 | Pa | damage neutral 15 21 + pull 3 |
-| Cataplasme de Mousse | 4 | 0–5 | Pa | heal 18 24 |
+| Cataplasme de Mousse | 4 | 0–5 | Pa | heal 24 30 |
 | Crachat de Sève Bouillie | 3 | 1–5 | Pa | damage fire 22 31 |
 | Pollen Lourd | 3 | 1–4 | Pa | damage fire 14 19 + pa_loss 1 1 |
 | Boulet Remontant | 4 | 3–7 | Cb | damage fire 26 36 |
