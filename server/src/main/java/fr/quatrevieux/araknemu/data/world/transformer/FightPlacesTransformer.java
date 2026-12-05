@@ -46,7 +46,7 @@ public final class FightPlacesTransformer implements Transformer<@NonNegative in
         }
 
         try {
-            return Arrays.stream(StringUtils.split(serialize, "|", 2))
+            return Arrays.stream(StringUtils.splitPreserveAllTokens(serialize, "|", 2))
                 .map(this::parseTeamPlaces)
                 .toArray(int[][]::new)
             ;

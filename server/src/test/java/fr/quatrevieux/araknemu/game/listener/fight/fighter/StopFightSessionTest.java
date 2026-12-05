@@ -27,6 +27,7 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.FightReward;
 import fr.quatrevieux.araknemu.game.fight.event.FightFinished;
 import fr.quatrevieux.araknemu.game.fight.event.FightLeaved;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.fight.state.PlacementState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -75,7 +76,19 @@ class StopFightSessionTest extends FightBaseCase {
     }
 
     @Test
+    void restoreLifeOnFightLeavedDuringPlacementShouldNotHeal() {
+        listener = new DefaultListenerAggregate();
+        listener.register(new StopFightSession(fighter, true, true));
+        player.properties().life().set(50);
+        listener.dispatch(new FightLeaved());
+
+        Player entity = dataSet.refresh(new Player(player.id()));
+        assertEquals(50, entity.life());
+    }
+
+    @Test
     void restoreLifeOnFightLeaved() {
+        fight.state(PlacementState.class).startFight();
         listener = new DefaultListenerAggregate();
         listener.register(new StopFightSession(fighter, true, false));
         player.properties().life().set(50);
@@ -120,6 +133,7 @@ class StopFightSessionTest extends FightBaseCase {
 
     @Test
     void restoreLifeDeadPlayerOnLeaveWhenEnabled() {
+        fight.state(PlacementState.class).startFight();
         listener = new DefaultListenerAggregate();
         listener.register(new StopFightSession(fighter, true, true));
         player.properties().life().set(0);

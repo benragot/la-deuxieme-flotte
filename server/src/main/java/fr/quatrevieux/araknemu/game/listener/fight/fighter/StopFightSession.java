@@ -51,8 +51,8 @@ public final class StopFightSession implements EventsSubscriber {
         this.listeners = new Listener[] { new OnLeave(), new OnFinish() };
     }
 
-    private void apply() {
-        if (restoreLife) {
+    private void apply(boolean restore) {
+        if (restoreLife && restore) {
             restoreLife();
         }
 
@@ -80,7 +80,8 @@ public final class StopFightSession implements EventsSubscriber {
     public final class OnLeave implements Listener<FightLeaved> {
         @Override
         public void on(FightLeaved event) {
-            apply();
+            // Leaving during the placement: the fight never started, so nothing was lost
+            apply(fighter.fight().active());
         }
 
         @Override
@@ -92,7 +93,7 @@ public final class StopFightSession implements EventsSubscriber {
     public final class OnFinish implements Listener<FightFinished> {
         @Override
         public void on(FightFinished event) {
-            apply();
+            apply(true);
         }
 
         @Override

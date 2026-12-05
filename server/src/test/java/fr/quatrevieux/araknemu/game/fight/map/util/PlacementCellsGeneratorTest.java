@@ -40,8 +40,11 @@ import org.mockito.Mockito;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -135,5 +138,44 @@ class PlacementCellsGeneratorTest extends GameBaseCase {
         }
 
         assertNull(generator.next());
+    }
+
+    @Test
+    void nextWithoutStartPlaceShouldTakeNearestFreeCellOutsideOpponentPlaces() {
+        List<FightCell> own = Arrays.asList(map.get(123));
+        List<FightCell> opponent = Arrays.asList(map.get(124), map.get(138));
+        PlacementCellsGenerator generator = new PlacementCellsGenerator(map, own, opponent);
+
+        assertEquals(123, generator.next().id());
+
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < 30; ++i) {
+            FightCell cell = generator.next();
+            assertTrue(cell.walkable());
+            assertFalse(opponent.contains(cell));
+            cell.set(Mockito.mock(Fighter.class));
+            ids.add(cell.id());
+        }
+
+        // Deterministic and distinct, and the nearest first (distance is non decreasing)
+        assertEquals(30, new HashSet<>(ids).size());
+        int previous = 0;
+        for (int id : ids) {
+            int distance = map.get(123).coordinate().distance(map.get(id));
+            assertTrue(distance >= previous);
+            previous = distance;
+        }
+    }
+
+    @Test
+    void nextFallbackIsDeterministic() {
+        List<FightCell> own = Arrays.asList(map.get(123));
+        PlacementCellsGenerator a = new PlacementCellsGenerator(map, own);
+        PlacementCellsGenerator b = new PlacementCellsGenerator(map, own);
+
+        a.next();
+        b.next();
+
+        assertEquals(a.next().id(), b.next().id());
     }
 }
