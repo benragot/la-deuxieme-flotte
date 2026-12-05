@@ -1,6 +1,7 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["93052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["93051"] = "Reprends-leur cinq Rognures d'Archives dans la citadelle, et quatre Formulaires Cerfa-XIII aux Inspecteurs en Imper ou aux Hallebardiers du Guichet.";
 _global.LDDF.ft.DR["93051"] = "Je t'écoute.";
 _global.LDDF.ft.DQ["93052"] = "Et trouve un Café de Guichet : sans café, aucun formulaire ne se remplit. En échange, je te donne la Clé des Archives Pétrifiées.";

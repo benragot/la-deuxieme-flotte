@@ -35,6 +35,7 @@ import fr.quatrevieux.araknemu.game.handler.fight.UseObjectBeforeStart;
 import fr.quatrevieux.araknemu.game.handler.game.EndGameAction;
 import fr.quatrevieux.araknemu.game.handler.game.ValidateGameAction;
 import fr.quatrevieux.araknemu.game.handler.object.UseObject;
+import fr.quatrevieux.araknemu.game.player.fruit.FruitService;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 import org.apache.logging.log4j.Logger;
 
@@ -56,7 +57,7 @@ public final class ExploringOrFightingLoader implements Loader {
                 new TerminateTurnAction()
             ),
             new ExploringOrFightingSwitcher<>(
-                new UseObject(),
+                new UseObject(container.get(FruitService.class)),
                 new EnsureInactiveFight<>(new UseObjectBeforeStart())
             ),
             new ExploringOrFightingSwitcher<>(

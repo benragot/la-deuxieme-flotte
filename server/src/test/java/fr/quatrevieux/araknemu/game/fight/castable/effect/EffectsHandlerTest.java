@@ -40,6 +40,7 @@ import fr.quatrevieux.araknemu.game.spell.effect.target.SpellEffectTarget;
 import fr.quatrevieux.araknemu.network.game.out.fight.AddBuff;
 import fr.quatrevieux.araknemu.network.game.out.fight.action.ActionEffect;
 import org.apache.logging.log4j.Logger;
+import fr.quatrevieux.araknemu.game.world.creature.characteristics.DefaultCharacteristics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -116,6 +117,45 @@ class EffectsHandlerTest extends FightBaseCase {
             404,
             spell
         );
+    }
+
+    @Test
+    void applyDamageWithFruitElement() {
+        SpellEffect effect = Mockito.mock(SpellEffect.class);
+        Spell spell = Mockito.mock(Spell.class);
+        SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
+
+        Mockito.when(effect.effect()).thenReturn(96); // water
+        Mockito.when(effect.min()).thenReturn(10);
+        Mockito.when(effect.area()).thenReturn(new CellArea());
+        Mockito.when(effect.target()).thenReturn(SpellEffectTarget.DEFAULT);
+        Mockito.when(spell.constraints()).thenReturn(constraints);
+        Mockito.when(constraints.freeCell()).thenReturn(false);
+
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.FIRE, false);
+
+        handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
+
+        // element 4 = FIRE (Element ordinal)
+        requestStack.assertLastMatches("GA;100;" + player.fighter().id() + ";" + other.fighter().id() + ",-\\d+,4");
+    }
+
+    @Test
+    void attackEffectId() {
+        assertEquals(96, EffectsHandler.attackEffectId(player.fighter(), 96));
+        assertEquals(91, EffectsHandler.attackEffectId(player.fighter(), 91));
+
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.FIRE, false);
+
+        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), 96));
+        assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), 100));
+        assertEquals(94, EffectsHandler.attackEffectId(player.fighter(), 91));
+        assertEquals(108, EffectsHandler.attackEffectId(player.fighter(), 108)); // heal unchanged
+        assertEquals(96, EffectsHandler.attackEffectId(other.fighter(), 96)); // only the eater
+
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.NEUTRAL, false);
+        assertEquals(100, EffectsHandler.attackEffectId(player.fighter(), 97));
+        assertEquals(95, EffectsHandler.attackEffectId(player.fighter(), 92));
     }
 
     @Test

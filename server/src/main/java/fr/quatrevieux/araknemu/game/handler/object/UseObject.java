@@ -26,8 +26,10 @@ import fr.quatrevieux.araknemu.game.exploration.creature.Operation;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMap;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.ExplorationMapCell;
 import fr.quatrevieux.araknemu.game.handler.AbstractExploringPacketHandler;
+import fr.quatrevieux.araknemu.game.item.type.FruitItem;
 import fr.quatrevieux.araknemu.game.item.type.UsableItem;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
+import fr.quatrevieux.araknemu.game.player.fruit.FruitService;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectUseRequest;
@@ -40,6 +42,19 @@ import org.checkerframework.checker.nullness.util.NullnessUtil;
  * Use an object
  */
 public final class UseObject extends AbstractExploringPacketHandler<ObjectUseRequest> {
+    private final @Nullable FruitService fruitService;
+
+    public UseObject() {
+        this(null);
+    }
+
+    /**
+     * @param fruitService Service for eat fruits (mod La Deuxième Flotte). Null if fruits are not handled
+     */
+    public UseObject(@Nullable FruitService fruitService) {
+        this.fruitService = fruitService;
+    }
+
     @Override
     public void handle(GameSession session, ExplorationPlayer exploration, ObjectUseRequest packet) throws Exception {
         final GamePlayer player = exploration.player();
@@ -49,6 +64,18 @@ public final class UseObject extends AbstractExploringPacketHandler<ObjectUseReq
         }
 
         final InventoryEntry entry = player.inventory().get(packet.objectId());
+
+        if (entry.item() instanceof FruitItem) {
+            if (fruitService == null || packet.isTarget()) {
+                session.send(new Noop());
+                return;
+            }
+
+            fruitService.eat(player, (FruitItem) entry.item());
+            entry.remove(1);
+            return;
+        }
+
         final UsableItem item = UsableItem.class.cast(entry.item());
 
         boolean result = true;

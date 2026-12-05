@@ -28,6 +28,7 @@ export RATE_QUEST_XP="${RATE_QUEST_XP:-1.0}"
 export DB_NAME CRITICAL_FAILURE="${CRITICAL_FAILURE:-true}" RESTORE_LIFE="${RESTORE_LIFE:-false}"
 export RESTORE_LIFE_DEAD="${RESTORE_LIFE_DEAD:-false}"
 export DIALOG_CONDITIONS="${DIALOG_CONDITIONS:-false}"
+export FRUIT_ITEM_TYPE="${FRUIT_ITEM_TYPE:-0}"
 echo "Flavor : $FLAVOR ($FLAVOR_TITLE) | base $DB_NAME"
 echo "Rates : XP x$RATE_XP | drop x$RATE_DROP | pods x$RATE_PODS | échecs critiques : $CRITICAL_FAILURE | vie restaurée : $RESTORE_LIFE (morts : $RESTORE_LIFE_DEAD) | conditions PNJ : $DIALOG_CONDITIONS"
 

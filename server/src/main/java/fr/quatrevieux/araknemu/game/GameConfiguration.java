@@ -318,6 +318,15 @@ public final class GameConfiguration {
 
             return rate > 0 ? rate : 1.0;
         }
+
+        /**
+         * Item type of the Fruits d'Écho (mod La Deuxième Flotte) : a fruit is eaten (consumed) to get a permanent bonus,
+         * which replaces the bonus of the previously eaten fruit (characteristics, and attack element of all the damage).
+         * Set to 0 (default) to disable : items of this type are normal usable items
+         */
+        public @NonNegative int fruitItemType() {
+            return pool.nonNegativeInteger("player.fruit.itemType", 0);
+        }
     }
 
     public final class ChatConfiguration {

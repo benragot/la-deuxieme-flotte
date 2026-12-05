@@ -1,6 +1,10 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["92051"] = "Dans le Détroit, les Corbeaux du Mauvais Quart d'Heure dénoncent les passants, et les Frères Tire-la-Corde sonnent l'alerte.";
+_global.LDDF.ft.DR["92051"] = "Je t'écoute.";
+_global.LDDF.ft.DQ["92052"] = "Rapporte-moi six Pattes de Corbeau Pointeur et cinq Cordes de Cloche. En échange, je te donne la clé de la tour.";
+_global.LDDF.ft.DR["92053"] = "J'accepte : « À la Bonne Heure »";
 _global.LDDF.ft.DR["92054"] = "Pas maintenant.";
 _global.LDDF.ft.DQ["92053"] = "« À la Bonne Heure » : 1) Vaincre des Corbeaux du Mauvais Quart d'Heure dans le Détroit des Cloches Sonnées et rapporter 6 Pattes de Corbeau Pointeur 2) Vaincre des Frères Tire-la-Corde, au sud et à l'ouest du Détroit, et rapporter 5 Cordes de Cloche 3) Retourner voir Capitaine Brumaire au ponton d'arrivée";
 _global.LDDF.ft.DR["92055"] = "Compris, j'y vais !";

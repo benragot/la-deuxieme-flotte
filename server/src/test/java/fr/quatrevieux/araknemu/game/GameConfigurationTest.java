@@ -80,6 +80,13 @@ class GameConfigurationTest extends GameBaseCase {
         assertEquals(1000, configuration.player().baseLifeRegeneration());
         assertTrue(configuration.player().restoreLifeOnLevelUp());
         assertEquals(1.0, configuration.player().podsRate());
+        assertEquals(0, configuration.player().fruitItemType());
+    }
+
+    @Test
+    void playerFruitItemType() {
+        setConfigValue("player.fruit.itemType", "42");
+        assertEquals(42, configuration.player().fruitItemType());
     }
 
     @Test

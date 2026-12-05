@@ -28,6 +28,7 @@ import fr.quatrevieux.araknemu.game.fight.castable.effect.handler.EffectHandler;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.hook.EffectHookHandler;
 import fr.quatrevieux.araknemu.game.fight.castable.validator.CastConstraintValidator;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
+import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterData;
 import fr.quatrevieux.araknemu.game.fight.map.BattlefieldCell;
 import fr.quatrevieux.araknemu.game.fight.turn.Turn;
@@ -115,7 +116,7 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
 
         for (FightCastScope.EffectScope effect : cast.effects()) {
             final SpellEffect spellEffect = effect.effect();
-            final int effectId = spellEffect.effect();
+            final int effectId = attackEffectId(cast.caster(), spellEffect.effect());
             final EffectHandler handler = handlers.get(effectId);
 
             if (handler == null) {
@@ -151,6 +152,39 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
      * If a target is changed (by calling {@link CastScope#replaceTarget(FighterData, FighterData)}),
      * new targets will also be called
      */
+    /**
+     * Mod La Deuxième Flotte : a player who has eaten an elemental fruit inflicts all its damage
+     * (direct damage 96-100 and steal life 91-95, of spells and weapons) in the element of the fruit
+     *
+     * @return The effect id to use for find the handler
+     */
+    static int attackEffectId(Fighter caster, int effectId) {
+        final boolean damage = effectId >= 96 && effectId <= 100;
+        final boolean stealLife = effectId >= 91 && effectId <= 95;
+
+        if ((!damage && !stealLife) || !(caster instanceof PlayerFighter)) {
+            return effectId;
+        }
+
+        final @Nullable Element element = ((PlayerFighter) caster).player().properties().characteristics().fruitElement();
+
+        if (element == null) {
+            return effectId;
+        }
+
+        final int damageEffect;
+
+        switch (element) {
+            case WATER: damageEffect = 96; break;
+            case EARTH: damageEffect = 97; break;
+            case AIR: damageEffect = 98; break;
+            case FIRE: damageEffect = 99; break;
+            default: damageEffect = 100; break;
+        }
+
+        return stealLife ? damageEffect - 5 : damageEffect;
+    }
+
     private void applyCastTarget(FightCastScope cast) {
         Set<Fighter> visitedTargets = Collections.emptySet();
 

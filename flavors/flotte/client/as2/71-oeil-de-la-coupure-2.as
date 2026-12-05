@@ -1,6 +1,7 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
 _global.LDDF.ft.DR["97052"] = "Parlons de la traversée.";
 _global.LDDF.ft.DQ["97055"] = "Ça cliquette dans ton sac. Ce sont des dés ou tes genoux ?";
 _global.LDDF.ft.DR["97058"] = "Voici : 6 × Dé à Sept Faces, 4 × Aiguille Têtue.";

@@ -1,6 +1,10 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["94003"] = "Vers l'ouest et le nord, ça chauffe : les Coulées de Laitier, la Plaine des Enclumes, puis la Corniche. Tout au bout, une grotte ; dedans, Maître Rognard. Et au sud, le Bassin de Trempe : le seul endroit frais de l'île.";
+_global.LDDF.ft.DR["94001"] = "C'est quoi, cette Guilde du Marteau Mou ?";
+_global.LDDF.ft.DR["94002"] = "Reprendre la mer vers le Bastion du Tampon Humide.";
+_global.LDDF.ft.DR["94003"] = "Au revoir.";
 _global.LDDF.ft.DQ["94005"] = "Ma parole, un Grappin-Treuil à Poulies ! Avec ça, tu peux te hisser jusqu'à la Canopée des Mâts Pendus. On embarque ?";
 _global.LDDF.ft.DR["94006"] = "Mettre le cap sur la Canopée des Mâts Pendus.";
 _global.LDDF.ft.DR["94007"] = "J'ai d'abord deux questions.";

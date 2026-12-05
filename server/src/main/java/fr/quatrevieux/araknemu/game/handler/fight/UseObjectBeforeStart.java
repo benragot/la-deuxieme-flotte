@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.handler.fight;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.handler.AbstractFightingPacketHandler;
+import fr.quatrevieux.araknemu.game.item.type.FruitItem;
 import fr.quatrevieux.araknemu.game.item.type.UsableItem;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
 import fr.quatrevieux.araknemu.network.game.GameSession;
@@ -35,6 +36,13 @@ public final class UseObjectBeforeStart extends AbstractFightingPacketHandler<Ob
     @Override
     public void handle(GameSession session, Fight fight, PlayerFighter fighter, ObjectUseRequest packet) {
         final InventoryEntry entry = fighter.player().inventory().get(packet.objectId());
+
+        // Fruits (mod La Deuxième Flotte) are eaten outside of fights only
+        if (entry.item() instanceof FruitItem) {
+            session.send(new Noop());
+            return;
+        }
+
         final UsableItem item = UsableItem.class.cast(entry.item());
 
         if (!item.checkFighter(fighter)) {

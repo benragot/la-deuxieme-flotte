@@ -52,6 +52,7 @@ import fr.quatrevieux.araknemu.data.living.entity.account.Banishment;
 import fr.quatrevieux.araknemu.data.living.entity.account.BankItem;
 import fr.quatrevieux.araknemu.data.living.entity.account.ConnectionLog;
 import fr.quatrevieux.araknemu.data.living.entity.player.Player;
+import fr.quatrevieux.araknemu.data.living.entity.player.PlayerFruit;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerItem;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerQuest;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerSpell;
@@ -62,6 +63,7 @@ import fr.quatrevieux.araknemu.data.living.repository.account.BanishmentReposito
 import fr.quatrevieux.araknemu.data.living.repository.account.BankItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepository;
 import fr.quatrevieux.araknemu.data.living.repository.implementation.sql.SqlLivingRepositoriesModule;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerFruitRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
@@ -304,6 +306,7 @@ public class GameBaseCase extends DatabaseTestCase {
             .declare(ItemSet.class, ItemSetRepository.class)
             .declare(SpellTemplate.class, SpellTemplateRepository.class)
             .declare(PlayerQuest.class, PlayerQuestRepository.class)
+            .declare(PlayerFruit.class, PlayerFruitRepository.class)
             .declare(QuestTemplate.class, QuestTemplateRepository.class)
             .declare(PlayerSpell.class, PlayerSpellRepository.class)
             .declare(PlayerExperience.class, PlayerExperienceRepository.class)

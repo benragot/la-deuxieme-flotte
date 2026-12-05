@@ -42,6 +42,11 @@ ITEM_STAT = {"strength": 118, "agility": 119, "chance": 123, "wisdom": 124, "vit
 WEAPON_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98, "lifesteal_water": 91,
                  "lifesteal_earth": 92, "lifesteal_air": 93, "lifesteal_fire": 94, "lifesteal_neutral": 95}
 HEAL_EFFECT = 110
+# Fruits d'Écho (5/12) : Friandises consommables (player.fruit.itemType = 42, FruitItem côté serveur) ; bonus permanent
+# = caractéristiques tirées de l'objet ; « element » = effet 700 (CHANGE_ATTACK_ELEMENT), paramètre = effet de dégâts
+# de l'élément (96-100) : tous les dégâts du mangeur passent dans cet élément. 700 n'est jamais montré au client.
+FRUIT_TYPE = 42
+CHANGE_ATTACK_ELEMENT = 700
 AREA_RE = re.compile(r"[PCXLDTO][a-z]")
 CRIT_BONUS = 3       # coup critique d'un sort de monstre : +3 aux dégâts/soins
 CRIT_RATE = 50       # 1/50
@@ -204,6 +209,9 @@ def item_effects(it: dict) -> str:
         out.append(item_effect(HEAL_EFFECT, it["heal"], it["heal"]))
     for k, (lo, hi) in it.get("stats", {}).items():
         out.append(item_effect(ITEM_STAT[k], lo, hi))
+    if it.get("element"):
+        dmg = ELEMENT_DAMAGE[it["element"]]
+        out.append(item_effect(CHANGE_ATTACK_ELEMENT, dmg, dmg))
     return ",".join(out)
 
 
@@ -272,8 +280,13 @@ def check(content: dict) -> None:
                 errors.append(f"objet {it['id']} : caractéristique {k} inconnue")
         if it.get("set") and it["set"] not in sets:
             errors.append(f"objet {it['id']} : panoplie {it['set']} absente")
-        if it["type"] == 23 and not it.get("stats"):
-            errors.append(f"objet {it['id']} « {it['name']} » : Fruit d'Écho (type 23) sans caractéristiques")
+        if it["type"] == 23:
+            errors.append(f"objet {it['id']} « {it['name']} » : un Fruit d'Écho est une Friandise (type {FRUIT_TYPE}) depuis le 5/12")
+        if it["type"] == FRUIT_TYPE and not it.get("stats") and not it.get("element"):
+            errors.append(f"objet {it['id']} « {it['name']} » : Fruit d'Écho sans caractéristiques ni élément")
+        if it.get("element") is not None and (it["type"] != FRUIT_TYPE or it["element"] not in ELEMENT_DAMAGE):
+            errors.append(f"objet {it['id']} : élément {it['element']!r} (seulement sur un fruit, type {FRUIT_TYPE} ; "
+                          f"valeurs {', '.join(ELEMENT_DAMAGE)})")
     for m in content["monsters"]:
         for iid, rate, _ in m.get("drops", []):
             if iid not in items:
@@ -1328,6 +1341,9 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
                     "p": it["price"]})
         if it.get("set"):
             obj["s"] = it["set"]
+        if it["type"] == FRUIT_TYPE:
+            obj["u"] = True  # bouton « Utiliser » : le fruit se mange
+            obj.pop("ut", None)
         w = it.get("weapon")
         if w:
             obj["e"] = [w["crit_bonus"], w["ap"], w["range"][0], w["range"][1], w["crit_rate"], w["fail_rate"], False, True]

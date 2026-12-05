@@ -1,6 +1,7 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.I["50663"] = {n: "Bottes de Fer Froid", t: 11, d: "On n'avance pas vite, mais on ne recule plus du tout.", ep: 5, g: 77, l: 88, wd: true, fm: true, w: 5, p: 5280, s: 562};
 _global.LDDF.ft.I["50664"] = {n: "Heaume aux Cornes de Givre", t: 16, d: "Les cornes ont poussé après, par accumulation.", ep: 16, g: 93, l: 90, wd: false, fm: true, w: 5, p: 5400, s: 562};
 _global.LDDF.ft.IS["561"] = {n: "Panoplie du Glaciologue Égaré", i: [50620, 50621, 50622, 50623, 50624]};
 _global.LDDF.ft.IS["562"] = {n: "Panoplie du Chevalier Congelé", i: [50660, 50661, 50662, 50663, 50664]};

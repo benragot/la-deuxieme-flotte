@@ -1,6 +1,9 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["95004"] = "Et pour aller plus loin que cette île ?";
+_global.LDDF.ft.DR["95002"] = "Reprendre la mer vers la Caldeira des Forges Molles.";
+_global.LDDF.ft.DR["95003"] = "Au revoir.";
 _global.LDDF.ft.DQ["95002"] = "Les Vigies du Mauvais Sens. Leurs grands-parents ont fait naufrage dans la mangrove, et la mangrove a poussé. Trois générations perchées : ils croient dur comme fer que la mer est au-dessus d'eux. Quand il pleut, ils crient « Voie d'eau ! ».";
 _global.LDDF.ft.DR["95004"] = "Et pour aller plus loin que cette île ?";
 _global.LDDF.ft.DR["95002"] = "Reprendre la mer vers la Caldeira des Forges Molles.";

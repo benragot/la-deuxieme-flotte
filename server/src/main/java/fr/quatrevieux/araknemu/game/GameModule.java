@@ -50,6 +50,7 @@ import fr.quatrevieux.araknemu.data.living.repository.account.BanishmentReposito
 import fr.quatrevieux.araknemu.data.living.repository.account.BankItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerFruitRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerSpellRepository;
@@ -260,6 +261,7 @@ import fr.quatrevieux.araknemu.game.player.experience.PlayerExperienceService;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryService;
 import fr.quatrevieux.araknemu.game.player.race.PlayerRaceService;
 import fr.quatrevieux.araknemu.game.player.spell.SpellBookService;
+import fr.quatrevieux.araknemu.game.player.fruit.FruitService;
 import fr.quatrevieux.araknemu.game.quest.QuestService;
 import fr.quatrevieux.araknemu.game.spell.SpellService;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffectService;
@@ -342,6 +344,7 @@ public final class GameModule implements ContainerModule {
                     container.get(NpcExchangeService.class),
                     container.get(ActivityService.class),
                     container.get(PlayerService.class),
+                    container.get(FruitService.class),
                     container.get(AccountService.class),
                     container.get(ShutdownService.class),
                     container.get(GameBanIpSynchronizer.class),
@@ -739,6 +742,15 @@ public final class GameModule implements ContainerModule {
         );
 
         configurator.persist(
+            FruitService.class,
+            container -> new FruitService(
+                container.get(PlayerFruitRepository.class),
+                container.get(ItemService.class),
+                container.get(Logger.class)
+            )
+        );
+
+        configurator.persist(
             QuestService.class,
             container -> new QuestService(
                 container.get(QuestTemplateRepository.class),
@@ -902,7 +914,9 @@ public final class GameModule implements ContainerModule {
                 new ResourceFactory(container.get(EffectToSpecialMapping.class), SuperType.QUEST),
                 new UsableFactory(
                     container.get(EffectToUseMapping.class),
-                    container.get(EffectToSpecialMapping.class)
+                    container.get(EffectToSpecialMapping.class),
+                    container.get(EffectToCharacteristicMapping.class),
+                    () -> container.get(GameConfiguration.class).player().fruitItemType()
                 ),
                 new WeaponFactory(
                     container.get(SpellEffectService.class),

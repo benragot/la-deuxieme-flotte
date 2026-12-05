@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.core.event.Dispatcher;
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.data.living.entity.player.Player;
 import fr.quatrevieux.araknemu.data.value.BoostStatsData;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.item.effect.SpecialEffect;
 import fr.quatrevieux.araknemu.game.item.type.AbstractEquipment;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
@@ -32,6 +33,7 @@ import fr.quatrevieux.araknemu.game.player.race.GamePlayerRace;
 import fr.quatrevieux.araknemu.game.world.creature.characteristics.Characteristics;
 import fr.quatrevieux.araknemu.game.world.creature.characteristics.DefaultCharacteristics;
 import fr.quatrevieux.araknemu.game.world.creature.characteristics.MutableCharacteristics;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
  * Characteristic map for player
@@ -48,6 +50,8 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
     private final SpecialEffects specials = new SpecialEffects();
 
     private Characteristics stuff;
+    private Characteristics fruit = new DefaultCharacteristics();
+    private @Nullable Element fruitElement = null;
 
     public PlayerCharacteristics(Dispatcher dispatcher, GamePlayer player, Player entity) {
         this(dispatcher, player, entity, 1.0);
@@ -69,7 +73,7 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
 
     @Override
     public int get(Characteristic characteristic) {
-        return base.get(characteristic) + stuff.get(characteristic);
+        return base.get(characteristic) + stuff.get(characteristic) + fruit.get(characteristic);
     }
 
     @Override
@@ -84,8 +88,41 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
 
     @Override
     public Characteristics feats() {
-        // @todo #218
-        return new DefaultCharacteristics();
+        // Mod La Deuxième Flotte : bonus of the eaten fruit, shown in the "feats" column
+        return fruit;
+    }
+
+    /**
+     * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
+     *
+     * @param characteristics The characteristics bonus
+     * @param element The attack element, or null to keep the element of each damage
+     */
+    public void setFruit(Characteristics characteristics, @Nullable Element element) {
+        setFruit(characteristics, element, true);
+    }
+
+    /**
+     * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
+     *
+     * @param characteristics The characteristics bonus
+     * @param element The attack element, or null to keep the element of each damage
+     * @param notify Dispatch {@link CharacteristicsChanged} (false while loading the player)
+     */
+    public void setFruit(Characteristics characteristics, @Nullable Element element, boolean notify) {
+        this.fruit = characteristics;
+        this.fruitElement = element;
+
+        if (notify) {
+            dispatcher.dispatch(new CharacteristicsChanged());
+        }
+    }
+
+    /**
+     * The attack element given by the eaten fruit, or null if none
+     */
+    public @Nullable Element fruitElement() {
+        return fruitElement;
     }
 
     @Override

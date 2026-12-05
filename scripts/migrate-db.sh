@@ -2,6 +2,8 @@
 # Met à niveau la base de la flavor active, sans rien effacer d'autre que ce qui est converti. Idempotent, serveur ARRÊTÉ.
 # Appelé par start-server.sh et reset-db.sh (une base créée avant une nouveauté n'est jamais recréée : les personnages restent).
 #   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
+#   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
+#       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
 #   2. flotte : anciens objets « Mission … » / « Mission accomplie … » (2/12) -> PLAYER_QUEST, puis objets supprimés ;
 #      seulement une fois les nouvelles définitions chargées (make reload-data), sinon les anciens dialogues les cherchent
 set -euo pipefail
@@ -9,6 +11,7 @@ source "$(dirname "$0")/env.sh"
 
 mariadb "$DB_NAME" <<'SQL'
 CREATE TABLE IF NOT EXISTS PLAYER_QUEST (PLAYER_ID INTEGER, QUEST_ID INTEGER, FINISHED BOOLEAN, PRIMARY KEY (PLAYER_ID, QUEST_ID));
+CREATE TABLE IF NOT EXISTS PLAYER_FRUIT (PLAYER_ID INTEGER PRIMARY KEY, ITEM_TEMPLATE_ID INTEGER, ITEM_EFFECTS TEXT);
 CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER PRIMARY KEY, STEP_ID INTEGER, DIALOG_ID INTEGER, OBJECTIVES VARCHAR(255));
 SQL
 
@@ -18,6 +21,10 @@ if [[ "$FLAVOR" == flotte ]]; then
         echo "ERREUR : données de jeu trop anciennes (quêtes absentes). Lance d'abord : FLAVOR=flotte make reload-data (personnages conservés)" >&2
         exit 1
     fi
+    mariadb "$DB_NAME" <<'SQL'
+UPDATE PLAYER_ITEM P JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = P.ITEM_TEMPLATE_ID
+    SET P.POSITION = -1 WHERE T.ITEM_TYPE = 42 AND P.POSITION BETWEEN 0 AND 34;
+SQL
     mariadb "$DB_NAME" <<'SQL'
 START TRANSACTION;
 CREATE TEMPORARY TABLE OLD_QUEST_ITEM (ITEM_ID INTEGER PRIMARY KEY, QUEST_ID INTEGER, FINISHED BOOLEAN);

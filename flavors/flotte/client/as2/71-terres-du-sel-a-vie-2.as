@@ -1,6 +1,12 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
+_global.LDDF.ft.DR["91003"] = "Au revoir.";
+_global.LDDF.ft.DQ["91002"] = "Si tu veux mon avis — et même si tu le veux pas — tes bottes manquent de poivre.";
+_global.LDDF.ft.DR["91004"] = "Et ces navets qui courent partout ?";
+_global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";
+_global.LDDF.ft.DR["91003"] = "Au revoir.";
 _global.LDDF.ft.DQ["91003"] = "Les Navets Navrants ? On les a jamais plantés, ils sont venus tout seuls pour gâcher l'ambiance.";
 _global.LDDF.ft.DR["91001"] = "Et sinon, des conseils ?";
 _global.LDDF.ft.DR["91002"] = "Reprendre la mer vers l'Île de la Ferraille.";

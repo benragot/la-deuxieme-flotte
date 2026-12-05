@@ -237,6 +237,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   traversée. » chez les passeurs, déclencheurs vers la même carte écartés (`keep_internal`), arrivées hors
   passage, places de combat praticables (`room.places`), sous-zones neuves (`subareas`), icônes uniques entre
   îles, gardes soin/Fruit/articles. Options `--lenient`, `--content-dir`, `--out` (tests hors dépôt).
+- **Fruits d'Écho consommables (5/12)** : Friandises (type 42) → `FruitItem` (`UsableFactory`, option
+  `player.fruit.itemType`, `FRUIT_ITEM_TYPE=42` pour flotte) ; manger = `FruitService#eat` (bonus permanent dans
+  `PlayerCharacteristics#feats`, remplace le précédent, table `PLAYER_FRUIT`, rechargé au `PlayerLoaded`). Fruit
+  élémentaire = effet 700 sur le modèle (`"element"` dans le JSON) : `EffectsHandler#attackEffectId` convertit les
+  dégâts 91-100 du mangeur. Détails : `docs/flavors.md`. Amulettes droppables des îles 2-8 : +1 PA.
 - **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
   milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de
   dégâts perdues, déplacement en cours qui glisse au-delà de sa case (la durée serveur d'un `Move`, 300 ms × (cases + 1),

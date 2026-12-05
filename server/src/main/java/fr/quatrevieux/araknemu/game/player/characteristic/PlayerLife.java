@@ -161,6 +161,20 @@ public final class PlayerLife implements Life {
      * Initialize player life
      * This method will compute max life points
      */
+    /**
+     * Recompute the max life after a characteristics change done while loading the player, without sending anything
+     * (mod La Deuxième Flotte : bonus of the eaten fruit, loaded after {@link PlayerLife#init()})
+     *
+     * @param full Set the life to the new max (the player had a full life before the change)
+     */
+    public void reinit(boolean full) {
+        max = computeMaxLife();
+
+        if (full || current() > max) {
+            entity.setLife(max);
+        }
+    }
+
     public void init() {
         max = computeMaxLife();
 

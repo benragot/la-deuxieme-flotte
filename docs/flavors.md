@@ -38,7 +38,7 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 | Navire-Base (banque, atelier, carte) | une carte + PNJ banquier (corrigé) | données ; atelier dépend du craft |
 | Îles débloquées par améliorations du navire | conditions de questions PNJ (`npc.dialog.conditions`, 2/12) | fait : la traversée exige l'objet d'amélioration |
 | Quêtes | `QuestService` (fenêtre « Tes quêtes », état dans `PLAYER_QUEST`) + dialogues à états (`expand_quests`), actions `QUEST_START`/`QUEST_END`/`ADD_OBJECTS`/`REM_OBJECTS`/`ADD_XP`/`ADD_KAMAS`/`SAVE_POS` | fait (2 par île) ; « tuer N » = rapporter une preuve |
-| Fruits d'Écho (passif + sort signature) | emplacements Dofus du 1.29 | moteur : effet « l'objet donne un sort » + passifs (option neutre) |
+| Fruits d'Écho | Friandises consommables (`FruitItem`, `player.fruit.itemType`) : bonus permanent, un seul à la fois (`PLAYER_FRUIT`) ; fruits élémentaires (dégâts convertis) | fait (5/12) : caractéristiques + 4 éléments ; passifs et sorts signature = plus tard |
 
 ## Contenu d'un jeu : `scripts/build_flavor.py` (30/11)
 Le contenu jouable est décrit en JSON dans `flavors/<jeu>/content/<île>.json` (le dossier de design d'origine,
@@ -238,10 +238,33 @@ jamais en être la seule source.
 Aperçus sans le client : `scripts/render_map.py` (cartes) et `scripts/render_gfx.py` (monstres, PNJ, icônes), voir leur
 en-tête. Le rendu réel reste à valider en jeu.
 
-Pas encore fait, ou approché : pouvoirs des Fruits d'Écho (ils tombent et donnent des caractéristiques, sans passif ni
-sort) ; mécaniques spéciales des dossiers de design (Fracture Glaciaire, Bornes et Expropriation, anneau qui pousse,
+Pas encore fait, ou approché : passifs et sorts signature des Fruits d'Écho (les fruits se mangent et donnent un bonus
+permanent, voir « Fruits d'Écho consommables ») ; mécaniques spéciales des dossiers de design (Fracture Glaciaire, Bornes et Expropriation, anneau qui pousse,
 retour en arrière de l'île 8), remplacées par des sorts classiques ; pas de bonus « tacle » ni « vol de vie » sur
 les objets ; décor d'origine conservé dans les salles de donjon.
 
 Vérifié par protocole le 3/12 (instance de test) : les 883 soleils des six îles (`test-suns.py`), les traversées, les 12 quêtes et les
 6 entrées de donjon (`test-islands.py`), les 268 objets chargés en inventaire et tous présents dans un butin, les six boss affrontés.
+
+## Fruits d'Écho consommables (5/12)
+
+Un Fruit d'Écho est une **Friandise** (type 42, `"type": 42` dans le JSON) : bouton « Utiliser » dans l'inventaire. Le
+manger donne un bonus **permanent** ; en manger un autre **remplace** le précédent (un seul fruit actif par personnage,
+table `PLAYER_FRUIT`, créée par `migrate-db.sh` et `000-init_mysql.sql`). Option serveur `player.fruit.itemType`
+(`FRUIT_ITEM_TYPE=42` dans `flavors/flotte/flavor.env`, 0 = désactivé, défaut).
+
+- Bonus : les caractéristiques tirées de l'objet mangé (`stats`), affichées dans la colonne « dons » des
+  caractéristiques ; la vitalité monte la vie max (vie pleine gardée pleine à la connexion).
+- `"element": "fire"` (`earth`, `water`, `air`, `neutral`) : effet 700 dans `ITEM_EFFECTS` du modèle, jamais montré au
+  client ; tous les dégâts du mangeur (sorts et armes, dégâts directs 96-100 et vols de vie 91-95, poisons compris)
+  passent dans cet élément, donc calculés sur la caractéristique de l'élément et réduits par les résistances de la cible
+  (`EffectsHandler#attackEffectId`). Soins et autres effets inchangés. Seuls les joueurs : pas leurs invocations.
+- Les fruits ne se mangent pas en combat (placement compris).
+- Fruits élémentaires (sans caractéristiques), lâchés par les boss à 4 %, 100 de prospection : Fruit de la Glaise
+  (terre, 50149, Duc de la Moutarde), Fruit du Ressac (eau, 50246, Père Fulgence), Fruit de la Braise (feu, 50448,
+  Maître Rognard), Fruit du Grand Large (air, 50546, Amiral Borgne). Les 8 fruits d'île (stats) : 100 de prospection.
+- Garde de `build_flavor.py` : un fruit sans `stats` ni `element` = erreur ; `element` hors fruit = erreur ; type 23 refusé.
+- Migration : un fruit encore porté dans un emplacement de Dofus revient dans l'inventaire (`migrate-db.sh`).
+- Tests : `FruitTest`, `EffectsHandlerTest#applyDamageWithFruitElement`, `GameConfigurationTest`.
+
+Amulettes droppables des îles 2 à 8 : `+1 PA` (`"pa": [1, 1]`), cumulable avec le PA du bonus 5 pièces des panoplies.
