@@ -182,8 +182,45 @@ Options de contenu ajoutées :
 - `blocks` : `[{"maps": […], "shift": [dx, dy]}]` : rapproche des zones Dofus éloignées pour composer une île.
 - `sun_links` : au moins un soleil visible vers chaque carte voisine (sinon un passage ajouté est introuvable en jeu).
 - `label_side` : `left` ou `below` pour le nom de l'île sur la carte du monde.
-- `give` (quête) : texte de la réponse de rendu (défaut « Voici : … »).
+- `give` (quête) : texte de la réponse de rendu (défaut « Voici : … », ou « Regarde : … » si rien n'est consommé).
 - `build_flavor.py --only <île> [--out dossier]` : contrôle une seule île sans toucher aux fichiers générés.
+
+Champs et garde-fous ajoutés par l'audit du 5/12 (`build_flavor.py`) :
+- Monstre : `max_summons` (défaut 1, 1 à 8 ; seulement pour un monstre qui a un sort `summon`). Émis dans
+  `CHARACTERISTICS` (`h:<n>`, `MAX_SUMMONED_CREATURES`) : sans elle le plafond d'invocations est 0 et le sort ne fait rien.
+  Tout monstre qui a un sort d'invocation reçoit la caractéristique ; `max_summons` sans sort d'invocation = erreur.
+- Sort : `no_self: true` autorise un soin de portée minimale > 0 (sinon erreur : un soigneur seul ne pourrait plus se
+  soigner ; écrire `range: [0, n]`).
+- Objet : `icon_shared_ok: true` autorise le partage de son icône avec un autre objet (sinon erreur : une icône par objet,
+  toutes îles confondues, ce qui était avant limité à l'intérieur d'une île d'ordre >= 3). Un Fruit d'Écho (type 23) sans
+  `stats` = erreur.
+- Île : `subareas` = `{"<sous-zone>": [cartes…]}` : `UPDATE maps SET SUBAREA_ID`, et le client lit la sous-zone dans
+  `getMapText(id).sa` (`LDDF.ft.MAP[id] = [x, y, sous-zone]`, repéré par `as2-dis.py` : `DofusMap#subarea`). Chaque clé doit
+  être dans `subarea_names` (nom) et dans la table `SUBAREA` ; toute clé de `subarea_names` doit contenir au moins une carte
+  de l'île (la sous-zone d'une carte est celle de la base, sauf `subareas`), sinon erreur. Un identifiant neuf (absent de
+  `SUBAREA`) est créé (`INSERT … ON DUPLICATE KEY UPDATE`, zone de l'île, nom de `subarea_names`, hors conquête).
+- Île : `keep_internal` = `[[carte, case], …]` (cases des cartes **finales**, après miroir) : déclencheurs d'origine qui
+  ramènent sur la même carte et qu'il faut garder (téléport interne voulu). Par défaut ils sont écartés (la carte se
+  recharge pour rien : 9457:260 d'origine vers elle-même). Attention : certains relient des zones d'une carte
+  (Bastion 9463:189 et 9463:364) : les écarter coupe l'île (garde-fou « cartes inatteignables »), il faut alors les lister.
+- Salle de donjon : `places` = `[[cases équipe 0…], [cases équipe 1…]]` ou texte brut `maps.places` (`« xx…|yy… »`) : remplace les placements de
+  combat de la carte (`UPDATE maps SET places`). Chaque équipe doit avoir au moins autant de cases praticables que la salle
+  a de monstres. Sans `places`, les placements d'origine posés sur un obstacle sont écartés (message à la génération).
+- Déclencheurs (`island_layout`) : une arrivée posée sur une case de passage est recalée ; les déclencheurs inatteignables
+  à pied, sans soleil et qui ne servent pas d'arrivée sont retirés (liste affichée à la génération). `check_layout`
+  vérifie : aucun passage vers la même carte hors `keep_internal`, aucune arrivée sur un passage, aucun passage introuvable.
+- Placements de combat : `join_places` ne garde que les cases praticables ; `check_layout` refuse une place sur un
+  obstacle et exige, sur une carte où apparaît un groupe, qu'une équipe ait au moins `max_size` places (groupe fixe :
+  son nombre de monstres).
+- Quêtes : la question d'ouverture de chaque quête (proposition et « en cours ») propose « Parlons de la traversée. »
+  (`NEXT` vers les questions d'ouverture conditionnées qui contiennent un `TELEPORT @arrival:`) : la réponse n'apparaît
+  qu'avec l'objet d'amélioration du navire (`NextQuestion.check`). `NEXT` accepte plusieurs questions `"a;b"`. Le texte de
+  rendu par défaut est `Voici : …` si un objet est consommé, `Regarde : …` sinon ; une réponse de plus de 250 caractères
+  est une erreur (plus de troncature).
+- Textes : « vers/sur/dans/à/de/jusqu'à La|Le + Majuscule » (`vers La Canopée`) est une erreur (article en minuscule).
+- `build_flavor.py` : `--client` vaut par défaut `$LDDF_CLIENT_DIR`, sinon `<dépôt>/client`, sinon le client du checkout
+  principal (worktree) ; `--out <dossier>` seul (sans `--only`) génère toutes les îles hors du dépôt ; `--content-dir
+  <dossier>` lit une copie des JSON ; `--lenient` affiche les erreurs des garde-fous sans arrêter (diagnostic).
 
 Textes client : un ou plusieurs `71-<île>-N.as` par île, marqués `// @data` en 2e ligne. Chacun devient un DoAction à part
 (la table de constantes d'un DoAction est limitée à 64 Ko).
