@@ -50,8 +50,10 @@ if flag MOD_WIDESCREEN; then
 fi
 # Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
 step "Mods du client (compilation, environ 30 s)"
+ENV_EXTRA=()
+[[ -f "$FLAVOR_DIR/client.env" ]] && ENV_EXTRA=(--env-extra "$FLAVOR_DIR/client.env")
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" \
-    --as2-extra "$FLAVOR_DIR/client/as2"
+    ${ENV_EXTRA[@]+"${ENV_EXTRA[@]}"} --as2-extra "$FLAVOR_DIR/client/as2"
 # Fichiers de la flavor, seulement dans un client qui lui est propre (jamais client/ de Dofus) :
 #   - cartes transformées (miroir, décor) lues dans flavors/<jeu>/sql/100-*.sql -> data/maps/<id>_<date>.swf ;
 #   - fichiers fournis tels quels (flavors/<jeu>/client/files/, ex. carte du monde clips/maps/<super-zone>.swf).

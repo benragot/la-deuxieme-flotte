@@ -12,12 +12,14 @@ parle d'abord de sa quête).
 
 Usage : REALM_PORT=14444 GAME_PORT=15555 DB_NAME=araknemu_flotte_test FLAVOR=flotte \\
           python3 -I scripts/test-islands.py terres-du-sel-a-vie clochers-engloutis [--needs]
+        (un seul argument = île 1 : départ au point de départ de l'île, pas de traversée ; ex. ile-de-la-ferraille)
 """
 from __future__ import annotations
 
 import collections
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -149,28 +151,46 @@ class Tester:
         self.check(gains == (q["rewards"]["xp"], q["rewards"]["kamas"]), f"XP +{gains[0]}, kamas +{gains[1]}")
 
 
+def crossing_item(prev: dict, cur: dict) -> int | None:
+    """Objet de traversée : condition `PO=` d'une question de `prev` dont une réponse téléporte vers l'île `cur`."""
+    target = f"@arrival:{cur['island']['key']}"
+    for npc in prev["npcs"]:
+        for q in npc.get("questions", []):
+            m = re.search(r"PO=(\d+)", q.get("condition") or "")
+            if m and any(target in json.dumps(r[2]) for r in q["responses"]):
+                return int(m.group(1))
+    return None
+
+
 def main() -> int:
     names = [a for a in sys.argv[1:] if not a.startswith("-")]
-    if len(names) != 2:
+    if "-h" in sys.argv or "--help" in sys.argv or len(names) not in (1, 2):
         print(__doc__)
-        return 2
-    prev, cur = (json.loads((CONTENT / f"{n}.json").read_text()) for n in names)
+        return 0 if ("-h" in sys.argv or "--help" in sys.argv) else 2
+    islands = [json.loads((CONTENT / f"{n}.json").read_text()) for n in names]
+    prev, cur = (islands[0] if len(islands) == 2 else None), islands[-1]
     if "--needs" in sys.argv:
-        k = cur["island"]["order"] - 2  # amélioration du navire de l'île précédente : 50000 + 100k + 17
-        print(",".join(map(str, sorted({50017 + 100 * k} | {r[0] for q in cur["quests"] for r in q["require"]}))))
+        needed = {r[0] for q in cur["quests"] for r in q["require"]}
+        if prev:
+            item = crossing_item(prev, cur)
+            if item is None:  # repli : amélioration du navire de l'île précédente
+                item = 50017 + 100 * (cur["island"]["order"] - 2)
+            needed.add(item)
+        print(",".join(map(str, sorted(needed))))
         return 0
     t = Tester()
-    here, there = ((d["island"].get("arrival") or d["island"]["start"])["map"] for d in (prev, cur))
-    go, back = t.npc_leading_to(prev["island"]["maps"], there), t.npc_leading_to(cur["island"]["maps"], here)
-    t.teleport(go, there, "aller")
-    t.teleport(back, here, "retour")
-    t.teleport(go, there, "aller")
+    if prev:
+        here, there = ((d["island"].get("arrival") or d["island"]["start"])["map"] for d in (prev, cur))
+        go, back = t.npc_leading_to(prev["island"]["maps"], there), t.npc_leading_to(cur["island"]["maps"], here)
+        t.teleport(go, there, "aller")
+        t.teleport(back, here, "retour")
+        t.teleport(go, there, "aller")
     for q in cur["quests"]:
         t.quest(q)
     room = cur["dungeon"]["rooms"][0]["map"]
     t.teleport(t.npc_leading_to(cur["island"]["maps"], room), room, "entrée du donjon")
     t.bot.c.close()
-    print(f"{'ÉCHEC' if t.failed else 'OK'} : {names[1]}")
+    print(f"{'ÉCHEC' if t.failed else 'OK'} : {names[-1]}")
     return 1 if t.failed else 0
 
 

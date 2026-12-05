@@ -2,7 +2,7 @@
 """Crée (ou recrée) un personnage « de test » complet dans araknemu_clean.
 
 Rejouable : si un personnage du même nom existe déjà sur le serveur, il est
-supprimé (PLAYER + PLAYER_ITEM + PLAYER_SPELL) puis recréé, dans une seule
+supprimé (PLAYER + PLAYER_ITEM + PLAYER_SPELL + PLAYER_QUEST) puis recréé, dans une seule
 transaction. Refuse de tourner si le serveur de jeu écoute (port 5555), car
 Araknemu garde les personnages en mémoire et écraserait la base.
 
@@ -12,7 +12,7 @@ Préréglage par défaut (« The Lynx ») :
   - tous les Dofus, tous les familiers + tous les équipements de niveau > 100 connus du client, en jets parfaits
     (même règle que ItemService#create(..., maximize=true) d'Araknemu), chacun
     avec +1 PA en bonus (+1 PM pour les amulettes) ;
-  - les 20 sorts de Sacrieur et les sorts spéciaux génériques au niveau 6 ;
+  - les 20 sorts de Sacrieur et les sorts spéciaux génériques au plus haut niveau permis par --level (6 dès le niveau 100) ;
   - position de départ : temple Kanojedo d'Amakna (--map/--cell).
 
 Les objets sont dans l'inventaire (non équipés) : à l'humain de choisir.
@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 JAVA = ROOT / "server/src/main/java/fr/quatrevieux/araknemu"
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 from dofusbot.flavor import active_db  # noqa: E402
+from dofusbot.spells import parse_level  # noqa: E402
 
 DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 
@@ -198,6 +199,7 @@ def main():
             f"SET @old := (SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id});"
             "DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = @old;"
             "DELETE FROM PLAYER_SPELL WHERE PLAYER_ID = @old;"
+            "DELETE FROM PLAYER_QUEST WHERE PLAYER_ID = @old;"
             "DELETE FROM PLAYER WHERE PLAYER_ID = @old;"
             "COMMIT;"
         ))
@@ -244,10 +246,21 @@ def main():
         print("Attention : client/ absent, objets non filtrés (risque de déconnexion du client).", file=sys.stderr)
 
     spells = query(
-        "SELECT SPELL_ID, (SPELL_LVL_1<>'')+(SPELL_LVL_2<>'')+(SPELL_LVL_3<>'')+(SPELL_LVL_4<>'')+(SPELL_LVL_5<>'')+(SPELL_LVL_6<>'') "
+        "SELECT SPELL_ID, SPELL_LVL_1, SPELL_LVL_2, SPELL_LVL_3, SPELL_LVL_4, SPELL_LVL_5, SPELL_LVL_6 "
         f"FROM SPELL WHERE SPELL_ID IN ({','.join(map(str, race_spells + special_spells))})"
     )
-    spell_levels = {int(sid): int(n or 0) for sid, n in spells}
+
+    def max_spell_level(raws) -> int:
+        """Plus haut niveau de sort permis au niveau du personnage (`min_player_level <= --level`, comme test-spell.py)."""
+        best = 0
+        for n, raw in enumerate(raws, start=1):
+            parsed = parse_level(raw) if raw and raw != "NULL" else None
+            if parsed and parsed.min_player_level <= args.level:
+                best = n
+        # sort dont tous les niveaux exigent plus que --level : niveau 1 (comportement d'avant)
+        return best or int(any(raws[0:1]) and raws[0] != "NULL")
+
+    spell_levels = {int(row[0]): max_spell_level(row[1:]) for row in spells}
 
     name = sql_str(args.name)
 
@@ -283,6 +296,7 @@ def main():
         f"SET @old := (SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id});",
         "DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = @old;",
         "DELETE FROM PLAYER_SPELL WHERE PLAYER_ID = @old;",
+        "DELETE FROM PLAYER_QUEST WHERE PLAYER_ID = @old;",
         "DELETE FROM PLAYER WHERE PLAYER_ID = @old;",
         "INSERT INTO PLAYER (ACCOUNT_ID, SERVER_ID, PLAYER_NAME, RACE, SEX, COLOR1, COLOR2, COLOR3, PLAYER_LEVEL, "
         "PLAYER_STATS, MAP_ID, CELL_ID, CHANNELS, BOOST_POINTS, SPELL_POINTS, LIFE_POINTS, PLAYER_EXPERIENCE, "

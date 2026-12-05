@@ -103,6 +103,8 @@ class SpellTester(Bot):
                  and lvl.range_min <= self.map.distance(me.cell, c) <= max(lvl.range_max, lvl.range_min)]
         if lvl.line_only:
             cells = [c for c in cells if self.map.aligned(me.cell, c)]
+        if lvl.range_min == 0 and me.cell not in cells:
+            cells.append(me.cell)  # portée minimale 0 (soins, sorts sur soi) : la case du lanceur est une cible valide
         if self.far:  # portée maximale d'abord (contrôle des portées du client 1.29.1)
             return sorted(cells, key=lambda c: (-self.map.distance(me.cell, c), c))
         return sorted(cells, key=lambda c: (self.map.distance(me.cell, c), c))
