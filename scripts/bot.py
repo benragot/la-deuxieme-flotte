@@ -13,7 +13,7 @@ Modes :
 
 Usage :
   python3 -I scripts/bot.py walk [--moves 5] [--seed N]
-  python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank]
+  python3 -I scripts/bot.py run [--fights 10] [--minutes 30] [--bank-ratio 0.9] [--expect-level N] [--expect-bank] [--fight-timeout 1800]
                                 [--maps 812,838] [--max-group-ratio 1.5]
 Options communes : [--user bot] [--password bot] [--name Bot-Cra] [-v]
 """
@@ -74,12 +74,14 @@ def run(args, world) -> int:
         print(f"[{int(time.monotonic() - t0):5d}s] {msg}", flush=True)
 
     only = {int(x) for x in args.maps.split(",")} if args.maps else None
-    bot = session(args, world, log, bank_ratio=args.bank_ratio, max_group_ratio=args.max_group_ratio, only_maps=only)
+    bot = session(args, world, log, bank_ratio=args.bank_ratio, max_group_ratio=args.max_group_ratio, only_maps=only,
+                  fight_timeout=args.fight_timeout)
     start_level = bot.level
     log(f"en jeu : {args.name} niveau {bot.level}, carte {bot.map.id} case {bot.cell}, "
         f"pods {bot.pods[0]}/{bot.pods[1]}, sorts {bot.spells.get(161)}/{bot.spells.get(165)} (Magique/Enflammée)")
     deadline = t0 + args.minutes * 60
     errors = 0
+    problems_stop = None
     while bot.stats["fights"] < args.fights and time.monotonic() < deadline:
         try:
             bot.guarded_step()
@@ -87,6 +89,9 @@ def run(args, world) -> int:
         except net.ProtocolError as e:
             errors += 1
             log(f"  erreur : {e}")
+            if isinstance(e, (FightTimeout, ZoneUnreachable)):
+                problems_stop = str(e)  # inutile de réessayer : arrêt immédiat avec un message clair
+                break
             if errors >= 5 or "fermée" in str(e):
                 break
             try:
@@ -101,6 +106,8 @@ def run(args, world) -> int:
         f"sorts {bot.spells.get(161)}/{bot.spells.get(165)}, pods {bot.pods[0]}/{bot.pods[1]}, carte {bot.map.id}")
     bot.c.close()
     problems = []
+    if problems_stop:
+        problems.append(problems_stop)
     if s["won"] == 0:
         problems.append("aucun combat gagné")
     if args.expect_level and bot.level < args.expect_level:
@@ -128,6 +135,8 @@ def main() -> int:
     ap.add_argument("--bank-ratio", type=float, default=0.9)
     ap.add_argument("--max-group-ratio", type=float, default=1.5,
                     help="n'attaque que les groupes dont la somme des niveaux <= ratio x niveau du bot")
+    ap.add_argument("--fight-timeout", type=float, default=1800,
+                    help="durée max d'un combat en secondes ; au-delà, erreur sans quitter le combat (défaut 1800)")
     ap.add_argument("--maps", help="cartes où chasser (ex. 812,838), au lieu de la zone selon le niveau")
     ap.add_argument("--expect-level", type=int)
     ap.add_argument("--expect-bank", action="store_true")

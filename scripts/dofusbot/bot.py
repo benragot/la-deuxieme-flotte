@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import db, net, spells
-from .flavor import active_flavor
+from .flavor import ROOT, active_flavor
 from .world import B64_INDEX, GameMap, World, decode_path, encode_path
 
 CELL_DURATION = 0.25  # s / case : ordre de grandeur de la course du client (le serveur ne vérifie pas le temps)
@@ -68,6 +68,30 @@ class Zone:
     subareas: set[int]
     min_level: int
     max_level: int
+    maps: set[int] | None = None  # cartes explicites (jeux générés) ; sinon toutes celles des sous-zones
+
+
+class FightTimeout(net.ProtocolError):
+    """Combat plus long que --fight-timeout : abandonné sans quitter l'écran de combat."""
+
+
+class ZoneUnreachable(net.ProtocolError):
+    """La zone de chasse n'est pas atteignable depuis la carte courante (ex. réapparition après une défaite)."""
+
+
+def flavor_zones(flavor: str) -> list[Zone]:
+    """Une zone par île d'un jeu généré, lue dans flavors/<jeu>/content/*.json (sous-zones, cartes, niveaux)."""
+    import json
+    zones = []
+    for f in (ROOT / "flavors" / flavor / "content").glob("*.json"):
+        isl = json.loads(f.read_text(encoding="utf-8")).get("island") or {}
+        lo, _, hi = str(isl.get("levels", "")).replace("-", " à ").partition(" à ")
+        if not (lo.strip().isdigit() and hi.strip().isdigit() and isl.get("maps")):
+            continue
+        zones.append((int(isl.get("order", 99)), Zone(
+            isl.get("name", f.stem), {int(k) for k in isl.get("subarea_names", {})},
+            int(lo), int(hi), {int(m) for m in isl["maps"]})))
+    return [z for _, z in sorted(zones, key=lambda t: t[0])]
 
 
 # Tainéla à partir du niveau 40 : testé du niveau 26 au niveau 30, le bot y perdait 5 combats sur 8
@@ -77,16 +101,18 @@ ZONES_BY_FLAVOR = {
         Zone("Astrub (ville)", {95}, 1, 39),
         Zone("Tainéla (Berceau)", {30}, 40, 200),
     ],
-    # La Deuxième Flotte : l'Île de la Ferraille (cartes de l'ancienne île des Wabbits, sous-zone 161).
-    "flotte": [Zone("Île de la Ferraille", {161}, 1, 200)],
+    # La Deuxième Flotte : une zone par île (JSON du jeu) ; la dernière couvre jusqu'au niveau 200.
+    "flotte": flavor_zones("flotte") or [Zone("Île de la Ferraille", {161}, 1, 200)],
 }
+if ZONES_BY_FLAVOR["flotte"]:
+    ZONES_BY_FLAVOR["flotte"][-1].max_level = 200
 ZONES = ZONES_BY_FLAVOR.get(active_flavor(), ZONES_BY_FLAVOR["dofus"])
 
 
 class Bot:
     def __init__(self, conn: net.Connection, player_id: int, world: World, log=print, seed=None,
                  bank_ratio: float = 0.9, use_level_rule: bool = True, max_group_ratio: float = 1.5,
-                 only_maps: set[int] | None = None):
+                 only_maps: set[int] | None = None, fight_timeout: float = 1800.0):
         self.c = conn
         self.player_id = player_id
         self.world = world
@@ -95,6 +121,7 @@ class Bot:
         self.bank_ratio = bank_ratio
         self.use_level_rule = use_level_rule
         self.max_group_ratio = max_group_ratio
+        self.fight_timeout = fight_timeout  # durée max d'un combat (s) avant abandon (FightTimeout)
         self.only_maps = only_maps  # zone imposée (tests : --maps), sinon zone selon le niveau
         # exploration
         self.map: GameMap | None = None
@@ -307,7 +334,10 @@ class Bot:
     # Objectifs : zone, sorts, banque
     # =========================================================================================
     def zone(self) -> Zone:
-        return next(z for z in ZONES if z.min_level <= self.level <= z.max_level)
+        fitting = [z for z in ZONES if z.min_level <= self.level <= z.max_level] or ZONES[-1:]
+        # préfère la zone qui contient la carte courante (îles isolées : on ne peut pas changer d'île à pied)
+        here = [z for z in fitting if z.maps and self.map is not None and self.map.id in z.maps]
+        return (here or fitting)[0]
 
     def upgrade_spells(self) -> None:
         """Flèche Magique jusqu'au niveau 5, puis Flèche Enflammée (priorité stricte : on garde les points)."""
@@ -584,7 +614,7 @@ class Bot:
         self.c.drain(0.5, on_packet=self.on_packet)
         if not f.ended:
             self.c.send("GR1")
-        deadline = time.monotonic() + 600
+        deadline = time.monotonic() + self.fight_timeout
         while not f.ended and time.monotonic() < deadline:
             try:
                 p = self.c.wait("GTS", "GE", timeout=60, on_packet=self.on_packet)
@@ -598,6 +628,9 @@ class Bot:
                 if not f.ended:
                     self.c.send("Gt")
                 f.my_turn = False
+        if not f.ended:
+            # pas de GE : on n'envoie PAS GC1 (le combat continue côté serveur), l'appelant décide
+            raise FightTimeout(f"combat non terminé après {self.fight_timeout:.0f} s, abandon sans GC1")
         me = f.fighters.get(self.player_id)
         won = f.ended is not None and me is not None and not me.dead and not self.enemies()
         self.stats["won" if won else "lost"] += 1
@@ -634,11 +667,13 @@ class Bot:
             self.go_bank()
             return
         zone = self.zone()
-        zone_maps = self.only_maps or self.world.maps_in_subareas(zone.subareas)
+        zone_maps = self.only_maps or zone.maps or self.world.maps_in_subareas(zone.subareas)
         if self.map.id not in zone_maps:
             self.log(f"  niveau {self.level} : direction {zone.name}")
             if not self.travel(zone_maps):
-                raise net.ProtocolError(f"impossible d'atteindre {zone.name}")
+                raise ZoneUnreachable(
+                    f"{zone.name} inatteignable depuis la carte {self.map.id} (niveau {self.level}) : zone hors du "
+                    "graphe de cartes, par exemple réapparition après une défaite sur un autre point de retour")
             return
         life, max_life = self.current_life(), self.life[1]
         if life < 0.7 * max_life:

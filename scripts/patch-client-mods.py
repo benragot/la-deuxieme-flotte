@@ -12,7 +12,7 @@ Pipeline (called by scripts/patch-client.sh, on a loader.swf freshly restored fr
 Tag-level insertion only: no existing bytecode is modified. Idempotent (marker ``LDDF_CFG``).
 The SWF frame rate and header fields other than the file length are left untouched.
 
-    python3 -I scripts/patch-client-mods.py [--client client] [--check] [--source-only]
+    python3 -I scripts/patch-client-mods.py [--client client] [--env-extra PATH] [--check] [--source-only]
 """
 import argparse
 import os
@@ -31,16 +31,19 @@ MARKER = b"LDDF_CFG"
 SWF_VERSION = 8  # same as loader.swf: keeps the action set compatible
 
 
-def read_env(path):
+def read_env(path, *extra):
+    """mods.env, puis les fichiers `extra` (surcharges d'un jeu : flavors/<jeu>/client.env) fusionnés dans l'ordre ;
+    une variable d'environnement prime sur tous."""
     values = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        key, sep, value = line.partition("=")
-        if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key.strip()):
-            sys.exit(f"{path}: invalid line {line!r}")
-        values[key.strip()] = value.strip()
+    for file in (path, *extra):
+        for line in file.read_text(encoding="utf-8").splitlines():
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            key, sep, value = line.partition("=")
+            if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key.strip()):
+                sys.exit(f"{file}: invalid line {line!r}")
+            values[key.strip()] = value.strip()
     for key in values:
         if key in os.environ:
             values[key] = os.environ[key].strip()
@@ -155,6 +158,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--client", default=str(ROOT / "client"))
     ap.add_argument("--env", default=str(ROOT / "mods" / "client" / "mods.env"))
+    ap.add_argument("--env-extra", action="append", default=[],
+                    help="fichier KEY=valeur fusionné après --env (flavors/<jeu>/client.env), répétable")
     ap.add_argument("--as2", default=str(ROOT / "mods" / "client" / "as2"))
     ap.add_argument("--as2-extra", action="append", default=[],
                     help="dossier AS2 supplémentaire (flavors/<jeu>/client/as2), fusionné par nom de fichier")
@@ -172,7 +177,7 @@ def main():
         print(f"{loader}: {'mods LDDF présents' if ok else 'sans mods LDDF'}")
         return 0 if ok else 1
 
-    values = read_env(Path(args.env))
+    values = read_env(Path(args.env), *(Path(e) for e in args.env_extra))
     mod_flags = [k for k in values if k.startswith("MOD_") and enabled(values, k)]
     label = "LDDF " + ",".join(k[4:].lower() for k in sorted(mod_flags))
     source, included, data = build_source(values, [Path(args.as2)] + [Path(d) for d in args.as2_extra], label)
