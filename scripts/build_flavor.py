@@ -183,6 +183,23 @@ def effect(e: list, crit: bool) -> list:
     raise ValueError(f"effet inconnu : {e}")
 
 
+# Portée modifiable (6/12) : les sorts à distance des tireurs, soigneurs et boss (IA propre, hors FER*) subissent
+# les retraits/bonus de portée (≈ la moitié des monstres) ; les cogneurs (FERTANK/PUSHER/RUSHER) non.
+# Surcharge : "modifiable_range": true|false sur le monstre (tous ses sorts) ou sur le sort.
+MODIFIABLE_RANGE_AIS = {"FERKITER", "FERHEALER"}
+
+
+def mark_modifiable_range(content: dict) -> None:
+    spells = {s["id"]: s for s in content.get("spells", [])}
+    for m in content.get("monsters", []):
+        default = m["ai"] in MODIFIABLE_RANGE_AIS or not m["ai"].startswith("FER")
+        for sid in m["spells"]:
+            sp = spells.get(sid)
+            if sp is not None and "modifiable_range" not in sp:
+                sp["modifiable_range"] = bool(m.get("modifiable_range", default)) and sp["range"][1] > 1 \
+                    and not sp.get("hidden")
+
+
 def spell_level(sp: dict) -> list:
     """Sort du contenu -> niveau au format client (20 champs, même ordre qu'Araknemu)."""
     normal = [effect(e, False) for e in sp["effects"]]
@@ -191,7 +208,7 @@ def spell_level(sp: dict) -> list:
         crit = []  # sort de glyphe : appliqué tel quel
     areas = sp["area"] * (len(normal) + len(crit))
     return [normal, crit, sp["ap"], sp["range"][0], sp["range"][1], CRIT_RATE if crit else 0, 0,
-            False, sp["los"], bool(sp.get("free_cell")), False, 0,
+            False, sp["los"], bool(sp.get("free_cell")), bool(sp.get("modifiable_range")), 0,
             sp["per_turn"], sp["per_target"], sp["cooldown"], areas, [], [], 0, False]
 
 
@@ -1822,6 +1839,7 @@ def main() -> int:
                     all_items.setdefault(iid, {"id": iid, "name": f"objet {iid}"})
     for _, content in contents:
         expand_quests(content, all_items)
+        mark_modifiable_range(content)
     contents.sort(key=lambda c: (c[1]["island"].get("order", 0), c[0].name))
     check_all(contents, args.source_db, bool(args.only))
     # Références entre îles et donjons (« @arrival:<île> », « @dungeon:<île> ») : résolues avant le SQL

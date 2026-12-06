@@ -1,8 +1,6 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
-_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
-_global.LDDF.ft.DR["93003"] = "Au revoir.";
 _global.LDDF.ft.DQ["93002"] = "La citadelle s'étend à l'est. Le pont-levis, au sud des remparts, descend vers les Douves du Triplicata. Le Quartier des Huissiers est tout au bout, encore plus à l'est : ne t'y présente pas seul.";
 _global.LDDF.ft.DR["93004"] = "C'est quoi, la Garde du Cerfa-XIII ?";
 _global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";

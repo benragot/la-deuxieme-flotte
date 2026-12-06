@@ -62,6 +62,11 @@ réponses 90101+, groupes 90001+) ; sprites et races empruntés à des monstres 
 animations à des sorts existants (`sprite_from`), icônes à des objets (`icon_from`), apparences à des PNJ (`look_from`) ; IA = script Groovy
 `server/scripts/ai/<Nom>.groovy` (nom = classe en majuscules, 12 caractères max), chargé au premier combat qui l'utilise : modifier un script
 exige un redémarrage du serveur (`make restart`) ou `fight.ai.scripts.hot-reload = true`.
+Animations (6/12) : 92 sorts sources différents, au plus 3 sorts de monstre par animation, jamais deux fois la même sur
+une île ; choisir un `sprite_from` du thème du sort (élément, soin, armure, boost, invocation) peu utilisé ailleurs.
+Portée modifiable (6/12, `build_flavor.py#mark_modifiable_range`) : sorts à distance (portée max > 1) des tireurs
+(`FERKITER`), soigneurs (`FERHEALER`) et boss (IA propre) → sensibles aux retraits/bonus de portée (27 monstres sur 49) ;
+les cogneurs non. Surcharge `"modifiable_range": true|false` sur un monstre ou un sort.
 Les cartes et déclencheurs d'origine sont lus dans la base de référence `araknemu_clean` (`--source-db`) pour que la
 sortie reste déterministe. Assertions : sorts/monstres/groupes référencés existants, IA présentes, groupes sur l'île.
 

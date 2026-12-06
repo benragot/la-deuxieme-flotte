@@ -1,7 +1,6 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
-_global.LDDF.ft.DQ["92002"] = "Les Sonneurs de Vêpres Tardives. Des moines sourds comme des enclumes, qui déclarent la guerre à quiconque arrive en retard à l'office. L'office n'existe pas, donc tout le monde est en retard.";
 _global.LDDF.ft.DR["92004"] = "Un conseil pour la suite ?";
 _global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
 _global.LDDF.ft.DR["92003"] = "Au revoir.";

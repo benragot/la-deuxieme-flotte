@@ -1,7 +1,6 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
-_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
 _global.LDDF.ft.DR["97003"] = "Au revoir.";
 _global.LDDF.ft.DQ["97050"] = "Hier soir, j'ai joué ma solde, mon mât de rechange et mon cuisinier contre un Écho de Tricheur. Le mât me manque.";
 _global.LDDF.ft.DR["97050"] = "Je t'écoute.";
