@@ -246,7 +246,9 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   dégâts 91-100 des **sorts** du mangeur (pas les armes). Affiché comme un bonbon : `FruitBuffEntry` envoyé en case 20
   (barre en haut), mod client `MOD_FRUITS` (texte de l'effet 700, élément dans le grimoire). Fenêtre d'objet,
   onglet Effets : plages du modèle (`MOD_ITEM_RANGES`, champ `lr` des objets écrit par `build_flavor.py`). Détails :
-  `docs/flavors.md`. Amulettes droppables des îles 2-8 : +1 PA ; bottes des îles 3-8 : +1 PM (`migrate-db.sh` les donne aux exemplaires déjà possédés).
+  `docs/flavors.md`. **Écouteurs uniques par classe** (`DefaultListenerAggregate`) : jamais
+  `dispatcher().add(Evt.class, lambda)` sur un joueur (un 2e `SimpleListener` remplace le 1er ; le 6/12 il
+  remplaçait la déconnexion → « The player is already loaded », chargement infini) : classe nommée. Amulettes droppables des îles 2-8 : +1 PA ; bottes des îles 3-8 : +1 PM (`migrate-db.sh` les donne aux exemplaires déjà possédés).
 - **Passer son tour vite (4/12)** : Araknemu enchaînait `GTF`, `GTM`, `GTS` et l'action de l'IA dans la même
   milliseconde ; le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de
   dégâts perdues, déplacement en cours qui glisse au-delà de sa case (la durée serveur d'un `Move`, 300 ms × (cases + 1),
