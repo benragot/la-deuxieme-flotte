@@ -111,10 +111,10 @@ Boss (`CloFulgence.groovy`) : bouclier et +20 % de dommages sous 70 % de vie, un
 
 ## 6. Panoplies (une par élément)
 
-- **Panoplie du Carillon Fêlé** : Amulette du Carillon Fêlé, Ceinture de Sonneur, Poulaines de Vêpres, Chape de Carillonneur, Cagoule du Carillon Fêlé. 5 pièces : +70 Intelligence, +60 Vitalité, +7 Dommages, +25 Sagesse, +1 PA.
-- **Panoplie de la Gargouille Moussue** : Collier de Lichen, Alliance de Lierre, Ceinture de Corniche, Bottes-Socle, Masque de Gargouille Moussue. 5 pièces : +70 Force, +60 Vitalité, +9 Renvoi de dommages, +10 Esquive PM, +1 PA.
-- **Panoplie de la Libellule des Douves** : Anneau de Libellule, Ceinture des Douves, Bottes de Surface, Ailes de Nef Inondée, Heaume à Antennes. 5 pièces : +70 Chance, +60 Vitalité, +35 Prospection, +5 Dommages, +1 PM.
-- **Panoplie du Corbeau de Beffroi** : Anneau du Dernier Quart d'Heure, Ceinture de Beffroi, Bottes de Corneille, Cape Plumée au Vol, Coiffe de Guet. 5 pièces : +70 Agilité, +60 Vitalité, +5 Coups critiques, +120 Initiative, +1 PM.
+- **Panoplie du Carillon Fêlé** : Amulette du Carillon Fêlé, Ceinture de Sonneur, Poulaines de Vêpres, Chape de Carillonneur, Cagoule du Carillon Fêlé. 5 pièces : +70 Intelligence, +60 Vitalité, +7 Dommages, +25 Sagesse, +1 PA, +1 PM.
+- **Panoplie de la Gargouille Moussue** : Collier de Lichen, Alliance de Lierre, Ceinture de Corniche, Bottes-Socle, Masque de Gargouille Moussue. 5 pièces : +70 Force, +60 Vitalité, +9 Renvoi de dommages, +10 Esquive PM, +1 PA, +1 PM.
+- **Panoplie de la Libellule des Douves** : Anneau de Libellule, Ceinture des Douves, Bottes de Surface, Ailes de Nef Inondée, Heaume à Antennes. 5 pièces : +70 Chance, +60 Vitalité, +35 Prospection, +5 Dommages, +2 PM.
+- **Panoplie du Corbeau de Beffroi** : Anneau du Dernier Quart d'Heure, Ceinture de Beffroi, Bottes de Corneille, Cape Plumée au Vol, Coiffe de Guet. 5 pièces : +70 Agilité, +60 Vitalité, +5 Coups critiques, +120 Initiative, +2 PM.
 
 Libellule des Douves (chance) et Corbeau de Beffroi (agilité) sont des ajouts au texte d'origine.
 
