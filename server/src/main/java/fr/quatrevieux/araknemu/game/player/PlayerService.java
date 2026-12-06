@@ -116,7 +116,7 @@ public final class PlayerService implements EventsSubscriber, Sender {
             configuration.player().podsRate()
         );
 
-        gamePlayer.dispatcher().add(Disconnected.class, e -> logout(gamePlayer));
+        gamePlayer.dispatcher().add(new LogoutOnDisconnect(gamePlayer));
         gamePlayer.dispatcher().add(new ComputeLifePoints(gamePlayer));
         gamePlayer.dispatcher().add(new SendLifeChanged(gamePlayer));
         gamePlayer.dispatcher().add(new SendStats(gamePlayer));
@@ -215,5 +215,28 @@ public final class PlayerService implements EventsSubscriber, Sender {
     private void logout(GamePlayer player) {
         onlinePlayers.remove(player.id());
         playersByName.remove(player.name().toLowerCase());
+    }
+
+    /**
+     * Remove the player from the online list on disconnect
+     * Named class (not a SimpleListener) : listeners are unique by class, another SimpleListener added
+     * to the player dispatcher would silently replace this one and keep the player "already loaded"
+     */
+    private final class LogoutOnDisconnect implements Listener<Disconnected> {
+        private final GamePlayer player;
+
+        private LogoutOnDisconnect(GamePlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public void on(Disconnected event) {
+            logout(player);
+        }
+
+        @Override
+        public Class<Disconnected> event() {
+            return Disconnected.class;
+        }
     }
 }

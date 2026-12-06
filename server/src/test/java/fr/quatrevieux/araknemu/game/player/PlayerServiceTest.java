@@ -70,6 +70,7 @@ import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -214,6 +215,21 @@ class PlayerServiceTest extends GameBaseCase {
         player.dispatch(new Disconnected());
 
         assertFalse(service.online().contains(player));
+    }
+
+    @Test
+    void loadedPlayerWithOtherSimpleListenerOnDisconnectWillBeRemovedFromOnlineList() throws ContainerException {
+        int id = dataSet.push(new Player(-1, 1, 2, "Bob", Race.FECA, Gender.MALE, new Colors(123, 456, 789), 23, new DefaultCharacteristics())).id();
+
+        GamePlayer player = service.load(session, session.account(), id);
+        session.setPlayer(player);
+
+        // Another module adding a SimpleListener must not replace the logout listener (listeners are unique by class)
+        player.dispatcher().add(fr.quatrevieux.araknemu.game.player.event.GameJoined.class, e -> {});
+        player.dispatch(new Disconnected());
+
+        assertFalse(service.online().contains(player));
+        assertDoesNotThrow(() -> service.load(session, session.account(), id));
     }
 
     @Test

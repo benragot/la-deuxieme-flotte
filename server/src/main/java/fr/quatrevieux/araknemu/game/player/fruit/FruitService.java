@@ -101,12 +101,37 @@ public final class FruitService implements EventsSubscriber {
                 player.properties().life().reinit(fullLife);
 
                 // Show the fruit in the buff bar, once the inventory is sent to the client
-                player.dispatcher().add(GameJoined.class, event -> player.send(new AddItem(new FruitBuffEntry(fruitItem))));
+                // Named listener : a SimpleListener would replace the one of PlayerService that logs out the
+                // player on disconnect (listeners are unique by class), so the player could never log in again
+                player.dispatcher().add(new SendFruitBuffOnGameJoined(player, fruitItem));
             } else {
                 logger.warn("The eaten fruit {} of player {} is no more a fruit item : ignored", fruit.itemTemplateId(), player.id());
             }
         } catch (RuntimeException e) {
             logger.warn("Cannot load the eaten fruit {} of player {} : {}", fruit.itemTemplateId(), player.id(), e.getMessage());
+        }
+    }
+
+    /**
+     * Send the eaten fruit to the buff bar of the client when the player joins the game
+     */
+    private static final class SendFruitBuffOnGameJoined implements Listener<GameJoined> {
+        private final GamePlayer player;
+        private final FruitItem fruit;
+
+        private SendFruitBuffOnGameJoined(GamePlayer player, FruitItem fruit) {
+            this.player = player;
+            this.fruit = fruit;
+        }
+
+        @Override
+        public void on(GameJoined event) {
+            player.send(new AddItem(new FruitBuffEntry(fruit)));
+        }
+
+        @Override
+        public Class<GameJoined> event() {
+            return GameJoined.class;
         }
     }
 

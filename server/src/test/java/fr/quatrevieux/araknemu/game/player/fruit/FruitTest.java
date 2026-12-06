@@ -184,6 +184,8 @@ class FruitTest extends GameBaseCase {
 
         service.load(player.player());
         requestStack.assertEmpty();
+        // A SimpleListener would replace the logout listener of PlayerService (player never logged out)
+        assertFalse(player.player().dispatcher().has(fr.quatrevieux.araknemu.core.event.SimpleListener.class));
 
         player.player().dispatch(new fr.quatrevieux.araknemu.game.player.event.GameJoined());
         requestStack.assertOne("OAKO" + Integer.toHexString(FruitBuffEntry.ID) + "~15f92~1~14~2bc#63#0#0#Feu");
