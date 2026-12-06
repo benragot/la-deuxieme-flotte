@@ -1,6 +1,23 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.IP["10507"] = 10000;
+_global.LDDF.ft.IP["10508"] = 10000;
+_global.LDDF.ft.IP["10509"] = 10000;
+_global.LDDF.ft.IP["10510"] = 10000;
+_global.LDDF.ft.IP["10511"] = 10000;
+_global.LDDF.ft.IP["10512"] = 10000;
+_global.LDDF.ft.IP["10513"] = 10000;
+_global.LDDF.ft.N["9024"] = {n: "Frère Troc, marchand du parvis", a: [1, 3]};
+_global.LDDF.ft.DQ["98201"] = "Que la cloche sonne ou non, le commerce continue. Parchemins de sort à 10 000 kamas, tous les sorts spéciaux. Et je reprends tes ressources au prix fort.";
+_global.LDDF.ft.DR["98201"] = "Au revoir.";
+_global.LDDF.ft.N["9021"] = {n: "Capitaine Brumaire", a: [3]};
+_global.LDDF.ft.DQ["92001"] = "Bienvenue au Détroit des Cloches Sonnées. Attention où tu poses les pieds : une planche sur deux est décorative.";
+_global.LDDF.ft.DR["92001"] = "Qui sonne comme ça, au loin ?";
+_global.LDDF.ft.DR["92004"] = "Un conseil pour la suite ?";
+_global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
+_global.LDDF.ft.DR["92003"] = "Au revoir.";
+_global.LDDF.ft.DQ["92002"] = "Les Sonneurs de Vêpres Tardives. Des moines sourds comme des enclumes, qui déclarent la guerre à quiconque arrive en retard à l'office. L'office n'existe pas, donc tout le monde est en retard.";
 _global.LDDF.ft.DR["92004"] = "Un conseil pour la suite ?";
 _global.LDDF.ft.DR["92002"] = "Reprendre la mer vers les Terres du Sel-à-Vie.";
 _global.LDDF.ft.DR["92003"] = "Au revoir.";

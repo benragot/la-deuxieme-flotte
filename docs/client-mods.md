@@ -126,3 +126,10 @@ Désactiver : `MOD_SITE_SPELLS=0` dans `mods/client/mods.env`, puis `make patch-
   champ `lr` des données de langue de l'objet (`[[effet, min, max], …]`, écrit par `scripts/build_flavor.py` pour
   les objets d'un jeu). Exemplaire : « +26 Intelligence (11 à 35) » ; objet sans exemplaire (butin, recette) :
   « +11 à 35 Intelligence ». Sans `lr` (objets Dofus d'origine) : affichage natif inchangé.
+
+## MOD_RESOURCE_SELL_PRICE (6/12)
+
+`59-resource-sell-price.as` (activé par `flavors/flotte/client.env`) : le client calcule le prix de revente affiché
+avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout objet d'inventaire par
+`CharactersManager#getItemObjectFromData`. Le mod pose `RESOURCE_SELL_PRICE_RATE` (1 = prix plein) sur les ressources
+(super-type 9), comme le serveur (`economy.npc.resourceSellPriceMultiplier`). Les deux valeurs doivent rester égales.

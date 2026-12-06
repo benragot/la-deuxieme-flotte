@@ -51,6 +51,32 @@
     {"id": 5507, "key": "can_canonnier", "name": "Canonnier Tête-en-Bas", "gfx_from": 231, "race_from": 231, "ai": "FERKITER", "description": "Il tire vers le ciel pour toucher le fond de la mer. Ses boulets ne sont pas d'accord et redescendent.", "level": 77, "hp": 1090, "pa": 8, "pm": 4, "xp": 6800, "kamas": [285, 450], "stats": {"strength": 90, "intelligence": 252, "chance": 60, "agility": 80, "wisdom": 70}, "res_flat": {"neutral": 3, "earth": 2, "fire": 6, "water": 0, "air": 4}, "res_pct": {"neutral": 5, "earth": 10, "fire": 20, "water": -10, "air": -5}, "spells": [5510, 5511], "drops": [[50508, 60, 100], [50510, 35, 100], [50515, 2, 100], [50540, 1, 100], [50541, 1, 100], [50542, 1, 100]]}
   ],
   "npcs": [
+    {
+      "id": 9054,
+      "key": "vendor_canopee-des-mats-pendus",
+      "name": "Bosco Brocante, marchand perché",
+      "look_from": 79,
+      "map": 10739,
+      "cell": 267,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98501,
+          "text": "Parchemins de sort hissés jusqu'ici : 10 000 kamas le sort, tous les sorts spéciaux. Et je rachète tes ressources au prix fort, promis juré.",
+          "responses": [
+            [
+              98501,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9051, "key": "can_npc_jean_poulie", "name": "Jean Poulie", "look_from": 384, "map": 10739, "cell": 237, "orientation": 1, "_doc": "Passeur, Plage des Cordes à Nœuds (arrivée). Quête « Le Monde à l'Endroit » ; ramène à la Caldeira ; avec l'Éperon Brise-Glace, fait cap sur la Banquise des Chroniques.", "opening": [95005, 95001], "questions": [{"id": 95001, "text": "Pose pas tes bottes n'importe où : ici, tout ce qui touche le sol est considéré comme tombé. Moi, c'est Jean Poulie. Je monte les navires, je descends les verres.", "responses": [[95001, "C'est quoi, cette flotte dans les arbres ?", ["NEXT", 95002]], [95004, "Et pour aller plus loin que cette île ?", ["NEXT", 95003]], [95002, "Reprendre la mer vers la Caldeira des Forges Molles.", [["TELEPORT", "@arrival:caldeira_des_forges_molles"], ["SAVE_POS", "@arrival:caldeira_des_forges_molles"], ["LEAVE"]]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95002, "text": "Les Vigies du Mauvais Sens. Leurs grands-parents ont fait naufrage dans la mangrove, et la mangrove a poussé. Trois générations perchées : ils croient dur comme fer que la mer est au-dessus d'eux. Quand il pleut, ils crient « Voie d'eau ! ».", "responses": [[95004, "Et pour aller plus loin que cette île ?", ["NEXT", 95003]], [95002, "Reprendre la mer vers la Caldeira des Forges Molles.", [["TELEPORT", "@arrival:caldeira_des_forges_molles"], ["SAVE_POS", "@arrival:caldeira_des_forges_molles"], ["LEAVE"]]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95003, "text": "Au-delà, c'est la Banquise des Chroniques. Il faut un Éperon Brise-Glace, et le seul du coin est vissé sur le navire de l'Amiral Borgne-des-Deux-Yeux, en haut du Village. Va voir Gaspard Vertigo, à la Place du Hamac : il connaît le chemin.", "responses": [[95001, "C'est quoi, cette flotte dans les arbres ?", ["NEXT", 95002]], [95002, "Reprendre la mer vers la Caldeira des Forges Molles.", [["TELEPORT", "@arrival:caldeira_des_forges_molles"], ["SAVE_POS", "@arrival:caldeira_des_forges_molles"], ["LEAVE"]]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95005, "condition": "PO=50517", "text": "Un Éperon Brise-Glace ! Le dernier qui en a vu un l'a pris pour un tire-bouchon. Je te le monte à l'avant — ou à l'arrière, selon l'Amiral. Cap sur la Banquise des Chroniques ?", "responses": [[95005, "Cap sur la Banquise des Chroniques !", [["TELEPORT", "@arrival:banquise_des_chroniques"], ["SAVE_POS", "@arrival:banquise_des_chroniques"], ["LEAVE"]]], [95006, "Parlons d'autre chose.", ["NEXT", 95001]], [95002, "Reprendre la mer vers la Caldeira des Forges Molles.", [["TELEPORT", "@arrival:caldeira_des_forges_molles"], ["SAVE_POS", "@arrival:caldeira_des_forges_molles"], ["LEAVE"]]], [95003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9052, "key": "can_npc_gaspard_vertigo", "name": "Gaspard Vertigo", "look_from": 1038, "map": 11164, "cell": 292, "orientation": 1, "_doc": "Charpentier de marine sujet au vertige, Place du Hamac (entrée du village, sans monstres). Quête « L'Amiral n'a rien vu venir ».", "questions": [{"id": 95101, "text": "J'ai le vertige depuis quarante-deux ans. Le médecin m'a conseillé de ne plus regarder en bas, alors j'ai déménagé en haut. Depuis, j'ai que du bas à regarder.", "responses": [[95101, "Parle-moi de l'Amiral.", ["NEXT", 95102]], [95102, "Un conseil pour le combattre ?", ["NEXT", 95103]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95102, "text": "L'Amiral Borgne-des-Deux-Yeux ? Il commande sa flotte depuis la Cale du Dessus, la quille en l'air, au nord du Village des Mâts Pendus. La Caporale Têtenbas garde la trappe et réclame la Clé de la Cale du Dessus.", "responses": [[95102, "Un conseil pour le combattre ?", ["NEXT", 95103]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95103, "text": "Son harpon t'attrape de loin et te ramène sous son sabre : reste derrière un pilier ou une caisse. Et chauffe-lui les moustaches, il supporte très mal le feu. Il appelle aussi des Vigies quand il se sent seul.", "responses": [[95101, "Parle-moi de l'Amiral.", ["NEXT", 95102]], [95003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9053, "key": "can_npc_caporale_tetenbas", "name": "Caporale Têtenbas", "look_from": 186, "map": 11186, "cell": 398, "orientation": 1, "_doc": "Entrée du donjon « La Cale du Dessus ».", "questions": [{"id": 95201, "text": "Halte-là, toi qui marches au plafond ! Ici s'ouvre la Cale du Dessus, navire amiral, quille au vent. Pas de Clé de la Cale du Dessus, pas de descente vers le haut.", "responses": [[95201, "Donner la Clé de la Cale du Dessus et entrer.", [["REM_OBJECT", "50516,1,1"], ["TELEPORT", "@dungeon:canopee_des_mats_pendus"], ["LEAVE"]]], [95202, "Où trouver cette clé ?", ["NEXT", 95202]], [95003, "Au revoir.", ["LEAVE"]]]}, {"id": 95202, "text": "Jean Poulie, sur la plage, en donne une à qui lui rend service. Sinon, les Rebouteuses des Racines et les Gabiers Manchots en perdent parfois : ces gens-là n'ont pas de poches, et les Gabiers n'ont qu'une main.", "responses": [[95003, "Au revoir.", ["LEAVE"]]]}]}

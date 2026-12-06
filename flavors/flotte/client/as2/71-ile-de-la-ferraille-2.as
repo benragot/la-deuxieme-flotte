@@ -1,6 +1,21 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["90253"] = "« Vis-à-Vis avec Yvon » : 1) Entrer dans la Casse aux Vis-Sans-Fin (Clé de la Casse, Vigile tout au nord) et vaincre Yvon Rouiller dans la 4e salle 2) Obtenir l'Écrou Sacré d'Yvon 3) Obtenir des Voiles de Fortune-de-Pot (Yvon les garde dans sa casse) 4) Installer les voiles avec Jean-Marteau de la Bricole (ponton)";
+_global.LDDF.ft.DR["90255"] = "Compris, j'y vais !";
+_global.LDDF.ft.DQ["90254"] = "Tant qu'Yvon garde ses écrous et qu'on n'a pas ces voiles, ton navire reste un banc public.";
+_global.LDDF.ft.DR["90256"] = "Rappelle-moi ce qu'il faut faire.";
+_global.LDDF.ft.DR["90257"] = "J'y retourne.";
+_global.LDDF.ft.DR["90252"] = "Parlons de la traversée.";
+_global.LDDF.ft.DQ["90255"] = "C'est l'Écrou Sacré d'Yvon que je vois dépasser de ton sac ? Et les voiles ?";
+_global.LDDF.ft.DR["90258"] = "Regarde : 1 × Écrou Sacré d'Yvon, 1 × Voiles de Fortune-de-Pot.";
+_global.LDDF.ft.DR["90259"] = "Pas tout de suite.";
+_global.LDDF.ft.DQ["90256"] = "Magnifique ! C'est moche, ça penche à tribord, mais ça prend le vent comme un charme.";
+_global.LDDF.ft.DR["90260"] = "Et ensuite ?";
+_global.LDDF.ft.DQ["90257"] = "Cap sur les Terres du Sel-à-Vie quand tu veux ! Et garde cet anneau, il paraît que ça porte bonheur aux marins qui savent pas nager.";
+_global.LDDF.ft.DR["90206"] = "Hisser les voiles : cap sur les Terres du Sel-à-Vie !";
+_global.LDDF.ft.DR["90264"] = "Merci, au revoir !";
+_global.LDDF.ft.N["9003"] = {n: "Vigile de la Casse", a: [3]};
 _global.LDDF.ft.DQ["90301"] = "Halte ! Personne n'entre dans la Casse d'Yvon Rouiller sans la Clé de la Casse aux Vis-Sans-Fin.";
 _global.LDDF.ft.DR["90301"] = "Donner la Clé de la Casse aux Vis-Sans-Fin et entrer.";
 _global.LDDF.ft.DR["90302"] = "Où trouver cette clé ?";

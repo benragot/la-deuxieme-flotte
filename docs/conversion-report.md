@@ -10,7 +10,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `SUBAREA` | 377 | 377 | 0 | - |
 | `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
-| `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 310 |
+| `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 310, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
 | `maps` | 9360 | 9135 | 225 | clé retrouvée par cryptanalyse: 279, date et mapData alignées sur la version client: 321, places invalides vidées: 3 |
 | `MAP_TRIGGER` | 23795 | 23271 | 524 | arrivée recalée sur la case praticable la plus proche: 81 |
 | `MONSTER_TEMPLATE` | 1388 | 1338 | 50 | grade vide (-1) en fin de liste ignoré: 94, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |
@@ -105,6 +105,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - [x] groupes de monstres : toutes leurs cartes ont des placements de combat praticables — 0
 - [x] sorts de monstres tous présents dans SPELL — 0
 - [x] sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents — 0
+- [x] parchemins de sort : sort appris présent dans SPELL (effet 604) — 0
 - [x] PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents — 0
 - [x] PNJ : entrées de donjon proposées seulement depuis leur carte — 0
 - [x] PNJ : questions initiales toutes présentes — 0

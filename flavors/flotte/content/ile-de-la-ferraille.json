@@ -48,6 +48,32 @@
     {"id": 5006, "key": "fer_boss_yvon_rouiller", "name": "Yvon Rouiller", "gfx_from": 119, "race_from": 119, "_gfx": "Forgeron Sombre (apparence humaine, 1/12 ; avant : Robot Masse d'arme 439, trop « catapulte »)", "ai": "FERYVON", "description": "Grand Maître des Vis-Sans-Fin. Persuade ses ouailles depuis trente ans que l'océan fuit par en dessous.", "level": 20, "hp": 140, "pa": 6, "pm": 4, "xp": 480, "kamas": [85, 140], "stats": {"strength": 60, "intelligence": 35, "chance": 20, "agility": 25, "wisdom": 25}, "res_flat": {"neutral": 3, "earth": 3, "fire": 2, "water": 0, "air": 1}, "res_pct": {"neutral": 10, "earth": 15, "fire": 10, "water": -10, "air": 5}, "spells": [5015, 5016, 5013, 5014], "drops": [[50012, 80, 100], [50008, 45, 100], [50029, 5, 120], [50034, 4, 100], [50020, 2, 100], [50027, 2, 100], [50028, 2, 100], [50030, 2, 100], [50016, 5, 100], [50041, 2, 100], [50042, 2, 100]]}
   ],
   "npcs": [
+    {
+      "id": 9004,
+      "key": "vendor_ile-de-la-ferraille",
+      "name": "Rémi Bric-à-Brac, brocanteur",
+      "look_from": 37,
+      "map": 832,
+      "cell": 284,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98001,
+          "text": "Des parchemins de sort, tous les sorts spéciaux, même ceux réservés à ta classe ! 10 000 kamas pièce, garantis sans rouille. Et tes ressources, je te les rachète au prix fort.",
+          "responses": [
+            [
+              98001,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9001, "key": "fer_npc_gertrude_degrippant", "name": "Gertrude du Dégrippant", "look_from": 394, "map": 832, "cell": 256, "orientation": 1, "_doc": "Cantinière-forgeronne, Hangar à Soupe (village). Donne la quête « Des Plumes dans l'Engrenage » (quests).", "questions": [{"id": 90101, "text": "Si la soupe est grise, c'est qu'elle est riche en fer. Mange et discute pas.", "responses": [[90102, "Et sinon, quoi de neuf ?", ["NEXT", 90102]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90102, "text": "J'ai essayé de cuire un Piou Mazouté hier : ça a fait un feu d'artifice et deux trous dans le toit.", "responses": [[90104, "Encore une histoire ?", ["NEXT", 90103]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90103, "text": "T'as pas une clé de 12 ? Non ? Personne en a jamais, c'est un complot.", "responses": [[90103, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9002, "key": "fer_npc_jean_marteau", "name": "Jean-Marteau de la Bricole", "look_from": 667, "map": 819, "cell": 146, "orientation": 1, "_doc": "Charpentier de marine autodidacte, ponton de la plage d'arrivée. Quête « Vis-à-Vis avec Yvon » ; avec les Voiles de Fortune-de-Pot, fait traverser vers les Terres du Sel-à-Vie.", "questions": [{"id": 90201, "text": "Techniquement, ton bateau flotte par malentendu. Faut pas brusquer le malentendu.", "responses": [[90201, "Et Yvon Rouiller, c'est qui ?", ["NEXT", 90202]], [90202, "Un conseil pour la route ?", ["NEXT", 90203]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90202, "text": "Yvon dit que l'océan se vide par un trou. Moi je dis que c'est juste la marée, mais va lui expliquer.", "responses": [[90203, "Comment je quitte cette île ?", ["NEXT", 90204]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90203, "text": "Un mât, c'est jamais qu'un gros bâton qui croit en lui.", "responses": [[90201, "Et Yvon Rouiller, c'est qui ?", ["NEXT", 90202]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90204, "text": "Avec des Voiles de Fortune-de-Pot, je te fais traverser jusqu'aux Terres du Sel-à-Vie. Sans voiles, ton navire reste un banc public : va voir Yvon Rouiller dans sa casse, tout au nord.", "responses": [[90207, "C'est parti.", ["NEXT", 90205]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90205, "condition": "PO=50016", "text": "Tes Voiles de Fortune-de-Pot tiennent... à peu près. Ça penche à tribord, mais ça prend le vent. On largue les amarres ?", "responses": [[90206, "Hisser les voiles : cap sur les Terres du Sel-à-Vie !", [["TELEPORT", "@arrival:terres_du_sel_a_vie"], ["SAVE_POS", "@arrival:terres_du_sel_a_vie"], ["LEAVE"]]], [90202, "Un conseil pour la route ?", ["NEXT", 90203]], [90103, "Au revoir.", ["LEAVE"]]]}], "opening": [90205, 90201]},
     {"id": 9003, "key": "fer_npc_vigile_casse", "name": "Vigile de la Casse", "look_from": 799, "map": 825, "cell": 224, "orientation": 1, "_doc": "Entrée du donjon « La Casse aux Vis-Sans-Fin » (pointe nord) : prend la Clé de la Casse et fait entrer.", "questions": [{"id": 90301, "text": "Halte ! Personne n'entre dans la Casse d'Yvon Rouiller sans la Clé de la Casse aux Vis-Sans-Fin.", "responses": [[90301, "Donner la Clé de la Casse aux Vis-Sans-Fin et entrer.", [["REM_OBJECT", "50015,1,1"], ["TELEPORT", "@dungeon:ile_de_la_ferraille"], ["LEAVE"]]], [90302, "Où trouver cette clé ?", ["NEXT", 90302]], [90103, "Au revoir.", ["LEAVE"]]]}, {"id": 90302, "text": "Gertrude du Dégrippant en donne une à qui la débarrasse de ses Pious. Sinon, les Écrous-Bâtons du Parvis en cachent parfois une dans leurs boulons.", "responses": [[90103, "Au revoir.", ["LEAVE"]]]}]}

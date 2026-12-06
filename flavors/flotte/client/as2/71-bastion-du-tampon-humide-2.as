@@ -1,6 +1,28 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.IP["9201"] = 10000;
+_global.LDDF.ft.IP["731"] = 10000;
+_global.LDDF.ft.IP["6664"] = 10000;
+_global.LDDF.ft.IP["6966"] = 10000;
+_global.LDDF.ft.IP["9916"] = 10000;
+_global.LDDF.ft.IP["10506"] = 10000;
+_global.LDDF.ft.IP["10507"] = 10000;
+_global.LDDF.ft.IP["10508"] = 10000;
+_global.LDDF.ft.IP["10509"] = 10000;
+_global.LDDF.ft.IP["10510"] = 10000;
+_global.LDDF.ft.IP["10511"] = 10000;
+_global.LDDF.ft.IP["10512"] = 10000;
+_global.LDDF.ft.IP["10513"] = 10000;
+_global.LDDF.ft.N["9034"] = {n: "Clerc Comptoir, guichet des échanges", a: [1, 3]};
+_global.LDDF.ft.DQ["98301"] = "Guichet des parchemins de sort : 10 000 kamas le sort, sans formulaire. Rachat des ressources au prix fort, tamponné d'avance.";
+_global.LDDF.ft.DR["98301"] = "Au revoir.";
+_global.LDDF.ft.N["9031"] = {n: "Aimé Préavis", a: [3]};
+_global.LDDF.ft.DQ["93001"] = "Bienvenue au Bastion du Tampon Humide. Ton Pavillon de Complaisance est en règle ? Moi je ne regarde pas, c'est le principe.";
+_global.LDDF.ft.DR["93001"] = "Un conseil pour circuler ici ?";
+_global.LDDF.ft.DR["93004"] = "C'est quoi, la Garde du Cerfa-XIII ?";
+_global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";
+_global.LDDF.ft.DR["93003"] = "Au revoir.";
 _global.LDDF.ft.DQ["93002"] = "La citadelle s'étend à l'est. Le pont-levis, au sud des remparts, descend vers les Douves du Triplicata. Le Quartier des Huissiers est tout au bout, encore plus à l'est : ne t'y présente pas seul.";
 _global.LDDF.ft.DR["93004"] = "C'est quoi, la Garde du Cerfa-XIII ?";
 _global.LDDF.ft.DR["93002"] = "Reprendre la mer vers les Clochers Engloutis.";

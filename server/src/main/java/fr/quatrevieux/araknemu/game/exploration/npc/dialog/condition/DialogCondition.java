@@ -39,6 +39,9 @@ import java.util.function.Predicate;
  * - QE=id, QE!id : the quest is (or not) in progress
  * - QT=id, QT!id : the quest is (or not) finished
  * - PL=n, PL!n, PL>n, PL<n : player level
+ * - PG=n, PG!n : player class (race id, 9 = Crâ)
+ *
+ * Also used for the items use conditions (ITEM_TEMPLATE.CONDITIONS, "player.item.useConditions")
  *
  * Any unsupported part is considered as true (same behavior as before : no condition checked)
  */
@@ -101,6 +104,11 @@ public final class DialogCondition {
                     final int level = Integer.parseInt(value);
 
                     return player -> compare(player.player().properties().experience().level(), operator, level);
+
+                case "PG":
+                    final int race = Integer.parseInt(value);
+
+                    return player -> compare(player.player().race().race().ordinal(), operator, race);
 
                 case "QE":
                 case "QT":

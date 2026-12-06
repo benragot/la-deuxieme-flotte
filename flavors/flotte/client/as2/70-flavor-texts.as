@@ -2,7 +2,7 @@
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
 // Textes et données du jeu pour le client (qui les lit d'ordinaire dans data/lang) : nouveaux monstres et
 // sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.
-if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object()}; }
+if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object(), IP: new Object()}; }
 _global.LDDF.register("flavor-texts", function(loader)
 {
    var T = _global.dofus.utils.DofusTranslator.prototype;
@@ -95,7 +95,15 @@ _global.LDDF.register("flavor-texts", function(loader)
    T.getItemUnicText = function(id)
    {
       var d = _global.LDDF.ft.I[String(id)];
-      return d != undefined ? d : _global.LDDF.ftOrig.I.apply(this, arguments);
+      if (d != undefined) { return d; }
+      var o = _global.LDDF.ftOrig.I.apply(this, arguments);
+      var p = _global.LDDF.ft.IP[String(id)];
+      if (p == undefined || o == undefined) { return o; }
+      // Prix de boutique du jeu (IP) : copie, l'objet d'origine est celui du cache de langue
+      var c = new Object();
+      for (var k in o) { c[k] = o[k]; }
+      c.p = p;
+      return c;
    };
    T.getItemSetText = function(id)
    {

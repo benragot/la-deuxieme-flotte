@@ -28,6 +28,7 @@ import fr.quatrevieux.araknemu.game.exploration.npc.ExchangeProvider;
 import fr.quatrevieux.araknemu.game.exploration.npc.GameNpc;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
+import fr.quatrevieux.araknemu.game.item.SuperType;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.checkerframework.checker.index.qual.Positive;
 import org.checkerframework.checker.nullness.qual.EnsuresKeyForIf;
@@ -113,7 +114,11 @@ public final class NpcStore implements ExchangeProvider.Factory {
      */
     @Pure
     public @NonNegative long sellPrice(Item item, @Positive int quantity) {
-        final long basePrice = (long) (configuration.npcSellPriceMultiplier() * item.template().price());
+        final double multiplier = item.type().superType() == SuperType.RESOURCE
+            ? configuration.npcResourceSellPriceMultiplier()
+            : configuration.npcSellPriceMultiplier()
+        ;
+        final long basePrice = (long) (multiplier * item.template().price());
 
         return Math.max(basePrice * quantity, 0);
     }

@@ -62,6 +62,21 @@ RESPONSE_ACTIONS = {"NEXT", "LEAVE", "TELEPORT", "REM_OBJECT", "REM_OBJECTS", "A
 LENIENT = False  # --lenient : les garde-fous affichent leurs erreurs sans arrêter la génération (diagnostic)
 # Texte à article de lieu en majuscule en milieu de phrase (« vers La Canopée » -> « vers la Canopée »)
 ARTICLE_RE = re.compile(r"\b(vers|sur|dans|à|de|jusqu'à) L[ae] [A-ZÉ]")
+# Boutiques de PNJ (`"store"` d'un PNJ : nom de catalogue ou liste d'objets). Prix d'achat = ITEM_TEMPLATE.PRICE,
+# fixé par `price` pour tout le jeu ; la revente au PNJ suit economy.npc.(resource)SellPriceMultiplier.
+STORES = {
+    # Tous les parchemins de sort du client 1.29.1 (StarLoco `objectsactions` type 6 : sort appris) : sorts
+    # élémentaires, invocations, maîtrises d'armes et sorts spéciaux de classe (« PG=n » : réservé à la classe n,
+    # vérifié si player.item.useConditions).
+    "spell_scrolls": {"price": 10000, "items": [
+        718, 719, 720, 721,                      # Flamiche, Libération, Foudroiement, Invocation d'Arakne
+        724, 725, 726, 727, 728, 729, 730, 8087,  # Maîtrises : Bâton, Épée, Arc, Marteau, Baguette, Dagues, Pelle, Hache
+        9200, 9201,                              # Invocation de Chaferfu, Cawotte
+        731, 6664, 6966, 9916,                   # Brokle (Iop), Félintion (Ecaflip), Poisse (Sram), Laisse spirituelle (Osamodas)
+        10506, 10507, 10508, 10509, 10510,       # Flèche de dispersion (Crâ), Retraite anticipée (Enutrof), Mise en garde (Féca),
+        10511, 10512, 10513,                     # Mot Lotof (Eniripsa), Ivresse (Pandawa), Douleur partagée (Sacrieur),
+    ]},                                          # Arbre de vie (Sadida), Raulebaque (Xélor)
+}
 SUMMON_MAX_SUMMONS = 8  # plafond de `max_summons` (MAX_SUMMONED_CREATURES d'un monstre)
 
 
@@ -100,6 +115,14 @@ def actions_of(action) -> list[list]:
     if action and isinstance(action[0], list):
         return action
     return [action]
+
+
+def npc_store(n: dict) -> list[int]:
+    """Objets vendus par le PNJ (`"store"` : nom de catalogue STORES ou liste d'identifiants), [] sans boutique."""
+    store = n.get("store")
+    if store is None:
+        return []
+    return list(STORES[store]["items"]) if isinstance(store, str) else [int(i) for i in store]
 
 
 def npc_opening(n: dict) -> list[int]:
@@ -327,6 +350,10 @@ def check(content: dict) -> None:
     for n in content.get("npcs", []):
         if n["map"] not in maps:
             errors.append(f"PNJ {n['id']} : carte {n['map']} hors de l'île")
+        if isinstance(n.get("store"), str) and n["store"] not in STORES:
+            errors.append(f"PNJ {n['id']} : boutique {n['store']!r} inconnue ({', '.join(STORES)})")
+        elif len(set(npc_store(n))) != len(npc_store(n)):
+            errors.append(f"PNJ {n['id']} : objet en double dans la boutique (clé dupliquée au chargement)")
         opening = npc_opening(n)
         if len(";".join(str(q) for q in opening)) > 32:
             errors.append(f"PNJ {n['id']} : questions d'ouverture {opening} trop longues pour NPC.QUESTIONS (32 caractères)")
@@ -1219,11 +1246,21 @@ def check_npcs_visible(content: dict, rows: list[tuple], client: str) -> None:
     bounds = gfx_bounds.object_bounds(client)
     by_map = {r[0]: r for r in rows}
     errors = []
+    taken = {}
     for n in content.get("npcs", []):
         mid, data, _places, _x, _y, w, h = by_map[n["map"]][:7]
         cells = [fm.decode_cell(data[i:i + 10]) for i in range(0, len(data), 10)]
         ratio = hidden_ratio(cells, w, n["cell"], bounds)
-        if ratio > NPC_HIDDEN_MAX:
+        other = taken.setdefault((mid, n["cell"]), n["id"])
+        if other != n["id"]:
+            x, y = screen(n["cell"], w)
+            used = {c for (m, c) in taken if m == mid}
+            free = [c for c in GameMap.parse(mid, w, h, data).reachable(n["cell"])
+                    if hidden_ratio(cells, w, c, bounds) == 0 and c not in used]
+            free.sort(key=lambda c: abs(abs(screen(c, w)[0] - x) + abs(screen(c, w)[1] - y) - 4))
+            errors.append(f"PNJ {n['id']} ({n['name']}), carte {mid} case {n['cell']} : case déjà occupée par le PNJ "
+                          f"{other} ; cases dégagées proches : {free[:8]}")
+        elif ratio > NPC_HIDDEN_MAX:
             x, y = screen(n["cell"], w)
             free = [c for c in GameMap.parse(mid, w, h, data).reachable(n["cell"])
                     if hidden_ratio(cells, w, c, bounds) == 0]
@@ -1323,11 +1360,18 @@ def build_sql(name: str, content: dict, lang_m: dict, links, layout=None, ctx=No
         for n in npcs:
             out.append("INSERT INTO NPC_TEMPLATE (NPC_TEMPLATE_ID, GFXID, SCALE_X, SCALE_Y, SEX, COLOR1, COLOR2, COLOR3, "
                        f"ACCESSORIES, EXTRA_CLIP, CUSTOM_ARTWORK, STORE_ITEMS) SELECT {n['id']}, GFXID, SCALE_X, SCALE_Y, SEX, "
-                       "COLOR1, COLOR2, COLOR3, ACCESSORIES, EXTRA_CLIP, CUSTOM_ARTWORK, NULL FROM NPC_TEMPLATE "
+                       "COLOR1, COLOR2, COLOR3, ACCESSORIES, EXTRA_CLIP, CUSTOM_ARTWORK, "
+                       f"{sql(','.join(map(str, npc_store(n)))) if npc_store(n) else 'NULL'} FROM NPC_TEMPLATE "
                        f"WHERE NPC_TEMPLATE_ID = {int(n['look_from'])};")
             opening = ";".join(str(q) for q in npc_opening(n))
             out.append(f"INSERT INTO NPC (NPC_ID, NPC_TEMPLATE_ID, MAP_ID, CELL_ID, ORIENTATION, QUESTIONS) VALUES "
                        f"({n['id']}, {n['id']}, {n['map']}, {n['cell']}, {n['orientation']}, '{opening}');")
+        priced = sorted({(STORES[n["store"]]["price"], i) for n in npcs if isinstance(n.get("store"), str)
+                         and "price" in STORES[n["store"]] for i in npc_store(n)})
+        for price in sorted({p_ for p_, _ in priced}):
+            out.append(f"-- Boutique : prix d'achat ({price} kamas)")
+            out.append(f"UPDATE ITEM_TEMPLATE SET PRICE = {price} WHERE ITEM_TEMPLATE_ID IN "
+                       f"({','.join(str(i) for p_, i in priced if p_ == price)});")
         out.append("-- Questions : CONDITIONS évaluées si npc.dialog.conditions (DialogCondition : PO=objet[,n], PO!objet, PL>n)")
         for q in questions:
             out.append(f"INSERT INTO NPC_QUESTION (QUESTION_ID, RESPONSE_IDS, PARAMETERS, CONDITIONS) VALUES "
@@ -1478,7 +1522,12 @@ def build_as2(name: str, content: dict, lang_m: dict, lang_i: dict, rows: list[t
         members = [it["id"] for it in content.get("items", []) if it.get("set") == st["id"]]
         lines.append(f'_global.LDDF.ft.IS["{st["id"]}"] = {as2({"n": st["name"], "i": members})};')
     for n in content.get("npcs", []):
-        lines.append(f'_global.LDDF.ft.N["{n["id"]}"] = {as2({"n": n["name"], "a": [3]})};')
+        # Prix affiché par le client (Item#price = langue `p` : 1 kama pour 4 parchemins) = prix de la boutique
+        if isinstance(n.get("store"), str) and "price" in STORES[n["store"]]:
+            for i in npc_store(n):
+                lines.append(f'_global.LDDF.ft.IP["{i}"] = {STORES[n["store"]]["price"]};')
+        # Actions du menu du PNJ (npc_fr `N.a`) : 1 = Acheter/Vendre, 3 = Parler
+        lines.append(f'_global.LDDF.ft.N["{n["id"]}"] = {as2({"n": n["name"], "a": [1, 3] if npc_store(n) else [3]})};')
         for q in n["questions"]:
             lines.append(f'_global.LDDF.ft.DQ["{q["id"]}"] = {as2(q["text"])};')
             for rid, label, _ in q["responses"]:
@@ -1535,7 +1584,7 @@ def as2_file() -> str:
         "// sorts, zones renommées. Remplace la réponse de DofusTranslator#get*Text pour les identifiants listés.",
         "if (_global.LDDF.ft == undefined) { _global.LDDF.ft = {M: new Object(), S: new Object(), SA: new Object(), "
         "A: new Object(), I: new Object(), IS: new Object(), N: new Object(), DQ: new Object(), DR: new Object(), "
-        "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object()}; }",
+        "MAP: new Object(), MIRROR: new Object(), SUA: new Object(), SAA: new Object(), QQ: new Object(), QS: new Object(), QO: new Object(), IP: new Object()}; }",
     ]
     lines += [
         '_global.LDDF.register("flavor-texts", function(loader)',
@@ -1630,7 +1679,15 @@ def as2_file() -> str:
         "   T.getItemUnicText = function(id)",
         "   {",
         "      var d = _global.LDDF.ft.I[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.I.apply(this, arguments);",
+        "      if (d != undefined) { return d; }",
+        "      var o = _global.LDDF.ftOrig.I.apply(this, arguments);",
+        "      var p = _global.LDDF.ft.IP[String(id)];",
+        "      if (p == undefined || o == undefined) { return o; }",
+        "      // Prix de boutique du jeu (IP) : copie, l'objet d'origine est celui du cache de langue",
+        "      var c = new Object();",
+        "      for (var k in o) { c[k] = o[k]; }",
+        "      c.p = p;",
+        "      return c;",
         "   };",
         "   T.getItemSetText = function(id)",
         "   {",
@@ -1781,6 +1838,19 @@ def check_all(contents: list[tuple[Path, dict]], source_db: str, only: bool = Fa
             if prev and not (prev[2] or it.get("icon_shared_ok")):
                 errors.append(f"objets {prev[0]} ({prev[1]}) et {it['id']} ({src.name}) : même icône ({it['icon_from']})")
             icons.setdefault(it["icon_from"], (it["id"], src.name, bool(it.get("icon_shared_ok"))))
+    sold = {i for _, c in contents for n in c.get("npcs", []) for i in npc_store(n)}
+    own_items = {it["id"] for _, c in contents for it in c.get("items", [])}
+    if sold - own_items:
+        found = {int(r[0]) for r in db_query(source_db, "SELECT ITEM_TEMPLATE_ID FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID IN "
+                                                        f"({','.join(map(str, sorted(sold - own_items)))})")}
+        errors += [f"objet {i} vendu par un PNJ absent d'ITEM_TEMPLATE" for i in sorted(sold - own_items - found)]
+    prices = {}
+    for _, c in contents:
+        for n in c.get("npcs", []):
+            if isinstance(n.get("store"), str) and "price" in STORES.get(n["store"], {}):
+                for i in npc_store(n):
+                    if prices.setdefault(i, STORES[n["store"]]["price"]) != STORES[n["store"]]["price"]:
+                        errors.append(f"objet {i} : deux prix de boutique différents")
     looks = {int(n["look_from"]) for _, c in contents for n in c.get("npcs", [])}
     if looks:
         found = {int(r[0]) for r in db_query(source_db, "SELECT NPC_TEMPLATE_ID FROM NPC_TEMPLATE WHERE NPC_TEMPLATE_ID IN "

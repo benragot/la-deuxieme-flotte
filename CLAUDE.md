@@ -69,7 +69,10 @@ python3 -I scripts/test-suns.py        # testeur de soleils (serveur lancé) : B
 python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--with-effects] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
-                                       # rejouable (pile portée à au moins N, jamais réduite ni supprimée)
+                                       # rejouable (pile portée à au moins N, jamais réduite ni supprimée) ; --kamas N : kamas portés à au moins N
+python3 -I scripts/test-npc-store.py --npc 9004 --buy 10506 --sell 50001 --sell-rate 1.0 [--expect-refused] [-v]
+                                       # testeur de boutique PNJ (serveur lancé) : Bug-Testeur achète (prix vérifié), utilise le
+                                       # parchemin (sort appris, ou refusé si autre classe), revend une ressource (gain vérifié)
 python3 -I scripts/test-spell.py [--spell 370] [--level N] [--far] [--errors-log …/server/logs/errors.log] [-v]
                                        # testeur de sort en combat (serveur lancé) : Cra « Bug-Testeur » (compte bot) reçoit le sort,
                                        # va à Astrub, engage un groupe et lance le sort ; vérifie l'invocation attendue (GA;181) et
@@ -348,5 +351,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   « X perd Z (A+B) PDV. » (total noir, parts colorées), un seul effet sans parenthèses ; « attaque avec <arme> »
   (accessoire 0 du sprite) ; police du style `ChatTextArea` ×`CHAT_FONT_SCALE`. Tests : `ActionEffectTest`,
   `SendFighterLifeChangedTest`.
+- **Marchands des îles (6/12)** : un PNJ par île (`9004`…`9074`, `"store": "spell_scrolls"`, `build_flavor.py#STORES`)
+  vend les 26 parchemins de sort du client (sorts spéciaux de classe, maîtrises d'armes, invocations) à 10 000 kamas et
+  rachète les ressources au prix plein (`economy.npc.resourceSellPriceMultiplier`, `RESOURCE_SELL_RATE=1.0` pour flotte ;
+  affichage client : `MOD_RESOURCE_SELL_PRICE`). Le convertisseur met le sort appris dans l'effet 604 des parchemins
+  (StarLoco le gardait dans `objectsactions`) ; `PG=n` (classe) vérifié à l'utilisation si `player.item.useConditions`
+  (`ITEM_USE_CONDITIONS=true` pour flotte). Le client affiche le prix d'achat de ses données de langue : `ft.IP`
+  (mod de textes) le remplace. Détails : `docs/flavors.md`. Test : `scripts/test-npc-store.py`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

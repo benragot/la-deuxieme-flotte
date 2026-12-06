@@ -327,6 +327,16 @@ public final class GameConfiguration {
         public @NonNegative int fruitItemType() {
             return pool.nonNegativeInteger("player.fruit.itemType", 0);
         }
+
+        /**
+         * Check the item template conditions (ITEM_TEMPLATE.CONDITIONS) before using an item (mod La Deuxième Flotte)
+         * Ex. "PG=9" : spell scroll reserved to the Crâ class. Default false : conditions ignored, like vanilla Araknemu
+         *
+         * @see fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition
+         */
+        public boolean itemUseConditions() {
+            return pool.bool("player.item.useConditions", false);
+        }
     }
 
     public final class ChatConfiguration {
@@ -425,6 +435,17 @@ public final class GameConfiguration {
          */
         public double npcSellPriceMultiplier() {
             return pool.decimal("economy.npc.sellPriceMultiplier", .1d);
+        }
+
+        /**
+         * Get the selling price multiplier for resources (items of super type RESOURCE) sold to an NPC
+         * Mod La Deuxième Flotte : resources can be sold at a better price than other items
+         * By default, or with a negative value, same as {@link EconomyConfiguration#npcSellPriceMultiplier()}
+         */
+        public double npcResourceSellPriceMultiplier() {
+            final double multiplier = pool.decimal("economy.npc.resourceSellPriceMultiplier", -1d);
+
+            return multiplier >= 0 ? multiplier : npcSellPriceMultiplier();
         }
 
         /**

@@ -31,6 +31,12 @@ player.rate.pods = ${RATE_PODS:-1.0}
 ; Fruits d'Écho consommables (mod La Deuxième Flotte, GameConfiguration.PlayerConfiguration#fruitItemType) :
 ; type d'objet des fruits (42 = Friandise) ; manger un fruit donne un bonus permanent qui remplace le précédent. 0 = désactivé
 player.fruit.itemType = ${FRUIT_ITEM_TYPE:-0}
+; Conditions des objets vérifiées à l'utilisation (vanilla = false). Ex. « PG=9 » : parchemin de sort réservé aux Crâs.
+; flavors/flotte/flavor.env met ITEM_USE_CONDITIONS=true (GameConfiguration.PlayerConfiguration#itemUseConditions)
+player.item.useConditions = ${ITEM_USE_CONDITIONS:-false}
+; Prix de revente des ressources aux PNJ marchands, en fraction du prix de l'objet (vanilla = -1 : comme
+; economy.npc.sellPriceMultiplier, 0.1). flavors/flotte/flavor.env met RESOURCE_SELL_RATE=1.0 (prix plein)
+economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}
 ; XP des récompenses de quête (action ADD_XP ; GameConfiguration#questXpRate)
 quest.rate.xp = ${RATE_QUEST_XP:-1.0}
 server.ip = 127.0.0.1

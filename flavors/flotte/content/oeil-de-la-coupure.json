@@ -46,6 +46,32 @@
     {"id": 5706, "key": "oei_boss_alderic", "name": "Souverain Aldéric le Mauvais-Perdant", "gfx_from": 827, "race_from": 827, "ai": "OEIALDERIC", "description": "Dernier héritier de ceux qui savaient. Il n'a jamais perdu une partie : il les a toutes annulées avant la fin.", "level": 100, "hp": 3750, "pa": 11, "pm": 5, "xp": 60000, "kamas": [1200, 2000], "stats": {"strength": 395, "intelligence": 395, "chance": 330, "agility": 300, "wisdom": 130}, "res_flat": {"neutral": 10, "earth": 10, "fire": 6, "water": 8, "air": 4}, "res_pct": {"neutral": 15, "earth": 20, "fire": 15, "water": 15, "air": -15}, "spells": [5713, 5714, 5715, 5716, 5717], "drops": [[50713, 80, 100], [50712, 50, 100], [50717, 5, 100], [50718, 4, 100], [50723, 2, 120], [50727, 2, 120], [50736, 2, 100], [50745, 2, 100]]}
   ],
   "npcs": [
+    {
+      "id": 9074,
+      "key": "vendor_oeil-de-la-coupure",
+      "name": "Marchand d'Entre-Deux",
+      "look_from": 502,
+      "map": 10318,
+      "cell": 415,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98701,
+          "text": "Parchemins de sort venus d'ailleurs : 10 000 kamas le sort, tous les sorts spéciaux. Tes ressources ? Je les rachète au prix fort.",
+          "responses": [
+            [
+              98701,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9071, "key": "oei_npc_passeur", "name": "Cap'taine Haut-le-Cœur", "look_from": 272, "map": 10318, "cell": 385, "orientation": 1, "_doc": "Passeur, Débarcadère (arrivée). Quête « La Main dans le Sac » ; ramène vers la Banquise des Chroniques.", "questions": [{"id": 97001, "text": "Bienvenue au bout du monde. Techniquement, c'est aussi le milieu, mais c'est le bout qui fait vendre.", "responses": [[97001, "C'est quoi, ce trou au milieu ?", ["NEXT", 97002]], [97004, "Et les gens d'ici ?", ["NEXT", 97003]], [97002, "Reprendre la mer vers la Banquise des Chroniques.", [["TELEPORT", "@arrival:banquise_des_chroniques"], ["SAVE_POS", "@arrival:banquise_des_chroniques"], ["LEAVE"]]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97002, "text": "L'Œil de la Coupure. Toute la mer y descend depuis mille ans et il n'est toujours pas plein. Un conseil : ne fais pas tomber ta clé de cabine.", "responses": [[97004, "Et les gens d'ici ?", ["NEXT", 97003]], [97002, "Reprendre la mer vers la Banquise des Chroniques.", [["TELEPORT", "@arrival:banquise_des_chroniques"], ["SAVE_POS", "@arrival:banquise_des_chroniques"], ["LEAVE"]]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97003, "text": "Le Conseil de Ceux qui Savaient. Leurs ancêtres ont triché aux dés royaux et cassé le monde. Eux veulent rejouer la manche. Avec les mêmes dés, évidemment.", "responses": [[97001, "C'est quoi, ce trou au milieu ?", ["NEXT", 97002]], [97002, "Reprendre la mer vers la Banquise des Chroniques.", [["TELEPORT", "@arrival:banquise_des_chroniques"], ["SAVE_POS", "@arrival:banquise_des_chroniques"], ["LEAVE"]]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97004, "condition": "QT=1702", "text": "Dame Pioche m'a tout raconté : « À vous de couper. » Mille ans de naufrages pour un « pardon ? » ! Voyage terminé, capitaine, félicitations. Le Dé Royal Pipé, c'est ton trophée : garde-le, il a assez roulé.", "responses": [[97002, "Reprendre la mer vers la Banquise des Chroniques.", [["TELEPORT", "@arrival:banquise_des_chroniques"], ["SAVE_POS", "@arrival:banquise_des_chroniques"], ["LEAVE"]]], [97003, "Au revoir.", ["LEAVE"]]]}], "opening": [97004, 97001]},
     {"id": 9072, "key": "oei_npc_archiviste", "name": "Dame Pioche, arbitre à la retraite", "look_from": 680, "map": 10317, "cell": 240, "orientation": 1, "_doc": "Dernière arbitre des dés royaux, Perron du Monde (carte voisine du débarcadère). Quête finale « La Dernière Manche » (après celle du passeur).", "questions": [{"id": 97101, "text": "J'arbitrais la partie, jadis. Enfin, mon arrière-arrière-grand-mère. On se transmet le sifflet et la culpabilité.", "responses": [[97101, "Que s'est-il passé, ce soir-là ?", ["NEXT", 97102]], [97102, "Comment aller jusqu'au palais ?", ["NEXT", 97103]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97102, "text": "Deux seigneurs, une table, un dé pipé de chaque côté. Le croupier a crié un mot, quelqu'un a pris une épée, et la mer s'est retrouvée en deux morceaux. Le mot, lui, s'est perdu.", "responses": [[97102, "Comment aller jusqu'au palais ?", ["NEXT", 97103]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97103, "text": "Longe les falaises par le nord ou par le sud, traverse les passerelles et entre dans les Ruines de l'Anneau. Du côté ouest de l'anneau, une jetée mène à la Table des Dés, au centre. L'Huissier du Vide y garde l'entrée du palais.", "responses": [[97101, "Que s'est-il passé, ce soir-là ?", ["NEXT", 97102]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97104, "condition": "QT=1702", "text": "Partie terminée, match nul, surtout nul. Félicitations, capitaine : tu as fini ce que sept îles n'ont pas su finir. Garde le Dé Royal Pipé en trophée. Moi, je n'ai plus rien à arbitrer.", "responses": [[97003, "Au revoir.", ["LEAVE"]]]}], "opening": [97104, 97101]},
     {"id": 9073, "key": "oei_npc_huissier", "name": "Huissier du Vide", "look_from": 860, "map": 9557, "cell": 238, "orientation": 1, "_doc": "Entrée du donjon « Le Palais du Dernier Lancer », Table des Dés (centre de l'anneau).", "questions": [{"id": 97201, "text": "Halte. Le Palais du Dernier Lancer est complet depuis mille ans. Sauf pour les porteurs de la Clé du Dernier Lancer, qui sont attendus, et plaints.", "responses": [[97201, "Donner la Clé du Dernier Lancer et entrer.", [["REM_OBJECT", "50716,1,1"], ["TELEPORT", "@dungeon:oeil_de_la_coupure"], ["LEAVE"]]], [97202, "Où trouver cette clé ?", ["NEXT", 97202]], [97003, "Au revoir.", ["LEAVE"]]]}, {"id": 97202, "text": "Le Cap'taine Haut-le-Cœur, au débarcadère, en cède une à qui lui rend service. Les Croupiers du Conseil, dans les Ruines de l'Anneau, en gardent aussi une dans leur manche.", "responses": [[97003, "Au revoir.", ["LEAVE"]]]}]}

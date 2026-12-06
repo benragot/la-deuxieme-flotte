@@ -909,9 +909,15 @@ def main() -> int:
         rep.notes.append("Objets recoupés avec le client 1.29.1 (`items_fr_*.swf`) : un modèle inconnu du client "
                          "le déconnecte à l'entrée en jeu d'un personnage qui le possède ; ces modèles sont écartés, "
                          "ainsi que leurs drops et ventes PNJ.")
+    # Parchemins de sort : StarLoco apprend le sort par `objectsactions` (type 6, args = sort) et laisse l'effet
+    # 604 (0x25c) sans sort, voire aucun effet ; Araknemu (LearnSpellEffect) lit le sort dans le 3e paramètre.
+    learn_spell = {int(a[0]): int(a[2]) for a in game["objectsactions"] if str(a[1]) == "6" and str(a[2]).isdigit()}
     for r in sorted(game["item_template"], key=lambda x: x[0]):
         s.source += 1
         iid, itype, name, level, effects, pods, pano, price, cond, weapon = r[:10]
+        if iid in learn_spell:
+            effects = f"25c#0#0#{learn_spell[iid]:x}#0d0+0"
+            s.fix("parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604")
         if iid <= 0:
             s.drop("id <= 0"); continue
         if client_items is not None and iid not in client_items:
@@ -1573,6 +1579,10 @@ def main() -> int:
                         and (int(p[1]) not in grade_levels or not 1 <= int(p[2]) <= len(grade_levels[int(p[1])]))})
     rep.check("sorts d'invocation des joueurs (classes, parchemins) : monstre et grade présents", not bad_invoc,
               ", ".join(f"sort {a}→{b}@{c}" for a, b, c in bad_invoc[:10]) or "0")
+    spell_ids = {row[0] for row in spells}
+    bad_scroll = sorted(r[0] for r in items if r[0] in learn_spell and learn_spell[r[0]] not in spell_ids)
+    rep.check("parchemins de sort : sort appris présent dans SPELL (effet 604)", not bad_scroll,
+              str(bad_scroll[:10]) if bad_scroll else "0")
     bad_rem = sum(1 for a in actions.values() if a[1] == "REM_OBJECT" and int(a[2].split(",")[0]) not in item_ids)
     rep.check("PNJ : objets retirés (REM_OBJECT, clefs de donjon) tous présents", bad_rem == 0, str(bad_rem))
     bad_dj = sorted(r_ for r_, need in dungeon_need.items() if need and (r_, "TELEPORT") in actions

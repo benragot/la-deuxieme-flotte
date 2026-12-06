@@ -293,3 +293,29 @@ Armes feu renforcées (5/12) : dégâts ×1,3 à ×1,5, au niveau des armes forc
 Les armes possédées reprennent les dégâts du modèle au démarrage (`migrate-db.sh`, 1re ligne de dégâts).
 Bottes des îles 3 à 8 (toutes, 5/12) : `+1 PM` (`"pm": [1, 1]`, en tête des `stats`), cumulable avec le PM des panoplies.
 Les exemplaires déjà possédés reçoivent ce PA/PM au démarrage (`migrate-db.sh`, idempotent).
+
+## Marchands : parchemins de sort et rachat des ressources (6/12)
+
+Un marchand par île (PNJ `9004`, `9014`, … `9074`, question `98001 + 100 × (île - 1)`), sur la carte du premier PNJ
+de l'île, menu **Acheter/Vendre** (client : `N.a = [1, 3]`).
+
+- `"store"` d'un PNJ (JSON) : nom de catalogue de `build_flavor.py#STORES` ou liste d'identifiants d'objets →
+  `NPC_TEMPLATE.STORE_ITEMS`. Catalogue `spell_scrolls` : les 26 parchemins de sort du client 1.29.1 (Flamiche,
+  Libération, Foudroiement, invocations d'Arakne et de Chaferfu, Cawotte, les 8 maîtrises d'armes et les 12 sorts
+  spéciaux de classe : Flèche de dispersion, Brokle, Félintion…), `price` 10 000 → `UPDATE ITEM_TEMPLATE SET PRICE`
+  (prix d'achat, le même pour tout le jeu) et `_global.LDDF.ft.IP` (prix affiché par le client, qui lit sinon `p` dans
+  ses données de langue : 1 kama pour 4 parchemins).
+- Parchemins réparés par le convertisseur (tous les jeux) : StarLoco apprend le sort par `objectsactions` (type 6) et
+  laissait l'effet 604 sans sort (`25c#0#0#0`) ou vide : effet `25c#0#0#<sort>` (Araknemu `LearnSpellEffect`).
+- Sorts de classe réservés : condition `PG=n` du modèle (« Réservé aux Crâs »), vérifiée à l'utilisation si
+  `player.item.useConditions` (`ITEM_USE_CONDITIONS=true` pour flotte ; `DialogCondition`, nouvel atome `PG`). Un
+  parchemin d'une autre classe est refusé (« Im17 », impossible d'apprendre ce sort) et reste dans l'inventaire : il se
+  revend 1 000 kamas (10 %).
+- Revente des ressources (super-type 9) : `economy.npc.resourceSellPriceMultiplier` (`RESOURCE_SELL_RATE=1.0` pour
+  flotte : prix plein ; défaut = `economy.npc.sellPriceMultiplier`, 0,1). Autres objets : 10 % inchangé. Le client
+  affiche le gain avec son propre multiplicateur : mod `MOD_RESOURCE_SELL_PRICE` (`59-resource-sell-price.as`,
+  `RESOURCE_SELL_PRICE_RATE`, activés par `flavors/flotte/client.env`).
+- Garde de `build_flavor.py` : catalogue inconnu, objet en double ou absent d'`ITEM_TEMPLATE`, deux prix pour un
+  objet, deux PNJ sur la même case (cases dégagées proches proposées).
+- Test : `scripts/test-npc-store.py` (achat, parchemin appris ou refusé, revente). Tests JUnit : `NpcStoreTest`,
+  `UseObjectTest`, `DialogConditionTest`, `GameConfigurationTest`.

@@ -22,6 +22,9 @@ package fr.quatrevieux.araknemu.game.handler.object;
 import fr.quatrevieux.araknemu.core.network.exception.CloseImmediately;
 import fr.quatrevieux.araknemu.core.network.exception.ErrorPacket;
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
+import fr.quatrevieux.araknemu.data.constant.Effect;
+import fr.quatrevieux.araknemu.data.value.ItemTemplateEffectEntry;
+import fr.quatrevieux.araknemu.data.world.entity.item.ItemTemplate;
 import fr.quatrevieux.araknemu.game.GameBaseCase;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ActionType;
@@ -43,6 +46,8 @@ import fr.quatrevieux.araknemu.network.game.out.object.InventoryWeight;
 import fr.quatrevieux.araknemu.network.game.out.object.ItemQuantity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -181,6 +186,56 @@ class UseObjectTest extends GameBaseCase {
         requestStack.clear();
 
         assertErrorPacket(Error.cantDoOnCurrentState(), () -> handler.handle(session, new ObjectUseRequest(entry.id(), 0, 0, false)));
+    }
+
+    @Test
+    void conditionsIgnoredByDefault() throws Exception {
+        int otherRace = gamePlayer().race().race().ordinal() % 12 + 1;
+        dataSet.pushItemTemplate(new ItemTemplate(99001, 76, "Parchemin conditionné", 1, Arrays.asList(new ItemTemplateEffectEntry(Effect.ADD_CHARACT_AGILITY, 1, 0, 0, "")), 1, "PG=" + otherRace, 0, "", 10));
+        InventoryEntry entry = explorationPlayer().inventory().add(container.get(ItemService.class).create(99001));
+        requestStack.clear();
+
+        handler.handle(session, new ObjectUseRequest(entry.id(), 0, 0, false));
+
+        assertEquals(0, entry.quantity());
+        assertEquals(1, explorationPlayer().properties().characteristics().base().get(Characteristic.AGILITY));
+    }
+
+    @Test
+    void conditionsCheckedSatisfied() throws Exception {
+        handler = new UseObject(null, true);
+        dataSet.pushItemTemplate(new ItemTemplate(99001, 76, "Parchemin conditionné", 1, Arrays.asList(new ItemTemplateEffectEntry(Effect.ADD_CHARACT_AGILITY, 1, 0, 0, "")), 1, "PG=" + gamePlayer().race().race().ordinal(), 0, "", 10));
+        InventoryEntry entry = explorationPlayer().inventory().add(container.get(ItemService.class).create(99001));
+        requestStack.clear();
+
+        handler.handle(session, new ObjectUseRequest(entry.id(), 0, 0, false));
+
+        assertEquals(0, entry.quantity());
+        assertEquals(1, explorationPlayer().properties().characteristics().base().get(Characteristic.AGILITY));
+    }
+
+    @Test
+    void conditionsCheckedNotSatisfiedSpellScroll() throws Exception {
+        handler = new UseObject(null, true);
+        int otherRace = gamePlayer().race().race().ordinal() % 12 + 1;
+        dataSet.pushItemTemplate(new ItemTemplate(99002, 75, "Parchemin de Sort Spécial", 1, Arrays.asList(new ItemTemplateEffectEntry(Effect.LEARN_SPELL, 0, 0, 418, "")), 1, "PG=" + otherRace, 0, "", 10000));
+        InventoryEntry entry = explorationPlayer().inventory().add(container.get(ItemService.class).create(99002));
+        requestStack.clear();
+
+        assertErrorPacket(Error.cantLearnSpell(418), () -> handler.handle(session, new ObjectUseRequest(entry.id(), 0, 0, false)));
+        assertEquals(1, entry.quantity());
+    }
+
+    @Test
+    void conditionsCheckedNotSatisfiedOtherItem() throws Exception {
+        handler = new UseObject(null, true);
+        dataSet.pushItemTemplate(new ItemTemplate(99001, 76, "Parchemin conditionné", 1, Arrays.asList(new ItemTemplateEffectEntry(Effect.ADD_CHARACT_AGILITY, 1, 0, 0, "")), 1, "PL>150", 0, "", 10));
+        InventoryEntry entry = explorationPlayer().inventory().add(container.get(ItemService.class).create(99001));
+        requestStack.clear();
+
+        assertErrorPacket(Error.cantDoOnCurrentState(), () -> handler.handle(session, new ObjectUseRequest(entry.id(), 0, 0, false)));
+        assertEquals(1, entry.quantity());
+        assertEquals(0, explorationPlayer().properties().characteristics().base().get(Characteristic.AGILITY));
     }
 
     @Test

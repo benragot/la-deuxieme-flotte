@@ -149,6 +149,24 @@ class NpcStoreTest extends GameBaseCase {
     }
 
     @Test
+    void sellPriceResourceDefaultIsSameAsOtherItems() {
+        Item resource = container.get(ItemService.class).create(284);
+
+        assertEquals(5, store.sellPrice(resource, 5));
+    }
+
+    @Test
+    void sellPriceResourceMultiplier() {
+        setConfigValue("economy.npc.resourceSellPriceMultiplier", "2");
+
+        assertEquals(100, store.sellPrice(container.get(ItemService.class).create(284), 5));
+        assertEquals(50, store.sellPrice(container.get(ItemService.class).create(39), 5));
+
+        setConfigValue("economy.npc.resourceSellPriceMultiplier", "1.25");
+        assertEquals(12, store.sellPrice(container.get(ItemService.class).create(284), 1));
+    }
+
+    @Test
     void factory() throws SQLException {
         dataSet.pushNpcs();
 

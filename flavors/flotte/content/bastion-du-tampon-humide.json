@@ -50,6 +50,32 @@
     {"id": 5306, "key": "bas_boss_thibault", "name": "Grand Huissier Thibault de la Tamponnière", "gfx_from": 374, "race_from": 374, "ai": "BASTHIBAULT", "description": "Il a saisi la citadelle, les douves, l'eau des douves et le reflet de la lune dedans. Reste toi.", "level": 65, "hp": 1850, "pa": 9, "pm": 4, "xp": 15000, "kamas": [800, 1300], "stats": {"strength": 250, "intelligence": 230, "chance": 90, "agility": 90, "wisdom": 110}, "res_flat": {"neutral": 10, "earth": 10, "fire": 10, "water": 5, "air": 7}, "res_pct": {"neutral": 15, "earth": 20, "fire": 15, "water": -15, "air": 5}, "spells": [5314, 5315, 5316, 5317, 5318], "drops": [[50313, 80, 100], [50317, 5, 100], [50318, 4, 100], [50312, 50, 100], [50311, 40, 100], [50331, 2, 100], [50332, 2, 100], [50327, 1, 100], [50325, 1, 100]]}
   ],
   "npcs": [
+    {
+      "id": 9034,
+      "key": "vendor_bastion-du-tampon-humide",
+      "name": "Clerc Comptoir, guichet des échanges",
+      "look_from": 45,
+      "map": 9466,
+      "cell": 462,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98301,
+          "text": "Guichet des parchemins de sort : 10 000 kamas le sort, sans formulaire. Rachat des ressources au prix fort, tamponné d'avance.",
+          "responses": [
+            [
+              98301,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9031, "key": "bas_npc_aime_preavis", "name": "Aimé Préavis", "look_from": 298, "map": 9466, "cell": 432, "orientation": 1, "_doc": "Passeur, Falaise du Préavis (arrivée). Quête « Le Rat, le Café et le Formulaire » ; retour vers l'île 3 ; avec le Blindage en Cuivre Ignifugé, cap sur l'île 5.", "questions": [{"id": 93001, "text": "Bienvenue au Bastion du Tampon Humide. Ton Pavillon de Complaisance est en règle ? Moi je ne regarde pas, c'est le principe.", "responses": [[93001, "Un conseil pour circuler ici ?", ["NEXT", 93002]], [93004, "C'est quoi, la Garde du Cerfa-XIII ?", ["NEXT", 93003]], [93002, "Reprendre la mer vers les Clochers Engloutis.", [["TELEPORT", "@arrival:clochers_engloutis"], ["SAVE_POS", "@arrival:clochers_engloutis"], ["LEAVE"]]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93002, "text": "La citadelle s'étend à l'est. Le pont-levis, au sud des remparts, descend vers les Douves du Triplicata. Le Quartier des Huissiers est tout au bout, encore plus à l'est : ne t'y présente pas seul.", "responses": [[93004, "C'est quoi, la Garde du Cerfa-XIII ?", ["NEXT", 93003]], [93002, "Reprendre la mer vers les Clochers Engloutis.", [["TELEPORT", "@arrival:clochers_engloutis"], ["SAVE_POS", "@arrival:clochers_engloutis"], ["LEAVE"]]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93003, "text": "Des chevaliers qui refusent de mourir tant que tu n'as pas visé leur formulaire en triple exemplaire. J'en connais un qui attend une signature depuis La Coupure.", "responses": [[93001, "Un conseil pour circuler ici ?", ["NEXT", 93002]], [93002, "Reprendre la mer vers les Clochers Engloutis.", [["TELEPORT", "@arrival:clochers_engloutis"], ["SAVE_POS", "@arrival:clochers_engloutis"], ["LEAVE"]]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93004, "condition": "PO=50317", "text": "Un Blindage en Cuivre Ignifugé ! Avec ça sur la coque, les braises glissent. On met le cap sur la Caldeira des Forges Molles ?", "responses": [[93005, "Larguer les amarres : cap sur la Caldeira des Forges Molles !", [["TELEPORT", "@arrival:caldeira_des_forges_molles"], ["SAVE_POS", "@arrival:caldeira_des_forges_molles"], ["LEAVE"]]], [93001, "Un conseil pour circuler ici ?", ["NEXT", 93002]], [93002, "Reprendre la mer vers les Clochers Engloutis.", [["TELEPORT", "@arrival:clochers_engloutis"], ["SAVE_POS", "@arrival:clochers_engloutis"], ["LEAVE"]]], [93003, "Au revoir.", ["LEAVE"]]]}], "opening": [93004, 93001]},
     {"id": 9032, "key": "bas_npc_hector_arpent", "name": "Hector Arpent", "look_from": 280, "map": 9454, "cell": 328, "orientation": 1, "_doc": "Géomètre à la retraite, Place du Globe (citadelle). Quête « Humide, mais Définitif » (après celle d'Aimé).", "questions": [{"id": 93101, "text": "J'ai cadastré toute l'île. Puis La Coupure est passée, et maintenant la moitié de mes parcelles sont des poissons.", "responses": [[93101, "C'est quoi, une Borne Cadastrale ?", ["NEXT", 93102]], [93102, "Et pour rejoindre l'île suivante ?", ["NEXT", 93103]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93102, "text": "Un gros caillou qui dit « ici, c'est à moi ». On prétend qu'un fruit permet d'en planter en plein combat. Thibault garde ce fruit dans son coffre, évidemment.", "responses": [[93102, "Et pour rejoindre l'île suivante ?", ["NEXT", 93103]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93103, "text": "À la Caldeira des Forges Molles, même la mer mijote. Il te faut un Blindage en Cuivre Ignifugé. Thibault a saisi le dernier : il le garde dans la 4e salle des Archives Pétrifiées.", "responses": [[93101, "C'est quoi, une Borne Cadastrale ?", ["NEXT", 93102]], [93003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9033, "key": "bas_npc_portier", "name": "Chevalier de Faction", "look_from": 862, "map": 4221, "cell": 600, "orientation": 1, "_doc": "Entrée du donjon « Les Archives Pétrifiées » : prend la Clé des Archives Pétrifiées et fait entrer.", "questions": [{"id": 93201, "text": "Halte ! Les Archives Pétrifiées sont ouvertes le jeudi, de 11 h 58 à midi. Ou à tout moment, avec la Clé des Archives Pétrifiées.", "responses": [[93201, "Donner la Clé des Archives Pétrifiées et entrer.", [["REM_OBJECT", "50316,1,1"], ["TELEPORT", "@dungeon:bastion_du_tampon_humide"], ["LEAVE"]]], [93202, "Où trouver cette clé ?", ["NEXT", 93202]], [93003, "Au revoir.", ["LEAVE"]]]}, {"id": 93202, "text": "Aimé Préavis, à la falaise de l'ouest, en donne une à qui lui rend service. Les Greffiers des Feuilles Volantes en gardent aussi dans leurs manches.", "responses": [[93003, "Au revoir.", ["LEAVE"]]]}]}

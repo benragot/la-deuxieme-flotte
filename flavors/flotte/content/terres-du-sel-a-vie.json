@@ -48,6 +48,32 @@
     {"id": 5106, "key": "sel_boss_duc_moutarde", "name": "Duc de la Moutarde-au-Nez", "gfx_from": 148, "race_from": 148, "ai": "SELDUC", "description": "Grand Maître de l'Ordre du Bouillon-Cube. Il monte dans les tours à la moindre remarque sur l'assaisonnement.", "level": 35, "hp": 430, "pa": 8, "pm": 4, "xp": 1450, "kamas": [210, 340], "stats": {"strength": 120, "intelligence": 85, "chance": 80, "agility": 45, "wisdom": 55}, "res_flat": {"neutral": 5, "earth": 6, "fire": 0, "water": 4, "air": 2}, "res_pct": {"neutral": 15, "earth": 25, "fire": -15, "water": 15, "air": 5}, "spells": [5114, 5115, 5116, 5117], "drops": [[50113, 80, 100], [50112, 50, 100], [50117, 5, 100], [50131, 5, 140], [50118, 4, 100], [50149, 4, 100], [50132, 1, 100], [50122, 1, 100]]}
   ],
   "npcs": [
+    {
+      "id": 9014,
+      "key": "vendor_terres-du-sel-a-vie",
+      "name": "Mère Saumure, colporteuse",
+      "look_from": 47,
+      "map": 10175,
+      "cell": 251,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98101,
+          "text": "Parchemins de sort, conservés dans le sel : 10 000 kamas le sort, tous les sorts spéciaux. Je rachète aussi tes ressources au prix fort, mon petit.",
+          "responses": [
+            [
+              98101,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9011, "key": "sel_npc_alain_gourmand", "name": "Alain Gourmand", "look_from": 863, "map": 10175, "cell": 223, "orientation": 1, "opening": [91005, 91001], "_doc": "Paludier philosophe, Ponton du Marais Salant (arrivée du bateau). Quête « Mettre son Grain de Sel » ; ramène vers l'Île de la Ferraille.", "questions": [{"id": 91005, "condition": "PO=50117", "text": "Une coque en chêne ET en os ? Ça sent le bouillon et le grand large. Le Détroit des Cloches Sonnées, c'est tout droit, et quand ça sonne, c'est qu'on a touché quelque chose.", "responses": [[91005, "Cap sur les Clochers Engloutis !", [["TELEPORT", "@arrival:clochers_engloutis"], ["SAVE_POS", "@arrival:clochers_engloutis"], ["LEAVE"]]], [91006, "Plus tard. Parlons d'autre chose.", ["NEXT", 91001]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91001, "text": "La Coupure ? Trop de sel d'un coup dans la mer, ça a tout fait trancher. C'est basique.", "responses": [[91001, "Et sinon, des conseils ?", ["NEXT", 91002]], [91002, "Reprendre la mer vers l'Île de la Ferraille.", [["TELEPORT", "@arrival:ile_de_la_ferraille"], ["SAVE_POS", "@arrival:ile_de_la_ferraille"], ["LEAVE"]]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91002, "text": "Si tu veux mon avis — et même si tu le veux pas — tes bottes manquent de poivre.", "responses": [[91004, "Et ces navets qui courent partout ?", ["NEXT", 91003]], [91002, "Reprendre la mer vers l'Île de la Ferraille.", [["TELEPORT", "@arrival:ile_de_la_ferraille"], ["SAVE_POS", "@arrival:ile_de_la_ferraille"], ["LEAVE"]]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91003, "text": "Les Navets Navrants ? On les a jamais plantés, ils sont venus tout seuls pour gâcher l'ambiance.", "responses": [[91001, "Et sinon, des conseils ?", ["NEXT", 91002]], [91002, "Reprendre la mer vers l'Île de la Ferraille.", [["TELEPORT", "@arrival:ile_de_la_ferraille"], ["SAVE_POS", "@arrival:ile_de_la_ferraille"], ["LEAVE"]]], [91003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9012, "key": "sel_npc_barbe_a_papa", "name": "Maître Pot-au-Feu", "look_from": 553, "map": 7454, "cell": 224, "orientation": 1, "_doc": "Charpentier-cuisinier déchu, Moulin à l'Envers. Quête « La Moutarde qui Monte au Nez » (après celle d'Alain).", "questions": [{"id": 91101, "text": "Le Duc m'a banni parce que j'ai mis de l'eau bouillante dans le bouillon. Des barbares, je te dis !", "responses": [[91101, "Et le Détroit des Cloches Sonnées ?", ["NEXT", 91102]], [91102, "Un conseil contre le Duc ?", ["NEXT", 91103]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91102, "text": "Pour passer les récifs du Détroit des Cloches Sonnées, faut une coque en bois salé et en os à moelle. Ça flotte mal mais ça casse les cailloux. Une fois la coque posée, va voir Alain au ponton : il te fera traverser.", "responses": [[91102, "Un conseil contre le Duc ?", ["NEXT", 91103]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91103, "text": "Un conseil contre le Duc : le frappe pas au nez, il monte tout de suite dans les tours. Et sors vite de sa moutarde, elle brûle les semelles.", "responses": [[91101, "Et le Détroit des Cloches Sonnées ?", ["NEXT", 91102]], [91003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9013, "key": "sel_npc_portier_marmite", "name": "Portier de la Marmite", "look_from": 780, "map": 7453, "cell": 252, "orientation": 1, "_doc": "Entrée du donjon « La Marmite Royale » : prend la Clé de la Marmite Royale et fait entrer.", "questions": [{"id": 91201, "text": "Halte ! Ici commencent les cuisines fortifiées du Duc de la Moutarde-au-Nez. On n'entre qu'avec la Clé de la Marmite Royale.", "responses": [[91201, "Donner la Clé de la Marmite Royale et entrer.", [["REM_OBJECT", "50116,1,1"], ["TELEPORT", "@dungeon:terres_du_sel_a_vie"], ["LEAVE"]]], [91202, "Où trouver cette clé ?", ["NEXT", 91202]], [91003, "Au revoir.", ["LEAVE"]]]}, {"id": 91202, "text": "Alain Gourmand, au ponton, la donne à qui lui prépare un bouillon digne de ce nom. Les Marmitons du Bouillon-Cube en cachent aussi dans leur tablier.", "responses": [[91003, "Au revoir.", ["LEAVE"]]]}]}

@@ -48,6 +48,32 @@
     {"id": 5206, "key": "clo_boss_fulgence", "name": "Père Fulgence le Carillonneur", "gfx_from": 124, "race_from": 124, "ai": "CLOFULGENCE", "description": "Supérieur des Sonneurs de Vêpres Tardives. Il a déclaré la guerre au monde entier pour un office manqué qui n'a jamais eu lieu.", "level": 50, "hp": 1300, "pa": 9, "pm": 4, "xp": 7600, "kamas": [290, 500], "stats": {"strength": 100, "intelligence": 200, "chance": 60, "agility": 60, "wisdom": 70}, "res_flat": {"neutral": 5, "earth": 3, "fire": 7, "water": 0, "air": 4}, "res_pct": {"neutral": 15, "earth": 10, "fire": 25, "water": -15, "air": 10}, "spells": [5214, 5215, 5216, 5217, 5218], "drops": [[50213, 80, 100], [50212, 60, 100], [50211, 50, 100], [50217, 5, 100], [50218, 4, 100], [50246, 4, 100], [50242, 3, 120], [50245, 2, 120]]}
   ],
   "npcs": [
+    {
+      "id": 9024,
+      "key": "vendor_clochers-engloutis",
+      "name": "Frère Troc, marchand du parvis",
+      "look_from": 43,
+      "map": 10790,
+      "cell": 311,
+      "orientation": 1,
+      "store": "spell_scrolls",
+      "_doc": "Marchand : parchemins de sort (10 000 kamas) et rachat des ressources (menu Acheter/Vendre).",
+      "questions": [
+        {
+          "id": 98201,
+          "text": "Que la cloche sonne ou non, le commerce continue. Parchemins de sort à 10 000 kamas, tous les sorts spéciaux. Et je reprends tes ressources au prix fort.",
+          "responses": [
+            [
+              98201,
+              "Au revoir.",
+              [
+                "LEAVE"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
     {"id": 9021, "key": "clo_npc_capitaine_brumaire", "name": "Capitaine Brumaire", "look_from": 57, "map": 10790, "cell": 281, "orientation": 1, "_doc": "Passeur du ponton d'arrivée. Quête « À la Bonne Heure » ; retour vers l'île 2, puis île 4 avec le Pavillon de Complaisance.", "questions": [{"id": 92001, "text": "Bienvenue au Détroit des Cloches Sonnées. Attention où tu poses les pieds : une planche sur deux est décorative.", "responses": [[92001, "Qui sonne comme ça, au loin ?", ["NEXT", 92002]], [92004, "Un conseil pour la suite ?", ["NEXT", 92003]], [92002, "Reprendre la mer vers les Terres du Sel-à-Vie.", [["TELEPORT", "@arrival:terres_du_sel_a_vie"], ["SAVE_POS", "@arrival:terres_du_sel_a_vie"], ["LEAVE"]]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92002, "text": "Les Sonneurs de Vêpres Tardives. Des moines sourds comme des enclumes, qui déclarent la guerre à quiconque arrive en retard à l'office. L'office n'existe pas, donc tout le monde est en retard.", "responses": [[92004, "Un conseil pour la suite ?", ["NEXT", 92003]], [92002, "Reprendre la mer vers les Terres du Sel-à-Vie.", [["TELEPORT", "@arrival:terres_du_sel_a_vie"], ["SAVE_POS", "@arrival:terres_du_sel_a_vie"], ["LEAVE"]]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92003, "text": "Traverse le Détroit vers l'ouest. Frère Dimanche campe à côté d'une roulotte, juste au sud-ouest d'ici. Au bout, il y a les Clochers Engloutis, et la grande tour de Père Fulgence au milieu. Sers-toi des piliers, jamais en ligne avec une cloche.", "responses": [[92001, "Qui sonne comme ça, au loin ?", ["NEXT", 92002]], [92002, "Reprendre la mer vers les Terres du Sel-à-Vie.", [["TELEPORT", "@arrival:terres_du_sel_a_vie"], ["SAVE_POS", "@arrival:terres_du_sel_a_vie"], ["LEAVE"]]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92004, "condition": "PO=50217", "text": "Un Pavillon de Complaisance ! Avec ça, même un douanier te tiendrait la passerelle. On met le cap sur le Bastion du Tampon Humide ?", "responses": [[92005, "Hisser le pavillon : cap sur le Bastion du Tampon Humide !", [["TELEPORT", "@arrival:bastion_du_tampon_humide"], ["SAVE_POS", "@arrival:bastion_du_tampon_humide"], ["LEAVE"]]], [92004, "Un conseil pour la suite ?", ["NEXT", 92003]], [92002, "Reprendre la mer vers les Terres du Sel-à-Vie.", [["TELEPORT", "@arrival:terres_du_sel_a_vie"], ["SAVE_POS", "@arrival:terres_du_sel_a_vie"], ["LEAVE"]]], [92003, "Au revoir.", ["LEAVE"]]]}], "opening": [92004, 92001]},
     {"id": 9022, "key": "clo_npc_frere_dimanche", "name": "Frère Dimanche", "look_from": 933, "map": 10680, "cell": 243, "orientation": 1, "_doc": "Moine défroqué, campement de la roulotte (sans monstre). Quête « Sonner les Cloches au Père » après celle de Brumaire.", "questions": [{"id": 92101, "text": "Ils m'ont renvoyé parce que j'entendais bien. Trente ans de service, et pof : « oreilles non conformes ».", "responses": [[92101, "Parle-moi de Père Fulgence.", ["NEXT", 92102]], [92102, "Comment aller plus loin en mer ?", ["NEXT", 92103]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92102, "text": "Il t'attire avec sa Volée de Bourdon, puis il cogne au Battant. Frappe-le à l'eau, il rouille. Et casse la ligne derrière un pilier quand il prend son élan.", "responses": [[92102, "Comment aller plus loin en mer ?", ["NEXT", 92103]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92103, "text": "Au Bastion du Tampon Humide, on coule les navires sans papiers. Père Fulgence garde un Pavillon de Complaisance : hisse-le, et Capitaine Brumaire t'y emmènera depuis le ponton.", "responses": [[92101, "Parle-moi de Père Fulgence.", ["NEXT", 92102]], [92003, "Au revoir.", ["LEAVE"]]]}]},
     {"id": 9023, "key": "clo_npc_portier_sourd", "name": "Portier Dur-de-la-Feuille", "look_from": 549, "map": 4908, "cell": 358, "orientation": 1, "_doc": "Entrée du donjon « Les Cryptes de la Dernière Volée », au pied de la tour : prend la clé et fait entrer.", "questions": [{"id": 92201, "text": "HEIN ? Parle plus fort ! On n'entre dans les Cryptes de la Dernière Volée qu'avec la Clé de la Dernière Volée. Et on s'essuie les pieds.", "responses": [[92201, "Donner la Clé de la Dernière Volée et entrer.", [["REM_OBJECT", "50216,1,1"], ["TELEPORT", "@dungeon:clochers_engloutis"], ["LEAVE"]]], [92202, "OÙ TROUVER CETTE CLÉ ?", ["NEXT", 92202]], [92003, "Au revoir.", ["LEAVE"]]]}, {"id": 92202, "text": "Pas la peine de hurler. Capitaine Brumaire, au ponton du Détroit, en donne une à qui l'aide. Les Frères Tire-la-Corde en perdent aussi.", "responses": [[92003, "Au revoir.", ["LEAVE"]]]}]}

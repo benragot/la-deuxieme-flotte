@@ -87,6 +87,17 @@ class DialogConditionTest extends GameBaseCase {
     }
 
     @Test
+    void playerClass() {
+        int race = player.player().race().race().ordinal();
+
+        assertTrue(DialogCondition.parse("PG=" + race).test(player));
+        assertFalse(DialogCondition.parse("PG=" + (race + 1)).test(player));
+        assertTrue(DialogCondition.parse("PG!" + (race + 1)).test(player));
+        assertFalse(DialogCondition.parse("PG!" + race).test(player));
+        assertTrue(DialogCondition.parse("PG=" + (race + 1) + "|PG=" + race).test(player));
+    }
+
+    @Test
     void andOr() {
         player.inventory().add(service.create(284), 1);
 

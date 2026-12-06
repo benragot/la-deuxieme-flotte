@@ -9,6 +9,7 @@ Seuls les modèles sans effet sont acceptés (un objet à effets demanderait des
 Exemples :
   python3 -I scripts/give-items.py --type 84 --quantity 20            # 20 de chaque clef de donjon à The Lynx
   python3 -I scripts/give-items.py --items 1568,1569 --name Agygu --dry-run
+  python3 -I scripts/give-items.py --kamas 50000 --name Bug-Testeur  # kamas portés à au moins 50 000
 """
 import argparse
 import os
@@ -54,14 +55,17 @@ def server_running() -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--name", default="The Lynx", help="personnage (défaut : The Lynx)")
-    sel = ap.add_mutually_exclusive_group(required=True)
+    sel = ap.add_mutually_exclusive_group()
     sel.add_argument("--type", type=int, help="tous les modèles de ce type d'objet (84 = clefs de donjon)")
     sel.add_argument("--items", help="IDs de modèles séparés par des virgules")
     ap.add_argument("--quantity", type=int, default=20)
+    ap.add_argument("--kamas", type=int, help="kamas portés à au moins cette valeur (jamais réduits)")
     ap.add_argument("--with-effects", action="store_true",
                     help="accepte aussi les modèles à effets (consommables, équipements) : jet maximal de chaque effet")
     ap.add_argument("--dry-run", action="store_true", help="affiche le SQL sans l'exécuter")
     args = ap.parse_args()
+    if args.type is None and args.items is None and args.kamas is None:
+        ap.error("--type, --items ou --kamas requis")
     if not 1 <= args.quantity <= MAX_QUANTITY:
         sys.exit(f"--quantity doit être entre 1 et {MAX_QUANTITY}")
 
@@ -70,14 +74,17 @@ def main() -> int:
         sys.exit(f"Personnage introuvable ou ambigu : {args.name}")
     pid = int(rows[0][0])
 
-    if args.type is not None:
+    if args.type is None and args.items is None:
+        templates = []
+    elif args.type is not None:
         where = f"ITEM_TYPE = {args.type}"
     else:
         ids = [int(x) for x in args.items.split(",") if x.strip()]
         where = f"ITEM_TEMPLATE_ID IN ({','.join(map(str, ids))})"
-    templates = query(f"SELECT ITEM_TEMPLATE_ID, ITEM_NAME, ITEM_EFFECTS FROM ITEM_TEMPLATE WHERE {where} "
-                      "ORDER BY ITEM_TEMPLATE_ID")
-    if not templates:
+    if args.type is not None or args.items is not None:
+        templates = query(f"SELECT ITEM_TEMPLATE_ID, ITEM_NAME, ITEM_EFFECTS FROM ITEM_TEMPLATE WHERE {where} "
+                          "ORDER BY ITEM_TEMPLATE_ID")
+    if (args.type is not None or args.items is not None) and not templates:
         sys.exit("Aucun modèle d'objet correspondant")
     if args.with_effects:
         templates = [(t[0], t[1], fixed_effects(t[2])) for t in templates]
@@ -109,6 +116,9 @@ def main() -> int:
                        f"POSITION) VALUES ({pid}, {next_entry}, {tid}, {sql_str(effects)}, {args.quantity}, {INVENTORY_POSITION});")
             next_entry += 1
             added += 1
+    if args.kamas is not None:
+        sql.append(f"UPDATE PLAYER SET PLAYER_KAMAS = GREATEST(IFNULL(PLAYER_KAMAS, 0), {max(0, args.kamas)}) "
+                   f"WHERE PLAYER_ID = {pid};")
     sql.append("COMMIT;")
     script = "\n".join(sql) + "\n"
 
@@ -119,7 +129,8 @@ def main() -> int:
         sys.exit(f"Le serveur de jeu tourne (port {os.environ.get('GAME_PORT', '5555')}) : make stop d'abord.")
     subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB], input=script, text=True, check=True)
     print(f"OK : {args.name} — {added} piles créées, {raised} complétées, {kept} déjà >= {args.quantity} "
-          f"({len(templates)} modèles, {args.quantity} de chaque).")
+          f"({len(templates)} modèles, {args.quantity} de chaque)"
+          + (f", kamas >= {args.kamas}." if args.kamas is not None else "."))
     return 0
 
 

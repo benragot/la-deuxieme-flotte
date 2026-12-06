@@ -1,6 +1,18 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
+_global.LDDF.ft.DR["97003"] = "Au revoir.";
+_global.LDDF.ft.DQ["97002"] = "L'Œil de la Coupure. Toute la mer y descend depuis mille ans et il n'est toujours pas plein. Un conseil : ne fais pas tomber ta clé de cabine.";
+_global.LDDF.ft.DR["97004"] = "Et les gens d'ici ?";
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
+_global.LDDF.ft.DR["97003"] = "Au revoir.";
+_global.LDDF.ft.DQ["97003"] = "Le Conseil de Ceux qui Savaient. Leurs ancêtres ont triché aux dés royaux et cassé le monde. Eux veulent rejouer la manche. Avec les mêmes dés, évidemment.";
+_global.LDDF.ft.DR["97001"] = "C'est quoi, ce trou au milieu ?";
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
+_global.LDDF.ft.DR["97003"] = "Au revoir.";
+_global.LDDF.ft.DQ["97004"] = "Dame Pioche m'a tout raconté : « À vous de couper. » Mille ans de naufrages pour un « pardon ? » ! Voyage terminé, capitaine, félicitations. Le Dé Royal Pipé, c'est ton trophée : garde-le, il a assez roulé.";
+_global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
 _global.LDDF.ft.DR["97003"] = "Au revoir.";
 _global.LDDF.ft.DQ["97050"] = "Hier soir, j'ai joué ma solde, mon mât de rechange et mon cuisinier contre un Écho de Tricheur. Le mât me manque.";
 _global.LDDF.ft.DR["97050"] = "Je t'écoute.";

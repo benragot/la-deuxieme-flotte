@@ -81,6 +81,13 @@ class GameConfigurationTest extends GameBaseCase {
         assertTrue(configuration.player().restoreLifeOnLevelUp());
         assertEquals(1.0, configuration.player().podsRate());
         assertEquals(0, configuration.player().fruitItemType());
+        assertFalse(configuration.player().itemUseConditions());
+    }
+
+    @Test
+    void playerItemUseConditions() {
+        setConfigValue("player.item.useConditions", "true");
+        assertTrue(configuration.player().itemUseConditions());
     }
 
     @Test
@@ -175,6 +182,20 @@ class GameConfigurationTest extends GameBaseCase {
     void economy() {
         assertEquals(0.1, configuration.economy().npcSellPriceMultiplier());
         assertEquals(1, configuration.economy().bankCostPerEntry());
+        assertEquals(0.1, configuration.economy().npcResourceSellPriceMultiplier());
+    }
+
+    @Test
+    void economyResourceSellPriceMultiplier() {
+        setConfigValue("economy.npc.resourceSellPriceMultiplier", "1.5");
+        assertEquals(1.5, configuration.economy().npcResourceSellPriceMultiplier());
+
+        setConfigValue("economy.npc.resourceSellPriceMultiplier", "0");
+        assertEquals(0.0, configuration.economy().npcResourceSellPriceMultiplier());
+
+        setConfigValue("economy.npc.resourceSellPriceMultiplier", "-1");
+        setConfigValue("economy.npc.sellPriceMultiplier", "0.2");
+        assertEquals(0.2, configuration.economy().npcResourceSellPriceMultiplier());
     }
 
     @Test
