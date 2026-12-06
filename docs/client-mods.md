@@ -127,6 +127,13 @@ Désactiver : `MOD_SITE_SPELLS=0` dans `mods/client/mods.env`, puis `make patch-
   les objets d'un jeu). Exemplaire : « +26 Intelligence (11 à 35) » ; objet sans exemplaire (butin, recette) :
   « +11 à 35 Intelligence ». Sans `lr` (objets Dofus d'origine) : affichage natif inchangé.
 
+## MOD_SHOP_KEYS (6/12)
+
+`42-shop-keys.as` (activé par défaut, `KEY_SHOP_SELL` = 13, Entrée) : dans la boutique d'un PNJ marchand
+(`NpcShop`), Entrée appuie sur « Vendre » quand un objet de l'inventaire est sélectionné (`NpcShop#click` sur
+`_btnSell` : fenêtre de quantité pour une pile, où Entrée valide nativement). Aucun achat au clavier. Sans boutique
+ou sans objet sélectionné, Entrée garde son rôle natif (chat).
+
 ## MOD_RESOURCE_SELL_PRICE (6/12)
 
 `59-resource-sell-price.as` (activé par `flavors/flotte/client.env`) : le client calcule le prix de revente affiché
