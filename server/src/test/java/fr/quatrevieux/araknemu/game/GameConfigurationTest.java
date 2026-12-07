@@ -82,6 +82,13 @@ class GameConfigurationTest extends GameBaseCase {
         assertEquals(1.0, configuration.player().podsRate());
         assertEquals(0, configuration.player().fruitItemType());
         assertFalse(configuration.player().itemUseConditions());
+        assertFalse(configuration.player().spellDowngrade());
+    }
+
+    @Test
+    void playerSpellDowngrade() {
+        setConfigValue("player.spell.downgrade", "true");
+        assertTrue(configuration.player().spellDowngrade());
     }
 
     @Test

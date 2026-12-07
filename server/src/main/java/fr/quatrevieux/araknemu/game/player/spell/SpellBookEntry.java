@@ -104,6 +104,26 @@ public final class SpellBookEntry {
     }
 
     /**
+     * Downgrade the spell to the previous level (mod La Deuxième Flotte)
+     * The spell points paid for the current level are refunded (level N cost N - 1 points)
+     *
+     * The {@link SpellUpgraded} event is dispatched : the listeners send and save the new level and spell points
+     */
+    @SuppressWarnings("argument") // level is > 1, so level - 1 is a valid level
+    public void downgrade() {
+        final int level = entity.level();
+
+        if (level <= 1) {
+            throw new IllegalStateException("Minimum spell level reached");
+        }
+
+        spellBook.refundPointsForDowngrade(spell.level(level));
+        entity.setLevel(level - 1);
+
+        spellBook.dispatch(new SpellUpgraded(this));
+    }
+
+    /**
      * Get the entity
      *
      * /!\ Internal method for listeners

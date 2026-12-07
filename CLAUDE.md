@@ -358,5 +358,9 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   (StarLoco le gardait dans `objectsactions`) ; `PG=n` (classe) vérifié à l'utilisation si `player.item.useConditions`
   (`ITEM_USE_CONDITIONS=true` pour flotte). Le client affiche le prix d'achat de ses données de langue : `ft.IP`
   (mod de textes) le remplace. Détails : `docs/flavors.md`. Test : `scripts/test-npc-store.py`.
+- **Sort baissé d'un niveau (8/12)** : bouton « - » du grimoire (`MOD_SPELL_DOWNGRADE`, `43-spell-downgrade.as`) →
+  paquet ajouté `SD<sort>` → `DowngradeSpell` / `SpellBookEntry#downgrade` (points rendus : niveau N = N - 1),
+  option `player.spell.downgrade` (`SPELL_DOWNGRADE=true` dans les deux `flavor.env`, défaut `false`). Réutilise
+  l'évènement `SpellUpgraded` (envoi `SUK` + stats, sauvegarde). Tests : `DowngradeSpellTest`, `SpellBookEntryTest`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

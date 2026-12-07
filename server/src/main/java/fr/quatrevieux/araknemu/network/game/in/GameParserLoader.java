@@ -72,6 +72,7 @@ import fr.quatrevieux.araknemu.network.game.in.object.ObjectUseRequest;
 import fr.quatrevieux.araknemu.network.game.in.quest.AskQuestList;
 import fr.quatrevieux.araknemu.network.game.in.quest.AskQuestStep;
 import fr.quatrevieux.araknemu.network.game.in.spell.SpellMove;
+import fr.quatrevieux.araknemu.network.game.in.spell.SpellDowngrade;
 import fr.quatrevieux.araknemu.network.game.in.spell.SpellUpgrade;
 
 import java.util.Arrays;
@@ -113,6 +114,7 @@ public final class GameParserLoader implements ParserLoader {
             new AskQuestStep.Parser(),
             new SpellMove.Parser(),
             new SpellUpgrade.Parser(),
+            new SpellDowngrade.Parser(),
             new FighterChangePlace.Parser(),
             new FighterReady.Parser(),
             new TurnEnd.Parser(),

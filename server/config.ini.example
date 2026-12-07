@@ -34,6 +34,9 @@ player.fruit.itemType = ${FRUIT_ITEM_TYPE:-0}
 ; Conditions des objets vérifiées à l'utilisation (vanilla = false). Ex. « PG=9 » : parchemin de sort réservé aux Crâs.
 ; flavors/flotte/flavor.env met ITEM_USE_CONDITIONS=true (GameConfiguration.PlayerConfiguration#itemUseConditions)
 player.item.useConditions = ${ITEM_USE_CONDITIONS:-false}
+; Bouton « - » du grimoire (mod client MOD_SPELL_DOWNGRADE, paquet SD) : baisse un sort d'un niveau et rend ses points
+; de sort (vanilla = false). Les deux flavor.env mettent SPELL_DOWNGRADE=true (PlayerConfiguration#spellDowngrade)
+player.spell.downgrade = ${SPELL_DOWNGRADE:-false}
 ; Prix de revente des ressources aux PNJ marchands, en fraction du prix de l'objet (vanilla = -1 : comme
 ; economy.npc.sellPriceMultiplier, 0.1). flavors/flotte/flavor.env met RESOURCE_SELL_RATE=1.0 (prix plein)
 economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}

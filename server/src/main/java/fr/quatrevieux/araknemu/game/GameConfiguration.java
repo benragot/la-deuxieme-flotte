@@ -337,6 +337,15 @@ public final class GameConfiguration {
         public boolean itemUseConditions() {
             return pool.bool("player.item.useConditions", false);
         }
+
+        /**
+         * Allow the player to downgrade a spell, and get back its spell points (mod La Deuxième Flotte)
+         * The client mod MOD_SPELL_DOWNGRADE adds a "-" button next to the "+" of the spells window (packet SD)
+         * Default false : the request is refused, like vanilla Araknemu
+         */
+        public boolean spellDowngrade() {
+            return pool.bool("player.spell.downgrade", false);
+        }
     }
 
     public final class ChatConfiguration {

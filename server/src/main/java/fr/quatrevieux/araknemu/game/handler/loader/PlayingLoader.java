@@ -24,6 +24,7 @@ import fr.quatrevieux.araknemu.core.di.ContainerException;
 import fr.quatrevieux.araknemu.core.network.parser.PacketHandler;
 import fr.quatrevieux.araknemu.game.chat.ChatService;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationService;
+import fr.quatrevieux.araknemu.game.GameConfiguration;
 import fr.quatrevieux.araknemu.game.handler.EnsureFightingOrSpectator;
 import fr.quatrevieux.araknemu.game.handler.EnsureInactiveFight;
 import fr.quatrevieux.araknemu.game.handler.account.BoostCharacteristic;
@@ -38,6 +39,7 @@ import fr.quatrevieux.araknemu.game.handler.object.RemoveObject;
 import fr.quatrevieux.araknemu.game.handler.quest.ListQuests;
 import fr.quatrevieux.araknemu.game.handler.quest.ShowQuestStep;
 import fr.quatrevieux.araknemu.game.handler.spell.MoveSpell;
+import fr.quatrevieux.araknemu.game.handler.spell.DowngradeSpell;
 import fr.quatrevieux.araknemu.game.handler.spell.UpgradeSpell;
 import fr.quatrevieux.araknemu.game.quest.QuestService;
 import fr.quatrevieux.araknemu.network.game.GameSession;
@@ -62,6 +64,7 @@ public final class PlayingLoader implements Loader {
             new EnsureInactiveFight<>(new RemoveObject()),
             new EnsureInactiveFight<>(new BoostCharacteristic()),
             new EnsureInactiveFight<>(new UpgradeSpell()),
+            new EnsureInactiveFight<>(new DowngradeSpell(container.get(GameConfiguration.class).player().spellDowngrade())),
             new MoveSpell(),
             new ListQuests(container.get(QuestService.class)),
             new ShowQuestStep(container.get(QuestService.class)),
