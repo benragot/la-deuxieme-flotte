@@ -166,6 +166,14 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void weaponAreaAttenuation() {
+        assertTrue(configuration.fight().weaponAreaAttenuation());
+
+        setConfigValue("fight.weapon.areaAttenuation", "false");
+        assertFalse(configuration.fight().weaponAreaAttenuation());
+    }
+
+    @Test
     void npcDialogConditions() {
         assertFalse(configuration.npcDialogConditions());
 

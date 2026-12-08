@@ -711,7 +711,7 @@ public final class GameModule implements ContainerModule {
                     )
                 ),
                 Arrays.asList(
-                    CommonEffectsModule::new,
+                    fight -> new CommonEffectsModule(fight, container.get(GameConfiguration.class).fight().weaponAreaAttenuation()),
                     fight -> new IndirectSpellApplyEffectsModule(fight, container.get(SpellService.class)),
                     StatesModule::new,
                     RaulebaqueModule::new,

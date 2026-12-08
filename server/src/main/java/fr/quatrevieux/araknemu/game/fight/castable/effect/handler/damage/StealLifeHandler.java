@@ -39,7 +39,11 @@ public final class StealLifeHandler extends AbstractAttenuableAreaEffectHandler 
     private final Element element;
 
     public StealLifeHandler(Element element, Fight fight) {
-        super(fight);
+        this(element, fight, true);
+    }
+
+    public StealLifeHandler(Element element, Fight fight, boolean weaponAttenuation) {
+        super(fight, weaponAttenuation);
 
         this.element = element;
         this.applier = new DamageApplier(element, fight);

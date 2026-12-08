@@ -97,9 +97,19 @@ import fr.quatrevieux.araknemu.game.spell.boost.SpellsBoosts;
  */
 public final class CommonEffectsModule implements FightModule {
     private final Fight fight;
+    private final boolean weaponAttenuation;
 
     public CommonEffectsModule(Fight fight) {
+        this(fight, true);
+    }
+
+    /**
+     * @param fight The fight
+     * @param weaponAttenuation Apply area distance attenuation to weapons (damage, steal life, heal) ?
+     */
+    public CommonEffectsModule(Fight fight, boolean weaponAttenuation) {
         this.fight = fight;
+        this.weaponAttenuation = weaponAttenuation;
     }
 
     @Override
@@ -114,17 +124,17 @@ public final class CommonEffectsModule implements FightModule {
 
         handler.register(132, new DispelHandler(fight));
 
-        handler.register(91, new StealLifeHandler(Element.WATER, fight));
-        handler.register(92, new StealLifeHandler(Element.EARTH, fight));
-        handler.register(93, new StealLifeHandler(Element.AIR, fight));
-        handler.register(94, new StealLifeHandler(Element.FIRE, fight));
-        handler.register(95, new StealLifeHandler(Element.NEUTRAL, fight));
+        handler.register(91, new StealLifeHandler(Element.WATER, fight, weaponAttenuation));
+        handler.register(92, new StealLifeHandler(Element.EARTH, fight, weaponAttenuation));
+        handler.register(93, new StealLifeHandler(Element.AIR, fight, weaponAttenuation));
+        handler.register(94, new StealLifeHandler(Element.FIRE, fight, weaponAttenuation));
+        handler.register(95, new StealLifeHandler(Element.NEUTRAL, fight, weaponAttenuation));
 
-        handler.register(96,  new DamageHandler(Element.WATER, fight));
-        handler.register(97,  new DamageHandler(Element.EARTH, fight));
-        handler.register(98,  new DamageHandler(Element.AIR, fight));
-        handler.register(99,  new DamageHandler(Element.FIRE, fight));
-        handler.register(100, new DamageHandler(Element.NEUTRAL, fight));
+        handler.register(96,  new DamageHandler(Element.WATER, fight, weaponAttenuation));
+        handler.register(97,  new DamageHandler(Element.EARTH, fight, weaponAttenuation));
+        handler.register(98,  new DamageHandler(Element.AIR, fight, weaponAttenuation));
+        handler.register(99,  new DamageHandler(Element.FIRE, fight, weaponAttenuation));
+        handler.register(100, new DamageHandler(Element.NEUTRAL, fight, weaponAttenuation));
 
         handler.register(85, new PercentLifeDamageHandler(Element.WATER, fight));
         handler.register(86, new PercentLifeDamageHandler(Element.EARTH, fight));
@@ -145,7 +155,7 @@ public final class CommonEffectsModule implements FightModule {
 
         handler.register(81, new HealOnDamageHandler());
         handler.register(90, new GivePercentLifeHandler());
-        handler.register(108, new HealHandler(fight));
+        handler.register(108, new HealHandler(fight, weaponAttenuation));
         handler.register(143, new FixedHealHandler());
         handler.register(786, new HealOnAttackHandler());
 

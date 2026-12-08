@@ -64,6 +64,9 @@ fight.restoreLife.dead = ${RESTORE_LIFE_DEAD:-false}
 ; Vanilla = 0 (tour suivant immédiat : lignes de dégâts perdues et déplacement qui glisse si on passe vite son tour).
 ; flavors/*/flavor.env met TURN_READY_TIMEOUT=4000
 fight.turn.clientReadyTimeout = ${TURN_READY_TIMEOUT:-0}
+; Dégâts/soins d'une arme réduits de 10 % par case d'éloignement du centre de sa zone (vanilla = true).
+; flavors/flotte/flavor.env met WEAPON_AREA_ATTENUATION=false : 100 % sur toute la zone (bâton, marteau...). Sorts inchangés.
+fight.weapon.areaAttenuation = ${WEAPON_AREA_ATTENUATION:-true}
 
 fight.ai.scripts.path = scripts/ai
 

@@ -363,5 +363,11 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   paquet ajouté `SD<sort>` → `DowngradeSpell` / `SpellBookEntry#downgrade` (points rendus : niveau N = N - 1),
   option `player.spell.downgrade` (`SPELL_DOWNGRADE=true` dans les deux `flavor.env`, défaut `false`). Réutilise
   l'évènement `SpellUpgraded` (envoi `SUK` + stats, sauvegarde). Tests : `DowngradeSpellTest`, `SpellBookEntryTest`.
+- **Armes non dégressives (8/12, mod)** : Araknemu réduit dégâts, vol de vie et soins de 10 % par case d'éloignement
+  du centre de la zone (`EffectsUtils#applyDistanceAttenuation`, appelé via `AbstractAttenuableAreaEffectHandler` :
+  `DamageHandler`, `StealLifeHandler`, `HealHandler`), armes comprises (bâton `Tb` = 3 cases, marteau `Xb` = 4 cases
+  hors lanceur). Option `fight.weapon.areaAttenuation` (défaut `true` = vanilla ; `WEAPON_AREA_ATTENUATION=false` dans
+  `flavors/flotte/flavor.env` seulement) : une `CastableWeapon` frappe à distance 0 partout ; sorts inchangés. Passée
+  par `CommonEffectsModule(fight, bool)`. Tests : `WeaponAreaAttenuationTest`, `GameConfigurationTest`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

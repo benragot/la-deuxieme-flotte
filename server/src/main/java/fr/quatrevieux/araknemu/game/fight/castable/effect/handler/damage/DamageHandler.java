@@ -38,7 +38,11 @@ public final class DamageHandler extends AbstractAttenuableAreaEffectHandler imp
     private final DamageApplier applier;
 
     public DamageHandler(Element element, Fight fight) {
-        super(fight);
+        this(element, fight, true);
+    }
+
+    public DamageHandler(Element element, Fight fight, boolean weaponAttenuation) {
+        super(fight, weaponAttenuation);
 
         this.applier = new DamageApplier(element, fight);
     }

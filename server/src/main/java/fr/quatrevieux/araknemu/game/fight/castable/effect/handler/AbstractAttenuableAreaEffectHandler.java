@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.castable.effect.handler;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.castable.BaseCastScope;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
+import fr.quatrevieux.araknemu.game.fight.castable.closeCombat.CastableWeapon;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.EffectValue;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterData;
@@ -41,12 +42,25 @@ import org.checkerframework.checker.index.qual.NonNegative;
  * - {@link AbstractAttenuableAreaEffectHandler#applyOnTarget(FightCastScope, SpellEffect, Fighter, EffectValue, int)} for applying the effect on each target
  *
  * Note: The application of the effect is stopped if the fight is not active anymore (e.g. last target died by the effect)
+ *
+ * Mod: when weapon attenuation is disabled (option fight.weapon.areaAttenuation = false), a weapon
+ * ({@link CastableWeapon}) applies its full value on every cell of its area (distance always 0). Spells are not affected.
  */
 public abstract class AbstractAttenuableAreaEffectHandler implements EffectHandler {
     private final Fight fight;
+    private final boolean weaponAttenuation;
 
     public AbstractAttenuableAreaEffectHandler(Fight fight) {
+        this(fight, true);
+    }
+
+    /**
+     * @param fight The fight
+     * @param weaponAttenuation Apply distance attenuation to weapons ? If false, weapons have full value on all cells of their area
+     */
+    public AbstractAttenuableAreaEffectHandler(Fight fight, boolean weaponAttenuation) {
         this.fight = fight;
+        this.weaponAttenuation = weaponAttenuation;
     }
 
     @Override
@@ -54,13 +68,14 @@ public abstract class AbstractAttenuableAreaEffectHandler implements EffectHandl
         final Fight fight = this.fight;
         final SpellEffect spellEffect = effect.effect();
         final EffectValue.Context context = EffectValue.preRoll(spellEffect, cast.caster());
+        final boolean attenuate = weaponAttenuation || !(cast.action() instanceof CastableWeapon);
 
         effect.forEachTargetAndDistance((target, distance) -> {
             if (!fight.active()) {
                 return false;
             }
 
-            return applyOnTarget(cast, spellEffect, target, context.forTarget(target), distance);
+            return applyOnTarget(cast, spellEffect, target, context.forTarget(target), attenuate ? distance : 0);
         });
     }
 

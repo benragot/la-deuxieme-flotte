@@ -39,7 +39,11 @@ import org.checkerframework.checker.index.qual.NonNegative;
  */
 public final class HealHandler extends AbstractAttenuableAreaEffectHandler implements EffectHandler, BuffHook {
     public HealHandler(Fight fight) {
-        super(fight);
+        this(fight, true);
+    }
+
+    public HealHandler(Fight fight, boolean weaponAttenuation) {
+        super(fight, weaponAttenuation);
     }
 
     @Override

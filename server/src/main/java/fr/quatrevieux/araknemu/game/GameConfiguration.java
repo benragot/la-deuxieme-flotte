@@ -515,6 +515,16 @@ public final class GameConfiguration {
         }
 
         /**
+         * Apply the area distance attenuation (-10 % per cell from the center) to weapons ?
+         * Set to false so that every cell of a weapon area (staff, hammer...) takes 100 % of the damage / heal.
+         * Spells are never affected by this option.
+         * Default value : true (vanilla)
+         */
+        public boolean weaponAreaAttenuation() {
+            return pool.bool("fight.weapon.areaAttenuation", true);
+        }
+
+        /**
          * Restore all life points when a player leaves a fight ?
          * A dead player stays dead, unless {@link #restoreDeadLifeAfterFight()} is also enabled.
          * Default value : false

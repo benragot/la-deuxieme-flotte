@@ -324,3 +324,10 @@ de l'île, menu **Acheter/Vendre** (client : `N.a = [1, 3]`).
   objet, deux PNJ sur la même case (cases dégagées proches proposées).
 - Test : `scripts/test-npc-store.py` (achat, parchemin appris ou refusé, revente). Tests JUnit : `NpcStoreTest`,
   `UseObjectTest`, `DialogConditionTest`, `GameConfigurationTest`.
+
+## Armes : 100 % des dégâts sur toute leur zone (8/12)
+
+Option moteur `fight.weapon.areaAttenuation` (`WEAPON_AREA_ATTENUATION`, défaut `true` = vanilla : -10 % par case
+d'éloignement du centre). `flotte` la met à `false` : le bâton (zone en T, 3 cases) et le marteau (croix, 4 cases hors
+lanceur) infligent les mêmes dégâts sur chaque case ; idem vol de vie et soins d'arme. Les sorts restent dégressifs.
+`dofus` reste vanilla (`WEAPON_AREA_ATTENUATION=false make start` pour essayer). Code : `AbstractAttenuableAreaEffectHandler`.
