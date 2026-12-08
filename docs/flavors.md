@@ -305,6 +305,11 @@ de l'île, menu **Acheter/Vendre** (client : `N.a = [1, 3]`).
   spéciaux de classe : Flèche de dispersion, Brokle, Félintion…), `price` 10 000 → `UPDATE ITEM_TEMPLATE SET PRICE`
   (prix d'achat, le même pour tout le jeu) et `_global.LDDF.ft.IP` (prix affiché par le client, qui lit sinon `p` dans
   ses données de langue : 1 kama pour 4 parchemins).
+- Sorts spéciaux connus du client mais sans parchemin 1.29.1 (8/12) : **Boomerang perfide** (364, parchemin 10605 de
+  la 1.39, inconnu du client) et **Marteau de Moon** (366, appris chez un PNJ en officiel) → parchemins propres au jeu
+  `50043` et `50044` (île de la Ferraille, type 75, `"learns_spell": <sort>` → effet `25c#0#0#<sort>`), ajoutés au
+  catalogue : 28 parchemins. Un objet vendu en boutique est dispensé de la règle « tombe d'un monstre ».
+  Non vendus : Capture d'âmes (413) et Apprivoisement de monture (414), sans pierres d'âme ni montures dans Araknemu.
 - Parchemins réparés par le convertisseur (tous les jeux) : StarLoco apprend le sort par `objectsactions` (type 6) et
   laissait l'effet 604 sans sort (`25c#0#0#0`) ou vide : effet `25c#0#0#<sort>` (Araknemu `LearnSpellEffect`).
 - Sorts de classe réservés : condition `PG=n` du modèle (« Réservé aux Crâs »), vérifiée à l'utilisation si

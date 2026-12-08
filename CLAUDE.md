@@ -352,7 +352,8 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   (accessoire 0 du sprite) ; police du style `ChatTextArea` ×`CHAT_FONT_SCALE`. Tests : `ActionEffectTest`,
   `SendFighterLifeChangedTest`.
 - **Marchands des îles (6/12)** : un PNJ par île (`9004`…`9074`, `"store": "spell_scrolls"`, `build_flavor.py#STORES`)
-  vend les 26 parchemins de sort du client (sorts spéciaux de classe, maîtrises d'armes, invocations) à 10 000 kamas et
+  vend les 26 parchemins de sort du client (sorts spéciaux de classe, maîtrises d'armes, invocations) + 2 parchemins
+  propres au jeu (Boomerang perfide 50043, Marteau de Moon 50044 : `"learns_spell"` du JSON, 8/12) à 10 000 kamas et
   rachète les ressources au prix plein (`economy.npc.resourceSellPriceMultiplier`, `RESOURCE_SELL_RATE=1.0` pour flotte ;
   affichage client : `MOD_RESOURCE_SELL_PRICE`). Le convertisseur met le sort appris dans l'effet 604 des parchemins
   (StarLoco le gardait dans `objectsactions`) ; `PG=n` (classe) vérifié à l'utilisation si `player.item.useConditions`

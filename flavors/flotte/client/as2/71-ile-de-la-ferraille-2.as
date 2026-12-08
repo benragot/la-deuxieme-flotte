@@ -1,6 +1,10 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["90251"] = "Je t'écoute.";
+_global.LDDF.ft.DQ["90252"] = "Va lui secouer la tôle — contre un mur, ça le calme vite — et ramène-moi son Écrou Sacré et des Voiles de Fortune-de-Pot !";
+_global.LDDF.ft.DR["90253"] = "J'accepte : « Vis-à-Vis avec Yvon »";
+_global.LDDF.ft.DR["90254"] = "Pas maintenant.";
 _global.LDDF.ft.DQ["90253"] = "« Vis-à-Vis avec Yvon » : 1) Entrer dans la Casse aux Vis-Sans-Fin (Clé de la Casse, Vigile tout au nord) et vaincre Yvon Rouiller dans la 4e salle 2) Obtenir l'Écrou Sacré d'Yvon 3) Obtenir des Voiles de Fortune-de-Pot (Yvon les garde dans sa casse) 4) Installer les voiles avec Jean-Marteau de la Bricole (ponton)";
 _global.LDDF.ft.DR["90255"] = "Compris, j'y vais !";
 _global.LDDF.ft.DQ["90254"] = "Tant qu'Yvon garde ses écrous et qu'on n'a pas ces voiles, ton navire reste un banc public.";

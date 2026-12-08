@@ -1,6 +1,8 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DR["97001"] = "C'est quoi, ce trou au milieu ?";
+_global.LDDF.ft.DR["97004"] = "Et les gens d'ici ?";
 _global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";
 _global.LDDF.ft.DR["97003"] = "Au revoir.";
 _global.LDDF.ft.DQ["97002"] = "L'Œil de la Coupure. Toute la mer y descend depuis mille ans et il n'est toujours pas plein. Un conseil : ne fais pas tomber ta clé de cabine.";

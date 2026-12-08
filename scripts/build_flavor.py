@@ -43,6 +43,10 @@ ITEM_STAT = {"strength": 118, "agility": 119, "chance": 123, "wisdom": 124, "vit
 WEAPON_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98, "lifesteal_water": 91,
                  "lifesteal_earth": 92, "lifesteal_air": 93, "lifesteal_fire": 94, "lifesteal_neutral": 95}
 HEAL_EFFECT = 110
+# Parchemin de sort propre au jeu (`"learns_spell": id`, type 75) : effet 604 (LEARN_SPELL, LearnSpellEffect),
+# sort dans le 3e paramètre, comme les parchemins du client (`25c#0#0#<sort>`).
+LEARN_SPELL = 604
+SCROLL_TYPE = 75
 # Fruits d'Écho (5/12) : Friandises consommables (player.fruit.itemType = 42, FruitItem côté serveur) ; bonus permanent
 # = caractéristiques tirées de l'objet ; « element » = effet 700 (CHANGE_ATTACK_ELEMENT), paramètre = effet de dégâts
 # de l'élément (96-100) : tous les dégâts du mangeur passent dans cet élément. 700 n'est jamais montré au client.
@@ -75,7 +79,11 @@ STORES = {
         731, 6664, 6966, 9916,                   # Brokle (Iop), Félintion (Ecaflip), Poisse (Sram), Laisse spirituelle (Osamodas)
         10506, 10507, 10508, 10509, 10510,       # Flèche de dispersion (Crâ), Retraite anticipée (Enutrof), Mise en garde (Féca),
         10511, 10512, 10513,                     # Mot Lotof (Eniripsa), Ivresse (Pandawa), Douleur partagée (Sacrieur),
-    ]},                                          # Arbre de vie (Sadida), Raulebaque (Xélor)
+                                                 # Arbre de vie (Sadida), Raulebaque (Xélor)
+        # Sorts spéciaux connus du client sans parchemin 1.29.1 (Boomerang perfide : parchemin 10605 de la 1.39 ;
+        # Marteau de Moon : appris chez un PNJ) : parchemins propres au jeu (`learns_spell`, île de la Ferraille)
+        50043, 50044,                            # Boomerang perfide (364), Marteau de Moon (366)
+    ]},
 }
 SUMMON_MAX_SUMMONS = 8  # plafond de `max_summons` (MAX_SUMMONED_CREATURES d'un monstre)
 
@@ -254,6 +262,8 @@ def item_effects(it: dict) -> str:
         # texte = nom de l'élément, affiché par le client (« Tous vos sorts frappent en #4 », mod MOD_FRUITS)
         dmg = ELEMENT_DAMAGE[it["element"]]
         out.append(f"{CHANGE_ATTACK_ELEMENT:x}#{dmg:x}#0#0#{ELEMENT_NAME_FR[it['element']]}")
+    if it.get("learns_spell"):
+        out.append(f"{LEARN_SPELL:x}#0#0#{int(it['learns_spell']):x}#0d0+0")
     return ",".join(out)
 
 
@@ -263,7 +273,7 @@ def item_ranges(it: dict) -> list:
     out = []
     for e in filter(None, item_effects(it).split(",")):
         eid, lo, hi = (int(x, 16) for x in e.split("#")[:3])
-        if eid != CHANGE_ATTACK_ELEMENT:
+        if eid not in (CHANGE_ATTACK_ELEMENT, LEARN_SPELL):
             out.append([eid, lo, hi])
     return out
 
@@ -340,6 +350,9 @@ def check(content: dict) -> None:
         if it.get("element") is not None and (it["type"] != FRUIT_TYPE or it["element"] not in ELEMENT_DAMAGE):
             errors.append(f"objet {it['id']} : élément {it['element']!r} (seulement sur un fruit, type {FRUIT_TYPE} ; "
                           f"valeurs {', '.join(ELEMENT_DAMAGE)})")
+        if it.get("learns_spell") is not None and (it["type"] != SCROLL_TYPE or not isinstance(it["learns_spell"], int)):
+            errors.append(f"objet {it['id']} : learns_spell {it['learns_spell']!r} (entier, seulement sur un "
+                          f"parchemin, type {SCROLL_TYPE})")
     for m in content["monsters"]:
         for iid, rate, _ in m.get("drops", []):
             if iid not in items:
@@ -1784,7 +1797,8 @@ def check_all(contents: list[tuple[Path, dict]], source_db: str, only: bool = Fa
     for src, content in contents:
         dropped = {d[0] for m in content["monsters"] for d in m.get("drops", [])}
         errors += [f"{src.name} : objet {it['id']} « {it['name']} » ne tombe d'aucun monstre"
-                   for it in content.get("items", []) if it["id"] not in dropped]
+                   for it in content.get("items", []) if it["id"] not in dropped
+                   and not any(it["id"] in st["items"] for st in STORES.values())]  # vendu en boutique
         rooms = [r["map"] for r in (content.get("dungeon") or {}).get("rooms", [])]
         for mid in content["island"]["maps"] + rooms:
             if mid in map_of:
