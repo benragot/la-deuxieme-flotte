@@ -149,3 +149,13 @@ sort d'un niveau et rend les points payés pour ce niveau (niveau N = N - 1 poin
 avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout objet d'inventaire par
 `CharactersManager#getItemObjectFromData`. Le mod pose `RESOURCE_SELL_PRICE_RATE` (1 = prix plein) sur les ressources
 (super-type 9), comme le serveur (`economy.npc.resourceSellPriceMultiplier`). Les deux valeurs doivent rester égales.
+
+## Confort commun (12/12)
+
+- `MOD_ITEM_RANGES` couvre maintenant les ~5300 équipements Dofus à jet variable : `58-item-ranges-data-NN.as`, généré
+  par `scripts/gen-item-ranges-as.py` depuis le seed (chaînes `|objet:effet,min,max;…|`, cherchées à l'ouverture d'un objet).
+  Le champ `lr` d'un objet propre à un jeu reste prioritaire. Article de boutique : ligne native (elle montre déjà la plage).
+- `MOD_SHOP_SORT` (`62-shop-sort.as`) : boutiques triées par niveau, puis numéro d'objet ; l'inventaire n'est pas touché.
+- `MOD_SPELL_SCROLLS` (`63-spell-scrolls.as`) : textes de 50043/50044, prix affiché des quatre parchemins à 1 kama, accueil du
+  « Vendeur de parchemins » (PNJ 952).
+- `MOD_RESOURCE_SELL_PRICE` : actif partout, avec `RESOURCE_SELL_RATE=1.0` côté serveur.

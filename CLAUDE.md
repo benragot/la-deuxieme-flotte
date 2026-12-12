@@ -10,6 +10,7 @@
 | `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client, bot (`bot.py` + `dofusbot/`) | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
 | `flavors/<jeu>/` | Jeux sur le même moteur (`dofus` par défaut, `flotte` = La Deuxième Flotte) : `flavor.env` (base, dossier client, rates (dofus ×20 ; flotte XP ×150, drop ×50) et options moteur), `client.env` (surcharges de `mods.env`), `sql/` (calque SQL du jeu). Voir `docs/flavors.md` | oui |
+| `mods/server/mods.env` | Confort serveur commun à tous les jeux (chargé après `flavor.env`) ; pendant de `mods/client/mods.env`. Tableau : `docs/confort.md` | oui |
 | `.flavor` | Jeu actif, écrit par `make use F=…` (absent = `dofus`) | **non** |
 | `build/clients/<jeu>/` | Client d'un jeu autre que `dofus` : clone APFS de `client/` (`make flavor-client`) | **non** |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
@@ -25,7 +26,7 @@
 
 ## Règles et skills Claude
 
-- `.claude/rules/` : `00-methode.md` (toujours chargé) + règles ciblées par chemin (conversion de données,
+- `.claude/rules/` : `00-methode.md` et `confort-partage.md` (toujours chargés : **tout confort va dans tous les jeux**) + règles ciblées par chemin (conversion de données,
   serveur Java, scripts protocole, scripts shell/Makefile, client Flash).
 - `.claude/skills/` : `jalon` (vérifier + commiter + rendre la main), `reconstruire-donnees` (convertisseur,
   reset DB), `mod-gameplay` (paramètre configurable testé), `diagnostic-jeu` (bug vu en jeu → preuves),
@@ -45,6 +46,9 @@ make flavor                            # jeu actif ; FLAVOR=flotte <commande> po
 make flavor-client                     # ./scripts/make-flavor-client.sh : clone APFS de client/ si besoin + configure + patch (idempotent)
 ./scripts/build.sh                     # mvn package -DskipTests -P!checkerframework (JDK 17)
 ./scripts/test.sh NomDuTest            # mvn test -P!checkerframework -Dtest=NomDuTest
+make check-confort                     # échoue si un réglage de confort reste isolé dans un jeu (règle confort-partage.md)
+./scripts/test-server.sh start|stop 14444  # serveur de test isolé (DB_NAME=…_test FLAVOR=… ; jeu = port + 1111)
+python3 -I scripts/gen-item-ranges-as.py [--check]  # plages de jets des objets Dofus (seed) -> mods/client/as2/58-item-ranges-data-NN.as
 ./scripts/reset-db.sh                  # convertit StarLoco -> seed, recrée araknemu_clean, applique schéma + seed + mods/sql + compte test
 ./scripts/reset-db.sh --keep-players   # recharge seulement les données de jeu (seed + mods/sql), comptes/persos conservés (make reload-data, serveur arrêté)
 # start-server.sh appelle scripts/sync-config.sh : toute clé de config.ini.example absente de config.ini y est ajoutée (jamais écrasée)
@@ -137,6 +141,12 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 
 ## Pièges connus
 
+- **Confort commun (12/12)** : valeurs dans `mods/server/mods.env` et `mods/client/mods.env`, jamais recopiées par jeu ;
+  réglage d'un jeu = étiquette `[jeu]` ou `[écart]` (sinon `make check-confort` échoue). `export_server_options`
+  (`scripts/env.sh`) exporte toute variable lue par `config.ini.example` : `TURN_READY_TIMEOUT`, absent de l'ancienne liste,
+  n'a jamais été actif chez l'humain du 4/12 au 12/12. `DialogCondition` distingue la casse : `PG` = classe, `Pg` = don
+  d'alignement (ignoré). Un numéro d'objet repris par un vrai objet n'est plus migré en quête (`migrate-db.sh` effaçait
+  les parchemins 50043/50044 de la flotte à chaque démarrage).
 - **Flavors (jeux sur le même moteur, 29/11)** : tout script qui source `scripts/env.sh` suit le jeu actif
   (`FLAVOR` > `.flavor` > `dofus`) ; les scripts Python lisent la base via `scripts/dofusbot/flavor.py#active_db`.
   `config.ini` : `realm/game.dbname = ${DB_NAME:-araknemu_clean}` (migré automatiquement par `sync-config.sh`).

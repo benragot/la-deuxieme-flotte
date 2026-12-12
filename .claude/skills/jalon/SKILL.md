@@ -15,6 +15,7 @@ Selon ce qui a changé :
 | Java (`server/src/**`) | `./scripts/test.sh 'ClasseTest1,ClasseTest2'` des classes touchées, puis `./scripts/build.sh -q` |
 | Convertisseur / `mods/sql` | skill `reconstruire-donnees` (conversion + assertions + reset + boot) |
 | Scripts / Makefile | exécuter le script ou la cible (sauf `make run` / `make client`) |
+| Confort, option, mod client, `flavors/**` | `make check-confort` ; feature testée dans **chaque** jeu (`dofus`, `flotte`, `temporix`…), tableau `docs/confort.md` à jour |
 | Tout | `make restart` (ou `make smoke` serveur arrêté), puis `python3 -I scripts/smoke-login.py` et `python3 -I scripts/smoke-game.py` |
 
 `make start` refuse de démarrer si les logs contiennent `FATAL` ou `Exception in thread` : lire `logs/server.log`.

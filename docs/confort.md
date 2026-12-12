@@ -1,0 +1,35 @@
+# Confort commun à tous les jeux
+
+Règle : `.claude/rules/confort-partage.md`. Contrôle : `make check-confort`. Ce tableau recense **tout** le confort ;
+une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans `dofus`, `flotte`, `temporix` et les suivants.
+
+## Serveur : `mods/server/mods.env`
+| Feature | Option |
+|---|---|
+| Vie au max après un combat, même perdu | `RESTORE_LIFE`, `RESTORE_LIFE_DEAD` |
+| Pas d'échec critique | `CRITICAL_FAILURE=false` |
+| Tour suivant quand le client a fini d'afficher le précédent | `TURN_READY_TIMEOUT` |
+| Bouton « - » du grimoire, points rendus | `SPELL_DOWNGRADE` |
+| Parchemin d'une autre classe refusé au lieu d'être gâché | `ITEM_USE_CONDITIONS` |
+| Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
+
+Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
+
+## Client : `mods/client/mods.env`
+Correctifs `FIX_*`, 60 FPS, écran large, mode tactique, raccourcis (Espace, X, Entrée), animations plafonnées, fin de
+tour sûre, chat groupé, carte qui ne reste plus « en chargement », Entrée vend (`MOD_SHOP_KEYS`), boutiques triées par
+niveau (`MOD_SHOP_SORT`), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
+(`MOD_RESOURCE_SELL_PRICE`), textes des parchemins (`MOD_SPELL_SCROLLS`). Détails : `docs/client-mods.md`.
+
+## Données
+| Feature | Commun | Emplacement par jeu |
+|---|---|---|
+| 28 parchemins de sort à 10 000 kamas | `mods/sql/010-spell-scrolls.sql` | `dofus` : « Vendeur de parchemins », Astrub (4,-19), carte 7411 case 182 ; `flotte` : un marchand par île ; `temporix` : marchand de parchemins du marché (carte 952) |
+
+## Volontairement propre à un jeu
+| Feature | Jeu | Raison |
+|---|---|---|
+| Armes de zone sans perte de dégâts (`WEAPON_AREA_ATTENUATION`) | flotte | équilibrage : renforce bâtons et marteaux |
+| Taux d'XP, de drop, pods | chacun | rythme du jeu |
+| Conditions de dialogue, quêtes, Fruits d'Écho, +1 PA / +1 PM des équipements | flotte | contenu des îles |
+| Zaaps gratuits, donjons sans clef, marchands d'équipement, concasseur, objets rayonnants, Dofus en drop | temporix | règles du serveur Temporis |

@@ -3,6 +3,8 @@
 Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu + client Flash 1.29 patché) :
 `dofus` (Dofus 1.29 moddé, par défaut) et `flotte` (La Deuxième Flotte, conversion totale post-apo maritime).
 
+**Confort** : commun à tous les jeux, jamais copié par jeu (`mods/server/mods.env`, `mods/client/mods.env`, `docs/confort.md`).
+
 ## Principe
 - **Un seul code**, sur `main` : `server/` (Java), `mods/client/as2/`, `scripts/`. Pas de branche par jeu.
 - **Un calque par jeu** dans `flavors/<jeu>/` : réglages, données SQL, surcharges des mods client
