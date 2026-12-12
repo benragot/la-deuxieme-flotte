@@ -7,7 +7,7 @@ arriver dans **tous** les jeux, dans la même livraison, même si la demande ne 
 | Nature | Exemples | Où la mettre |
 |---|---|---|
 | **Confort** : moins de friction, meilleur affichage, correctif, rien à équilibrer | vie rendue après combat, tri des boutiques, bouton « - » du grimoire, plages de jets, raccourcis | socle commun, actif partout |
-| **Règle ou équilibrage** d'un jeu | taux d'XP, dégâts des armes de zone, plafond de résistance | `flavors/<jeu>/`, étiquette `[jeu]` |
+| **Règle ou équilibrage** d'un jeu | taux d'XP, taux de drop, plafond de résistance | `flavors/<jeu>/`, étiquette `[jeu]` |
 | **Contenu** d'un jeu | îles, fruits, objets rayonnants, textes | `flavors/<jeu>/`, étiquette `[jeu]` |
 
 Doute entre confort et équilibrage : mettre `[jeu]` et poser la question à l'humain dans la réponse, en une phrase.
