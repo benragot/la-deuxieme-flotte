@@ -74,6 +74,7 @@ python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --ne
 python3 -I scripts/give-items.py --type 84 [--quantity 20] [--name "The Lynx"] [--items id,…] [--with-effects] [--dry-run]
                                        # ajoute des objets SANS effet (84 = 45 clefs de donjon) dans l'inventaire ; serveur ARRÊTÉ ;
                                        # rejouable (pile portée à au moins N, jamais réduite ni supprimée) ; --kamas N : kamas portés à au moins N
+python3 -I scripts/perfect-items.py --name X [--dry-run]  # objets déjà portés par un perso -> jets parfaits (jamais de baisse ; serveur ARRÊTÉ ; rejouable)
 python3 -I scripts/test-npc-store.py --npc 9004 --buy 10506 --sell 50001 --sell-rate 1.0 [--expect-refused] [-v]
                                        # testeur de boutique PNJ (serveur lancé) : Bug-Testeur achète (prix vérifié), utilise le
                                        # parchemin (sort appris, ou refusé si autre classe), revend une ressource (gain vérifié)
