@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.player.inventory.PlayerInventory;
 import org.apache.logging.log4j.Logger;
@@ -64,6 +65,14 @@ public final class AddItems implements DropRewardAction {
                     }
                 }
             });
+
+            for (Item item : reward.createdItems()) {
+                try {
+                    inventory.add(item);
+                } catch (Exception e) {
+                    logger.error("Failed to add reward item " + item.template().id(), e);
+                }
+            }
         }
 
         @Override

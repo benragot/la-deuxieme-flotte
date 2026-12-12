@@ -28,6 +28,10 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.invocation.DoubleFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
+import fr.quatrevieux.araknemu.game.item.ItemService;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.player.characteristic.SpecialEffects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,6 +89,50 @@ class PvmItemDropProviderTest extends FightBaseCase {
         assertEquals(2, items.size());
         assertEquals(1, (int) items.get(12));
         assertEquals(1, (int) items.get(13));
+    }
+
+    @Test
+    void withRadiantChance() throws Exception {
+        dataSet.pushItemSets();
+
+        monsterFighters.get(0).reward().items().clear();
+        monsterFighters.get(0).reward().items().add(new MonsterRewardItem(0, 2411, 1, 100, 100)); // Equipment
+        monsterFighters.get(0).reward().items().add(new MonsterRewardItem(0, 284, 1, 100, 100)); // Resource
+
+        EndFightResults results = new EndFightResults(fight, Collections.singletonList(player.fighter()), Collections.singletonList(monsterFighters.get(0)));
+        RadiantItemFactory radiantFactory = new RadiantItemFactory(container.get(ItemService.class), container.get(ItemTemplateRepository.class), container.get(ItemTypeRepository.class));
+
+        // Disabled
+        for (PvmItemDropProvider provider : new PvmItemDropProvider[] {new PvmItemDropProvider(1.0, radiantFactory, 0, null), new PvmItemDropProvider(1.0, null, 100, null)}) {
+            DropReward reward = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+            provider.initialize(results).provide(reward);
+
+            assertTrue(reward.createdItems().isEmpty());
+            assertEquals(2, reward.items().size());
+        }
+
+        PvmItemDropProvider provider = new PvmItemDropProvider(1.0, radiantFactory, 100, null);
+        DropReward reward = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+        provider.initialize(results).provide(reward);
+
+        // Only the equipment is radiant
+        assertEquals(1, reward.createdItems().size());
+        assertEquals(2411, reward.createdItems().get(0).template().id());
+        assertTrue(RadiantItemFactory.isRadiant(reward.createdItems().get(0)));
+        assertEquals(Collections.singletonMap(284, 1), reward.items());
+
+        // 50%
+        provider = new PvmItemDropProvider(1.0, radiantFactory, 50, null);
+        int radiant = 0;
+
+        for (int i = 0; i < 1000; ++i) {
+            reward = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+            provider.initialize(results).provide(reward);
+            radiant += reward.createdItems().size();
+            assertEquals(1, reward.createdItems().size() + reward.items().getOrDefault(2411, 0));
+        }
+
+        assertBetween(430, 570, radiant);
     }
 
     @Test

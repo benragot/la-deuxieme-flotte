@@ -25,8 +25,11 @@ import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
+import org.apache.logging.log4j.Logger;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -45,6 +48,9 @@ import java.util.List;
  */
 public final class PvmItemDropProvider implements DropRewardProvider {
     private final double rate;
+    private final @Nullable RadiantItemFactory radiantFactory;
+    private final double radiantChance;
+    private final @Nullable Logger logger;
     private final RandomUtil random = new RandomUtil();
 
     public PvmItemDropProvider() {
@@ -55,7 +61,20 @@ public final class PvmItemDropProvider implements DropRewardProvider {
      * @param rate Drop chance multiplier. Should be a positive value.
      */
     public PvmItemDropProvider(double rate) {
+        this(rate, null, 0, null);
+    }
+
+    /**
+     * @param rate Drop chance multiplier. Should be a positive value.
+     * @param radiantFactory Factory for radiant items (mod TemporiX), or null to disable
+     * @param radiantChance Chance, in percent, for a dropped equipment or Dofus to be radiant
+     * @param logger Logger for the radiant creation errors
+     */
+    public PvmItemDropProvider(double rate, @Nullable RadiantItemFactory radiantFactory, double radiantChance, @Nullable Logger logger) {
         this.rate = rate;
+        this.radiantFactory = radiantFactory;
+        this.radiantChance = radiantChance;
+        this.logger = logger;
     }
 
     @Override
@@ -96,8 +115,26 @@ public final class PvmItemDropProvider implements DropRewardProvider {
                     continue;
                 }
 
-                reward.addItem(drop.itemTemplateId());
+                addDrop(reward, drop.itemTemplateId());
             }
+        }
+
+        private void addDrop(DropReward reward, int itemTemplateId) {
+            if (radiantFactory != null && radiantChance > 0 && random.decimal(100) < radiantChance) {
+                try {
+                    if (radiantFactory.eligible(itemTemplateId)) {
+                        reward.addItem(radiantFactory.create(itemTemplateId));
+
+                        return;
+                    }
+                } catch (Exception e) {
+                    if (logger != null) {
+                        logger.error("Failed to create the radiant item " + itemTemplateId, e);
+                    }
+                }
+            }
+
+            reward.addItem(itemTemplateId);
         }
     }
 
