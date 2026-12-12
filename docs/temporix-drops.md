@@ -3,8 +3,8 @@
 GÉNÉRÉ par `scripts/build_temporix_drops.py` : ne pas modifier à la main.
 
 Chaque monstre battu a une petite chance (`EQUIPMENT_DROP`, en %) de donner un équipement de **sa famille**, à ±10 niveaux
-du sien. Un objet « réservé » ne tombe par ce bonus que dans cette famille ; un objet « partagé » complète la liste des
-boss et des îles isolées. Le butin habituel des monstres et les Dofus ne changent pas.
+du sien. Chaque objet est « réservé » à une seule famille. Quelques-uns sont aussi « partagés » avec les monstres qui auraient
+trop peu de choix à leur niveau (boss, îles isolées). Le butin habituel des monstres et les Dofus ne changent pas.
 
 ## Arakne (niveau 1 à 43)
 

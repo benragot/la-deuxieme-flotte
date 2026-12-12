@@ -11,7 +11,7 @@ fin de combat (`EquipmentDropProvider`). Le serveur ne lit pas le client : ce sc
 (condition `PX=` = niveau de MJ, nom contenant « (MJ) »), non équipables (condition `BI=`), armes sans fiche.
 Le serveur revérifie chaque objet au démarrage (création, sérialisation, rechargement, version rayonnante).
 
-Répartition entre familles de monstres (12/12) : chaque équipement n'est donné que par UNE famille (races du client :
+Répartition entre familles de monstres (12/12) : chaque équipement est réservé à UNE famille (races du client :
 Bouftous, Larves, Blops...), choisie parmi celles qui ont des monstres à ±10 niveaux de l'objet, en équilibrant les parts
 à chaque niveau (seule famille de la tranche = toute la tranche). Pour tout trouver, il faut donc explorer.
   * Un objet n'est réservé qu'à une famille bien présente (MIN_PLACES apparitions) sur des cartes atteignables à pied
@@ -274,8 +274,8 @@ def render_guide(families: dict[int, Family], names: dict[int, str]) -> str:
     out = ["# TemporiX : quel monstre donne quel équipement ?", "",
            "GÉNÉRÉ par `scripts/build_temporix_drops.py` : ne pas modifier à la main.", "",
            f"Chaque monstre battu a une petite chance (`EQUIPMENT_DROP`, en %) de donner un équipement de **sa famille**, à ±{SPREAD} niveaux",
-           "du sien. Un objet « réservé » ne tombe par ce bonus que dans cette famille ; un objet « partagé » complète la liste des",
-           "boss et des îles isolées. Le butin habituel des monstres et les Dofus ne changent pas.", ""]
+           "du sien. Chaque objet est « réservé » à une seule famille. Quelques-uns sont aussi « partagés » avec les monstres qui auraient",
+           "trop peu de choix à leur niveau (boss, îles isolées). Le butin habituel des monstres et les Dofus ne changent pas.", ""]
 
     def listing(items):
         return ", ".join(f"{names[i[0]]} ({i[2]})" for i in sorted(items, key=lambda i: (i[2], i[0])))
