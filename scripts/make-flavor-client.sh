@@ -23,8 +23,12 @@ if [[ "$(cd "$BASE_CLIENT" 2>/dev/null && pwd -P)" != "$(cd "$CLIENT_DIR" 2>/dev
         [[ ! -e "$CLIENT_DIR" ]] || { echo "ERREUR : $CLIENT_DIR existe sans loader.swf : le vider à la main d'abord" >&2; exit 1; }
         mkdir -p "$(dirname "$CLIENT_DIR")"
         echo "Clone APFS : $BASE_CLIENT -> $CLIENT_DIR"
-        cp -cR "$BASE_CLIENT" "$CLIENT_DIR"
+        # Chemin réel : si client/ est un lien (worktree), cp -R copierait le lien, et les mods de ce jeu
+        # seraient appliqués au client de « dofus » (arrivé le 12/12)
+        cp -cR "$(cd "$BASE_CLIENT" && pwd -P)" "$CLIENT_DIR"
     fi
+    if [[ -L "$CLIENT_DIR" || "$(cd "$BASE_CLIENT" 2>/dev/null && pwd -P)" == "$(cd "$CLIENT_DIR" && pwd -P)" ]]; then
+        echo "ERREUR : $CLIENT_DIR est un lien, pas une copie : le supprimer puis relancer" >&2; exit 1; fi
 fi
 
 export CLIENT_DIR
