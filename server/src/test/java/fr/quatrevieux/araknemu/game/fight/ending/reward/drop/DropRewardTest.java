@@ -111,6 +111,25 @@ class DropRewardTest extends FightBaseCase {
     }
 
     @Test
+    void renderWithCreatedItems() throws Exception {
+        dataSet.pushItemTemplates();
+        dataSet.pushItemSets();
+
+        Fight fight = createFight();
+        fight.nextState();
+
+        DropReward reward = new DropReward(RewardType.WINNER, player.fighter(), Collections.emptyList());
+
+        reward.addItem(39);
+        reward.addItem(container.get(fr.quatrevieux.araknemu.game.item.ItemService.class).create(2411, true));
+        reward.addItem(container.get(fr.quatrevieux.araknemu.game.item.ItemService.class).create(2411, false));
+
+        assertEquals(2, reward.createdItems().size());
+        assertEquals(1, reward.items().size());
+        assertEquals("2;1;Bob;50;0;5350000;5481459;5860000;;;;39~1,2411~2;", reward.render());
+    }
+
+    @Test
     void renderForLooser() throws Exception {
         Fight fight = createFight();
         fight.nextState();

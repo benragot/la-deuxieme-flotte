@@ -67,6 +67,7 @@ import fr.quatrevieux.araknemu.data.world.repository.environment.npc.NpcTemplate
 import fr.quatrevieux.araknemu.data.world.repository.environment.npc.QuestionRepository;
 import fr.quatrevieux.araknemu.data.world.repository.environment.npc.ResponseActionRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemSetRepository;
+import fr.quatrevieux.araknemu.data.world.repository.item.EquipmentDropRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
 import fr.quatrevieux.araknemu.data.world.repository.monster.MonsterGroupDataRepository;
@@ -197,6 +198,8 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.action.ReturnToSave
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.action.SetDead;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.action.SynchronizeLife;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.PvmRewardsGenerator;
+import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider.DropRewardProvider;
+import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider.EquipmentDropProvider;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider.PvmEndFightActionProvider;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider.PvmItemDropProvider;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider.PvmKamasProvider;
@@ -244,6 +247,7 @@ import fr.quatrevieux.araknemu.game.item.effect.mapping.EffectToCharacteristicMa
 import fr.quatrevieux.araknemu.game.item.effect.mapping.EffectToSpecialMapping;
 import fr.quatrevieux.araknemu.game.item.effect.mapping.EffectToUseMapping;
 import fr.quatrevieux.araknemu.game.item.effect.mapping.EffectToWeaponMapping;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.item.factory.DefaultItemFactory;
 import fr.quatrevieux.araknemu.game.item.factory.ItemFactory;
 import fr.quatrevieux.araknemu.game.item.factory.ResourceFactory;
@@ -278,6 +282,7 @@ import java.net.MalformedURLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Module for game service
@@ -954,21 +959,50 @@ public final class GameModule implements ContainerModule {
 
         configurator.persist(
             PvmType.class,
-            container -> new PvmType(
-                new PvmRewardsGenerator(
-                    // Issue #192 (https://github.com/Arakne/Araknemu/issues/192) : Perform SynchronizeLife before AddExperience
-                    // to ensure that level up (which trigger restore life) is performed after life synchronisation
-                    Arrays.asList(new SynchronizeLife(), new AddExperience(), new AddKamas(), new AddItems(container.get(ItemService.class), container.get(Logger.class))),
-                    Arrays.asList(new SetDead(), new ReturnToSavePosition()),
-                    Arrays.asList(
-                        new PvmXpProvider(container.get(GameConfiguration.class).fight().xpRate()),
-                        new PvmKamasProvider(),
-                        new PvmItemDropProvider(container.get(GameConfiguration.class).fight().dropRate()),
-                        new PvmEndFightActionProvider()
-                    )
-                ),
-                container.get(GameConfiguration.class).fight()
-            )
+            container -> {
+                final GameConfiguration.FightConfiguration fightConfiguration = container.get(GameConfiguration.class).fight();
+                final RadiantItemFactory radiantFactory = new RadiantItemFactory(
+                    container.get(ItemService.class),
+                    container.get(ItemTemplateRepository.class),
+                    container.get(ItemTypeRepository.class)
+                );
+
+                final List<DropRewardProvider> providers = new ArrayList<>(Arrays.asList(
+                    new PvmXpProvider(fightConfiguration.xpRate()),
+                    new PvmKamasProvider(),
+                    new PvmItemDropProvider(fightConfiguration.dropRate(), radiantFactory, fightConfiguration.radiantChance(), container.get(Logger.class))
+                ));
+
+                // Mod TemporiX : equipments and Dofus dropped on each defeated monster
+                if (fightConfiguration.equipmentDropChance() > 0 || fightConfiguration.dofusDropChance() > 0) {
+                    providers.add(
+                        new EquipmentDropProvider(
+                            container.get(ItemService.class),
+                            container.get(ItemTemplateRepository.class),
+                            container.get(EquipmentDropRepository.class),
+                            radiantFactory,
+                            fightConfiguration.equipmentDropChance(),
+                            fightConfiguration.dofusDropChance(),
+                            fightConfiguration.dofusDropMinLevel(),
+                            fightConfiguration.radiantChance(),
+                            container.get(Logger.class)
+                        )
+                    );
+                }
+
+                providers.add(new PvmEndFightActionProvider());
+
+                return new PvmType(
+                    new PvmRewardsGenerator(
+                        // Issue #192 (https://github.com/Arakne/Araknemu/issues/192) : Perform SynchronizeLife before AddExperience
+                        // to ensure that level up (which trigger restore life) is performed after life synchronisation
+                        Arrays.asList(new SynchronizeLife(), new AddExperience(), new AddKamas(), new AddItems(container.get(ItemService.class), container.get(Logger.class))),
+                        Arrays.asList(new SetDead(), new ReturnToSavePosition()),
+                        providers
+                    ),
+                    fightConfiguration
+                );
+            }
         );
 
         configurator.persist(

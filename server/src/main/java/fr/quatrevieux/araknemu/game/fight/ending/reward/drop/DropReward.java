@@ -25,13 +25,17 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.action.DropRewardAc
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.util.CopyOnFirstWriteCollection;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.checkerframework.checker.index.qual.Positive;
 import org.checkerframework.dataflow.qual.Pure;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -43,6 +47,7 @@ public final class DropReward implements FightReward {
     private final Fighter fighter;
 
     private final Map<Integer, @Positive Integer> items = new HashMap<>();
+    private final List<Item> createdItems = new ArrayList<>();
     private final Collection<DropRewardAction> actions;
 
     private @NonNegative long xp = 0;
@@ -83,10 +88,39 @@ public final class DropReward implements FightReward {
             (xp() != 0 ? xp() : "") + ";" +
             (guildXp() != 0 ? guildXp() : "") + ";" +
             (mountXp() != 0 ? mountXp() : "") + ";" +
-            items.entrySet().stream()
-                .map(entry -> entry.getKey() + "~" + entry.getValue())
-                .collect(Collectors.joining(",")) + ";" +
+            renderItems() + ";" +
             (kamas() != 0 ? kamas() : "")
+        ;
+    }
+
+    /**
+     * Get the already created items (e.g. radiant items), added as is to the inventory
+     * They are displayed with the template items ({@link DropReward#items()}) on the end fight sheet
+     */
+    @Pure
+    public List<Item> createdItems() {
+        return createdItems;
+    }
+
+    /**
+     * Add an already created item to the win items
+     *
+     * @see DropReward#createdItems()
+     */
+    public void addItem(Item item) {
+        createdItems.add(item);
+    }
+
+    private String renderItems() {
+        final Map<Integer, Integer> all = new LinkedHashMap<>(items);
+
+        for (Item item : createdItems) {
+            all.merge(item.template().id(), 1, (a, b) -> a + b);
+        }
+
+        return all.entrySet().stream()
+            .map(entry -> entry.getKey() + "~" + entry.getValue())
+            .collect(Collectors.joining(","))
         ;
     }
 

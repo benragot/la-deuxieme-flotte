@@ -47,6 +47,7 @@ import fr.quatrevieux.araknemu.data.world.repository.implementation.local.Monste
 import fr.quatrevieux.araknemu.data.world.repository.implementation.local.NpcRepositoryCache;
 import fr.quatrevieux.araknemu.data.world.repository.implementation.local.NpcTemplateRepositoryCache;
 import fr.quatrevieux.araknemu.data.world.repository.implementation.local.PlayerRaceRepositoryCache;
+import fr.quatrevieux.araknemu.data.world.repository.item.EquipmentDropRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemSetRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
@@ -130,6 +131,11 @@ public final class SqlWorldRepositoriesModule implements ContainerModule {
                     container.get(ItemSetBonusTransformer.class)
                 )
             )
+        );
+
+        configurator.persist(
+            EquipmentDropRepository.class,
+            container -> new SqlEquipmentDropRepository(executor)
         );
 
         configurator.persist(

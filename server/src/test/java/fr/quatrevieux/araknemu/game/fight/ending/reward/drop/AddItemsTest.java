@@ -28,7 +28,11 @@ import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.invocation.DoubleFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
+import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,6 +111,22 @@ class AddItemsTest extends FightBaseCase {
         assertEquals(39, player.inventory().get(1).item().template().id());
         assertEquals(40, player.inventory().get(2).item().template().id());
         assertEquals(2425, player.inventory().get(3).item().template().id());
+    }
+
+    @Test
+    void applyWithCreatedItems() {
+        final Item radiant = new RadiantItemFactory(container.get(ItemService.class), container.get(ItemTemplateRepository.class), container.get(ItemTypeRepository.class)).create(2411);
+
+        DropReward reward = new DropReward(RewardType.WINNER, fighter, Collections.emptyList());
+        reward.addItem(39);
+        reward.addItem(radiant);
+
+        action.apply(reward, fighter);
+
+        assertEquals(39, player.inventory().get(1).item().template().id());
+        assertEquals(2411, player.inventory().get(2).item().template().id());
+        assertEquals(radiant, player.inventory().get(2).item());
+        assertEquals(1, player.inventory().get(2).quantity());
     }
 
     @Test
