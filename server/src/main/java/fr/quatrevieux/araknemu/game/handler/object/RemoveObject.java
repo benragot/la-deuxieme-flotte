@@ -21,8 +21,10 @@ package fr.quatrevieux.araknemu.game.handler.object;
 
 import fr.quatrevieux.araknemu.core.network.exception.ErrorPacket;
 import fr.quatrevieux.araknemu.game.handler.AbstractPlayingPacketHandler;
+import fr.quatrevieux.araknemu.game.item.inventory.ItemEntry;
 import fr.quatrevieux.araknemu.game.item.inventory.exception.InventoryException;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
+import fr.quatrevieux.araknemu.game.player.infinity.InfinityShield;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectDeleteRequest;
 import fr.quatrevieux.araknemu.network.game.out.object.ItemDeletionError;
@@ -34,10 +36,14 @@ public final class RemoveObject extends AbstractPlayingPacketHandler<ObjectDelet
     @Override
     public void handle(GameSession session, GamePlayer player, ObjectDeleteRequest packet) throws Exception {
         try {
-            player.inventory()
-                .get(packet.id())
-                .remove(packet.quantity())
-            ;
+            final ItemEntry entry = player.inventory().get(packet.id());
+
+            // The Infinity Shield holds the progress of the player : it cannot be thrown away
+            if (InfinityShield.isShield(entry.item())) {
+                throw new InventoryException("The Infinity Shield cannot be destroyed");
+            }
+
+            entry.remove(packet.quantity());
         } catch (InventoryException e) {
             throw new ErrorPacket(new ItemDeletionError(), e);
         }

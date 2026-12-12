@@ -41,4 +41,11 @@ class LocalExchangeObjectTest {
 
         assertEquals("EMKO-5", new LocalExchangeObject(entry, 0).toString());
     }
+
+    @Test
+    void generateFromEntryId() {
+        assertEquals("EMKO+8|2", new LocalExchangeObject(8, 2).toString());
+        assertEquals("EMKO-8", new LocalExchangeObject(8, 0).toString());
+        assertEquals("EMKO-8", new LocalExchangeObject(8, -1).toString());
+    }
 }

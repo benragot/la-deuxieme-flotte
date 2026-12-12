@@ -111,4 +111,29 @@ class RemoveObjectTest extends FightBaseCase {
             new InventoryWeight(gamePlayer())
         );
     }
+
+    @Test
+    void handleInfinityShieldCannotBeDestroyed() throws Exception {
+        fr.quatrevieux.araknemu.game.exploration.crusher.RuneTestData.push(dataSet);
+
+        final InventoryEntry shield = gamePlayer().inventory().add(
+            container.get(ItemService.class).retrieve(
+                fr.quatrevieux.araknemu.game.exploration.crusher.RuneTestData.SHIELD,
+                fr.quatrevieux.araknemu.game.player.infinity.InfinityShield.effects(fr.quatrevieux.araknemu.game.player.infinity.InfinityShield.State.of(40, 0))
+            ),
+            1
+        );
+        requestStack.clear();
+
+        try {
+            handler.handle(session, new ObjectDeleteRequest(shield.id(), 1));
+
+            fail("ErrorPacket should be thrown");
+        } catch (ErrorPacket e) {
+            assertInstanceOf(ItemDeletionError.class, e.packet());
+        }
+
+        assertEquals(1, shield.quantity());
+        assertEquals(shield, gamePlayer().inventory().get(shield.id()));
+    }
 }

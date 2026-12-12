@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class NpcStoreExchangeTest extends GameBaseCase {
@@ -159,5 +160,25 @@ class NpcStoreExchangeTest extends GameBaseCase {
         exchange.sell(entry.id(), 100);
         assertEquals(15225, player.inventory().kamas());
         assertEquals(0, entry.quantity());
+    }
+
+    @Test
+    void sellInfinityShieldIsRefused() throws Exception {
+        fr.quatrevieux.araknemu.game.exploration.crusher.RuneTestData.push(dataSet);
+
+        final ItemService service = container.get(ItemService.class);
+        final ItemEntry shield = player.inventory().add(
+            service.retrieve(
+                fr.quatrevieux.araknemu.game.exploration.crusher.RuneTestData.SHIELD,
+                fr.quatrevieux.araknemu.game.player.infinity.InfinityShield.effects(fr.quatrevieux.araknemu.game.player.infinity.InfinityShield.State.of(40, 0))
+            ),
+            1
+        );
+
+        assertThrows(InventoryException.class, () -> exchange.sell(shield.id(), 1));
+
+        assertEquals(1, shield.quantity());
+        assertEquals(15225, player.inventory().kamas());
+        assertSame(shield, player.inventory().get(shield.id()));
     }
 }

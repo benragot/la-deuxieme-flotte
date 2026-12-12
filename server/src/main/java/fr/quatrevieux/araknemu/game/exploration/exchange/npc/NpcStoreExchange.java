@@ -25,6 +25,8 @@ import fr.quatrevieux.araknemu.game.exploration.interaction.exchange.npc.StoreDi
 import fr.quatrevieux.araknemu.game.exploration.npc.GameNpc;
 import fr.quatrevieux.araknemu.game.exploration.npc.store.NpcStore;
 import fr.quatrevieux.araknemu.game.item.inventory.ItemEntry;
+import fr.quatrevieux.araknemu.game.item.inventory.exception.InventoryException;
+import fr.quatrevieux.araknemu.game.player.infinity.InfinityShield;
 import fr.quatrevieux.araknemu.game.world.util.Sender;
 import fr.quatrevieux.araknemu.network.game.out.exchange.store.NpcStoreList;
 import org.checkerframework.checker.index.qual.Positive;
@@ -111,6 +113,11 @@ public final class NpcStoreExchange implements Exchange, Sender {
      */
     public void sell(int itemId, @Positive int quantity) {
         final ItemEntry entry = player.inventory().get(itemId);
+
+        if (InfinityShield.isShield(entry.item())) {
+            throw new InventoryException("The Infinity Shield cannot be sold");
+        }
+
         final long price = store.sellPrice(entry.item(), quantity);
 
         entry.remove(quantity);

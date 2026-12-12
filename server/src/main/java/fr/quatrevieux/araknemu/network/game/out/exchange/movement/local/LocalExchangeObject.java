@@ -27,19 +27,27 @@ import fr.quatrevieux.araknemu.game.item.inventory.ItemEntry;
  * https://github.com/Emudofus/Dofus/blob/1.29/dofus/aks/Exchange.as#L757
  */
 public final class LocalExchangeObject {
-    private final ItemEntry entry;
+    private final int entryId;
     private final int quantity;
 
     public LocalExchangeObject(ItemEntry entry, int quantity) {
-        this.entry = entry;
+        this(entry.id(), quantity);
+    }
+
+    /**
+     * @param entryId The inventory entry id. The entry may no longer exist (removal from the exchange)
+     * @param quantity The new quantity on the exchange. Zero or less to remove the item
+     */
+    public LocalExchangeObject(int entryId, int quantity) {
+        this.entryId = entryId;
         this.quantity = quantity;
     }
 
     @Override
     public String toString() {
         return quantity > 0
-            ? "EMKO+" + entry.id() + "|" + quantity
-            : "EMKO-" + entry.id()
+            ? "EMKO+" + entryId + "|" + quantity
+            : "EMKO-" + entryId
         ;
     }
 }

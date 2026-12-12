@@ -111,6 +111,11 @@ import fr.quatrevieux.araknemu.game.exploration.interaction.action.ExplorationAc
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.challenge.ChallengeActionsFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.environment.InteractWithObjectFactory;
 import fr.quatrevieux.araknemu.game.exploration.waypoint.WaypointHandler;
+import fr.quatrevieux.araknemu.game.exploration.crusher.CrusherHandler;
+import fr.quatrevieux.araknemu.game.exploration.crusher.CrusherService;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.infinity.InfinityShieldFeed;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.infinity.InfinityShieldGive;
+import fr.quatrevieux.araknemu.game.player.infinity.InfinityShieldService;
 import fr.quatrevieux.araknemu.game.exploration.waypoint.WaypointService;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.fight.FightActionsFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.MoveFactory;
@@ -544,7 +549,8 @@ public final class GameModule implements ContainerModule {
                 ),
                 new InteractWithObjectFactory(
                     // Handlers of interactive objects (zaap, crusher...)
-                    new WaypointHandler(container.get(WaypointService.class))
+                    new WaypointHandler(container.get(WaypointService.class)),
+                    new CrusherHandler(container.get(CrusherService.class), container.get(ItemService.class), container.get(Logger.class))
                 )
             )
         );
@@ -767,6 +773,21 @@ public final class GameModule implements ContainerModule {
         );
 
         configurator.persist(
+            CrusherService.class,
+            container -> new CrusherService(container.get(GameConfiguration.class).player().crusherEnabled())
+        );
+
+        configurator.persist(
+            InfinityShieldService.class,
+            container -> new InfinityShieldService(
+                container.get(GameConfiguration.class).player().infinityShieldItem(),
+                container.get(ItemService.class),
+                container.get(BankService.class),
+                container.get(Logger.class)
+            )
+        );
+
+        configurator.persist(
             WaypointService.class,
             container -> new WaypointService(
                 container.get(GameConfiguration.class).player().zaapsEnabled(),
@@ -805,6 +826,8 @@ public final class GameModule implements ContainerModule {
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.SavePosition.Factory(),
                     new StartQuest.Factory(container.get(QuestService.class)),
                     new FinishQuest.Factory(container.get(QuestService.class)),
+                    new InfinityShieldGive.Factory(container.get(InfinityShieldService.class)),
+                    new InfinityShieldFeed.Factory(container.get(InfinityShieldService.class)),
                 },
                 container.get(ParametersResolver.class),
                 container.get(Logger.class),
