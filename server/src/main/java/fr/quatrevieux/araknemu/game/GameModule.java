@@ -102,6 +102,7 @@ import fr.quatrevieux.araknemu.game.exploration.area.AreaService;
 import fr.quatrevieux.araknemu.game.exploration.exchange.DefaultExchangeFactory;
 import fr.quatrevieux.araknemu.game.exploration.exchange.ExchangeFactory;
 import fr.quatrevieux.araknemu.game.exploration.exchange.npc.NpcExchangeFactories;
+import fr.quatrevieux.araknemu.game.exploration.exchange.player.LinkedItemPolicy;
 import fr.quatrevieux.araknemu.game.exploration.exchange.player.PlayerExchangeFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ActionFactory;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ExplorationActionRegistry;
@@ -898,7 +899,8 @@ public final class GameModule implements ContainerModule {
             container -> new DefaultFighterFactory(
                 container.get(fr.quatrevieux.araknemu.core.event.Dispatcher.class),
                 container.get(GameConfiguration.class).fight().restoreLifeAfterFight(),
-                container.get(GameConfiguration.class).fight().restoreDeadLifeAfterFight()
+                container.get(GameConfiguration.class).fight().restoreDeadLifeAfterFight(),
+                container.get(GameConfiguration.class).fight().maxPlayerResistance()
             )
         );
 
@@ -1168,7 +1170,10 @@ public final class GameModule implements ContainerModule {
         );
 
         configurator.persist(ExchangeFactory.class, container -> new DefaultExchangeFactory(
-            new PlayerExchangeFactories(),
+            new PlayerExchangeFactories(new LinkedItemPolicy(
+                container.get(GameConfiguration.class).player().dofusLinked(),
+                container.get(GameConfiguration.class).player().infinityShieldItem()
+            )),
             new NpcExchangeFactories()
         ));
 

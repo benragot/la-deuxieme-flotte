@@ -58,8 +58,17 @@ public final class PlayerFighter extends AbstractPlayableFighter implements Play
 
     @SuppressWarnings({"assignment", "argument", "method.invocation"})
     public PlayerFighter(GamePlayer player) {
+        this(player, 0);
+    }
+
+    /**
+     * @param player The player
+     * @param maxPercentResistance Maximum percent resistance of the fighter. 0 for no limit
+     */
+    @SuppressWarnings({"assignment", "argument", "method.invocation"})
+    public PlayerFighter(GamePlayer player, int maxPercentResistance) {
         this.player = player;
-        this.properties = new PlayerFighterProperties(this, player.properties());
+        this.properties = new PlayerFighterProperties(this, player.properties(), maxPercentResistance);
         this.sprite = new PlayerFighterSprite(this, player.spriteInfo());
         this.spells = new BaseFighterSpellList(
             properties.spells(),

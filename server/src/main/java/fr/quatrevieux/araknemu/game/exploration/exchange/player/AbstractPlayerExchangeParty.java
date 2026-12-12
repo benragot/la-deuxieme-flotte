@@ -96,6 +96,11 @@ public abstract class AbstractPlayerExchangeParty implements ExchangeParty {
 
         synchronized (processor) {
             processor.assertNotAccepted();
+
+            if (quantity > 0 && !accepts(entry)) {
+                return;
+            }
+
             processor.resetAccept();
 
             final int newQuantity = storage.quantity(entry) + quantity;
@@ -106,6 +111,15 @@ public abstract class AbstractPlayerExchangeParty implements ExchangeParty {
                 storage.setItem(entry, Math.min(newQuantity, entry.quantity()));
             }
         }
+    }
+
+    /**
+     * Check if the item can be added to the exchange
+     * The rejection (and its notification to the player) is handled by the implementation
+     * The default implementation accepts all items
+     */
+    protected boolean accepts(ItemEntry entry) {
+        return true;
     }
 
     @Override

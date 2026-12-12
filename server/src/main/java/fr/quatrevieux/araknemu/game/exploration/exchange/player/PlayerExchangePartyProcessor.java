@@ -26,6 +26,7 @@ import fr.quatrevieux.araknemu.game.item.inventory.ItemEntry;
 import fr.quatrevieux.araknemu.network.game.out.exchange.ExchangeLeaved;
 import org.checkerframework.checker.index.qual.Positive;
 
+import java.util.ArrayList;
 import java.util.Map;
 
 /**
@@ -35,9 +36,16 @@ public final class PlayerExchangePartyProcessor implements ExchangePartyProcesso
     private final ExplorationPlayer player;
     private final PlayerExchangeStorage storage;
 
+    private final LinkedItemPolicy policy;
+
     public PlayerExchangePartyProcessor(ExplorationPlayer player, PlayerExchangeStorage storage) {
+        this(player, storage, LinkedItemPolicy.none());
+    }
+
+    public PlayerExchangePartyProcessor(ExplorationPlayer player, PlayerExchangeStorage storage, LinkedItemPolicy policy) {
         this.player = player;
         this.storage = storage;
+        this.policy = policy;
     }
 
     @Override
@@ -48,6 +56,15 @@ public final class PlayerExchangePartyProcessor implements ExchangePartyProcesso
             storage.setKamas(player.inventory().kamas());
 
             valid = false;
+        }
+
+        // Defensive : linked items are refused on add, but never trust the content at process time
+        for (ItemEntry entry : new ArrayList<>(storage.items().keySet())) {
+            if (policy.linked(entry.item())) {
+                storage.setItem(entry, 0);
+
+                valid = false;
+            }
         }
 
         for (Map.Entry<ItemEntry, @Positive Integer> entry : storage.items().entrySet()) {

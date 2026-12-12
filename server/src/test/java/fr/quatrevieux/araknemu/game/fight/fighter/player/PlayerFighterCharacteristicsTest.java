@@ -113,4 +113,58 @@ class PlayerFighterCharacteristicsTest extends FightBaseCase {
     void initial() {
         assertSame(baseCharacteristics, fighterCharacteristics.initial());
     }
+
+    @Test
+    void percentResistanceCap() {
+        PlayerFighterCharacteristics capped = new PlayerFighterCharacteristics(baseCharacteristics, fighter, 50);
+
+        capped.alter(Characteristic.RESISTANCE_PERCENT_FIRE, 80);
+        capped.alter(Characteristic.RESISTANCE_PERCENT_EARTH, 30);
+        capped.alter(Characteristic.RESISTANCE_PERCENT_AIR, -40);
+        capped.alter(Characteristic.RESISTANCE_FIRE, 90);
+
+        assertEquals(50, capped.get(Characteristic.RESISTANCE_PERCENT_FIRE));
+        assertEquals(30, capped.get(Characteristic.RESISTANCE_PERCENT_EARTH));
+        assertEquals(-40, capped.get(Characteristic.RESISTANCE_PERCENT_AIR));
+        assertEquals(90, capped.get(Characteristic.RESISTANCE_FIRE));
+
+        // buff removal brings back below the cap
+        capped.alter(Characteristic.RESISTANCE_PERCENT_FIRE, -50);
+        assertEquals(30, capped.get(Characteristic.RESISTANCE_PERCENT_FIRE));
+    }
+
+    @Test
+    void noCapByDefault() {
+        fighterCharacteristics.alter(Characteristic.RESISTANCE_PERCENT_FIRE, 200);
+        assertEquals(200, fighterCharacteristics.get(Characteristic.RESISTANCE_PERCENT_FIRE));
+    }
+
+    @Test
+    void noLimitOnPointsRangeAndSummons() {
+        PlayerFighterCharacteristics capped = new PlayerFighterCharacteristics(baseCharacteristics, fighter, 50);
+
+        int ap = capped.get(Characteristic.ACTION_POINT);
+        int mp = capped.get(Characteristic.MOVEMENT_POINT);
+        int summons = capped.get(Characteristic.MAX_SUMMONED_CREATURES);
+
+        capped.alter(Characteristic.ACTION_POINT, 20);
+        capped.alter(Characteristic.MOVEMENT_POINT, 10);
+        capped.alter(Characteristic.SIGHT_BOOST, 15);
+        capped.alter(Characteristic.MAX_SUMMONED_CREATURES, 12);
+
+        assertEquals(ap + 20, capped.get(Characteristic.ACTION_POINT));
+        assertEquals(mp + 10, capped.get(Characteristic.MOVEMENT_POINT));
+        assertEquals(15, capped.get(Characteristic.SIGHT_BOOST));
+        assertEquals(summons + 12, capped.get(Characteristic.MAX_SUMMONED_CREATURES));
+    }
+
+    @Test
+    void factoryAppliesCapOnlyToPlayers() throws Exception {
+        PlayerFighter capped = new fr.quatrevieux.araknemu.game.fight.fighter.DefaultFighterFactory(
+            new fr.quatrevieux.araknemu.core.event.DefaultListenerAggregate(), false, false, 40
+        ).create(player);
+
+        capped.characteristics().alter(Characteristic.RESISTANCE_PERCENT_WATER, 70);
+        assertEquals(40, capped.characteristics().get(Characteristic.RESISTANCE_PERCENT_WATER));
+    }
 }

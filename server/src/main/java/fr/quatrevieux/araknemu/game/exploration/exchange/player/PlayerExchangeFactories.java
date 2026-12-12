@@ -32,8 +32,13 @@ import fr.quatrevieux.araknemu.game.exploration.interaction.exchange.player.Play
 public final class PlayerExchangeFactories extends ExchangeFactoryAggregate<ExplorationPlayer> {
     @SafeVarargs
     public PlayerExchangeFactories(ExchangeTypeFactory<ExplorationPlayer>... factories) {
+        this(LinkedItemPolicy.none(), factories);
+    }
+
+    @SafeVarargs
+    public PlayerExchangeFactories(LinkedItemPolicy policy, ExchangeTypeFactory<ExplorationPlayer>... factories) {
         super(factories);
 
-        register(new SimpleExchangeTypeFactory<>(ExchangeType.PLAYER_EXCHANGE, PlayerExchangeRequest::new));
+        register(new SimpleExchangeTypeFactory<>(ExchangeType.PLAYER_EXCHANGE, (initiator, target) -> new PlayerExchangeRequest(initiator, target, policy)));
     }
 }
