@@ -21,6 +21,7 @@ package fr.quatrevieux.araknemu.game.exploration.interaction.exchange.player;
 
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.exchange.ExchangeType;
+import fr.quatrevieux.araknemu.game.exploration.exchange.player.LinkedItemPolicy;
 import fr.quatrevieux.araknemu.game.exploration.exchange.player.PlayerExchangeParty;
 import fr.quatrevieux.araknemu.game.exploration.interaction.Interaction;
 import fr.quatrevieux.araknemu.game.exploration.interaction.exchange.ExchangeInteraction;
@@ -41,9 +42,15 @@ import org.checkerframework.checker.nullness.qual.Nullable;
  */
 public final class PlayerExchangeRequest implements ExchangeInteraction, InvitationHandler {
     private final Invitation invitation;
+    private final LinkedItemPolicy policy;
+
+    public PlayerExchangeRequest(ExplorationPlayer initiator, ExplorationPlayer target) {
+        this(initiator, target, LinkedItemPolicy.none());
+    }
 
     @SuppressWarnings("method.invocation")
-    public PlayerExchangeRequest(ExplorationPlayer initiator, ExplorationPlayer target) {
+    public PlayerExchangeRequest(ExplorationPlayer initiator, ExplorationPlayer target, LinkedItemPolicy policy) {
+        this.policy = policy;
         invitation = invitation(initiator, target);
     }
 
@@ -74,7 +81,7 @@ public final class PlayerExchangeRequest implements ExchangeInteraction, Invitat
 
     @Override
     public void accept(Invitation invitation, TargetRequestDialog dialog) {
-        for (PlayerExchangeParty party : PlayerExchangeParty.make(invitation.initiator(), invitation.target())) {
+        for (PlayerExchangeParty party : PlayerExchangeParty.make(invitation.initiator(), invitation.target(), policy)) {
             party.start();
         }
     }

@@ -46,6 +46,7 @@ public final class DefaultFighterFactory implements FighterFactory {
     private final int minId;
     private final boolean restoreLife;
     private final boolean restoreDeadLife;
+    private final int maxPlayerResistance;
 
     public DefaultFighterFactory(Dispatcher dispatcher) {
         this(dispatcher, false, false);
@@ -60,6 +61,18 @@ public final class DefaultFighterFactory implements FighterFactory {
     }
 
     public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife, boolean restoreDeadLife) {
+        this(dispatcher, minId, restoreLife, restoreDeadLife, 0);
+    }
+
+    public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife, boolean restoreDeadLife, int maxPlayerResistance) {
+        this(dispatcher, MIN_ID, restoreLife, restoreDeadLife, maxPlayerResistance);
+    }
+
+    /**
+     * @param maxPlayerResistance Maximum percent resistance of a player fighter (0 for no limit)
+     */
+    public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife, boolean restoreDeadLife, int maxPlayerResistance) {
+        this.maxPlayerResistance = maxPlayerResistance;
         this.dispatcher = dispatcher;
         this.minId = minId;
         this.restoreLife = restoreLife;
@@ -68,7 +81,7 @@ public final class DefaultFighterFactory implements FighterFactory {
 
     @Override
     public PlayerFighter create(GamePlayer player) {
-        final PlayerFighter fighter = new PlayerFighter(player);
+        final PlayerFighter fighter = new PlayerFighter(player, maxPlayerResistance);
 
         fighter.dispatcher().add(new SendFightJoined(fighter));
         fighter.dispatcher().register(new StopFightSession(fighter, restoreLife, restoreDeadLife));

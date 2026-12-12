@@ -34,10 +34,14 @@ public final class PlayerFighterProperties implements CharacterProperties {
     private final PlayerFighterLife life;
 
     public PlayerFighterProperties(PlayerFighter fighter, CharacterProperties baseProperties) {
+        this(fighter, baseProperties, 0);
+    }
+
+    public PlayerFighterProperties(PlayerFighter fighter, CharacterProperties baseProperties, int maxPercentResistance) {
         this.fighter = fighter;
         this.baseProperties = baseProperties;
 
-        this.characteristics = new PlayerFighterCharacteristics(baseProperties.characteristics(), fighter);
+        this.characteristics = new PlayerFighterCharacteristics(baseProperties.characteristics(), fighter, maxPercentResistance);
         this.life = new PlayerFighterLife(baseProperties.life(), fighter);
     }
 

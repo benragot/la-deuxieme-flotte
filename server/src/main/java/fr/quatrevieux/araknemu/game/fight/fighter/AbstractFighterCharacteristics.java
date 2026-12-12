@@ -51,7 +51,7 @@ public abstract class AbstractFighterCharacteristics implements FighterCharacter
     }
 
     @Override
-    public final int get(Characteristic characteristic) {
+    public int get(Characteristic characteristic) {
         return base.get(characteristic) + buffs.get(characteristic);
     }
 
