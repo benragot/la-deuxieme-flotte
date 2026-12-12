@@ -122,10 +122,33 @@ RESOURCE_MERCHANTS = [  # 3 PNJ « équilibrés » : l'ordre alphabétique est c
 ]
 RESOURCE_SUPER = 9
 
-# Morceau F : à compléter à la main (PNJ 9101+ du marché), format identique à celui des PNJ générés.
-EXTRA_NPCS: list[dict] = []        # {"id", "template" (STORE None), "look", "map", "cell", "name", "question"}
-EXTRA_QUESTIONS: list[dict] = []   # {"id", "text", "responses": [(id, "libellé", "LEAVE"|...)]}
-EXTRA_ITEM_TEXTS: dict[int, dict] = {}  # id d'objet -> données client (`_global.LDDF.ft.I[id]`)
+# Morceau F : Gardien de l'Infini (carte du concasseur) et Bouclier de l'Infini (objet 50001, type 82).
+SHIELD_ID = 50001                  # = INFINITY_SHIELD_ITEM de flavor.env
+SHIELD_ICON_FROM = 9484            # « Bouclier Tigré » du client : l'icône est clips/items/82/<g>.swf
+GUARDIAN_ID, GUARDIAN_CELL = 9120, 300   # case libre à 3 cases du concasseur, silhouette 100 % visible (check_guardian)
+GUARDIAN_LOOK = 606                # NPC_TEMPLATE « Gardien » du client
+GUARDIAN_QUESTION = 99150          # réponses 99151 (donner), 99152 (nourrir), 99153 (au revoir)
+EXTRA_NPCS: list[dict] = [
+    {"id": GUARDIAN_ID, "look": GUARDIAN_LOOK, "map": CRUSHER_MAP, "cell": GUARDIAN_CELL, "orientation": 3,
+     "name": "Gardien de l'Infini", "question": str(GUARDIAN_QUESTION)},
+]
+# Ordre d'application des actions d'une réponse = clé primaire (RESPONSE_ID, ACTION), donc alphabétique :
+# INFINITY_SHIELD_FEED / INFINITY_SHIELD_GIVE passent avant LEAVE.
+EXTRA_QUESTIONS: list[dict] = [
+    {"id": GUARDIAN_QUESTION,
+     "text": "Brise des équipements au concasseur : chacun te rend des runes. Donne-les-moi, mon Bouclier de l'Infini les "
+             "mangera et gagnera des rangs, jusqu'au rang 1000.",
+     "responses": [(GUARDIAN_QUESTION + 1, "Donne-moi le Bouclier de l'Infini.", [["INFINITY_SHIELD_GIVE"], ["LEAVE"]]),
+                   (GUARDIAN_QUESTION + 2, "Nourris mon bouclier avec toutes mes runes.", [["INFINITY_SHIELD_FEED"], ["LEAVE"]]),
+                   (GUARDIAN_QUESTION + 3, "À bientôt !", ["LEAVE"])]},
+]
+SHIELD_NAME = "Bouclier de l'Infini"
+SHIELD_DESCRIPTION = ("Ce bouclier mange les runes que tu lui donnes et gagne des rangs, jusqu'au rang 1000 : "
+                      "vitalité, puissance et prospection grandissent avec lui. Il est lié à ton compte.")
+EXTRA_ITEM_TEXTS: dict[int, dict] = {  # icône (g) et drapeaux du « Bouclier Tigré » ; effet 2001 : mod MOD_RADIANT
+    SHIELD_ID: {"n": SHIELD_NAME, "t": 82, "d": SHIELD_DESCRIPTION, "ep": 1, "g": 39, "l": 1, "wd": True, "fm": True,
+                "w": 1, "p": 0},
+}
 
 FIRST_NPC_ID = 9101
 FIRST_DIALOG_ID = 99101
@@ -567,6 +590,51 @@ def build_merchants_sql(stores: list[dict], looks: dict[int, list], slots: list[
     return "\n".join(out) + "\n"
 
 
+def build_shield_sql() -> str:
+    """Objet 50001 : rang 1 (effet 2001 = rang, points, centièmes ; vitalité 8, dommages 2 %). Idempotent."""
+    effects = "7d1#1#0#0#0d0+1,7d#8#0#0#0d0+8,8a#2#0#0#0d0+2"  # InfinityShield.effects(State.START)
+    return "\n".join([
+        "-- GÉNÉRÉ par scripts/build_temporix.py : ne pas modifier à la main. Idempotent (rejoué par reset-db.sh).",
+        "-- Bouclier de l'Infini (type 82, niveau 1, prix 0) : ni dans EQUIPMENT_DROP ni chez un marchand.", "",
+        f"DELETE FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID = {SHIELD_ID};",
+        "INSERT INTO ITEM_TEMPLATE (ITEM_TEMPLATE_ID, ITEM_TYPE, ITEM_NAME, ITEM_LEVEL, ITEM_EFFECTS, WEIGHT, ITEM_SET_ID, PRICE, "
+        f"CONDITIONS, WEAPON_INFO) VALUES ({SHIELD_ID}, 82, {bf.sql(SHIELD_NAME)}, 1, '{effects}', 1, 0, 0, '', '');", ""])
+
+
+def check_guardian(seed: str, errors: list[str], client: Path, items: dict, stores: list[dict]) -> None:
+    """Gardien : case praticable, hors déclencheur, silhouette visible, sans gêner l'accès au concasseur ni la sortie ;
+    objet 50001 absent du seed, des boutiques et de la réserve de drops ; icône du bouclier présente dans le client."""
+    import flavor_maps
+    import gfx_bounds
+    rows = read_seed(seed, {"maps": lambda l: l.startswith(f"({CRUSHER_MAP},")})["maps"]
+    infos, out, _ = load_world(seed, {CRUSHER_MAP})
+    info = infos[CRUSHER_MAP]
+    arrival = 397
+    for m, cell, dest, dcell in find_route(out, MARKET_MAP, CRUSHER_MAP):
+        if dest == CRUSHER_MAP:
+            arrival = dcell
+    cells = [flavor_maps.decode_cell(rows[0][5][i:i + 10]) for i in range(0, len(rows[0][5]), 10)]
+    ratio = bf.hidden_ratio(cells, info.width, GUARDIAN_CELL, gfx_bounds.object_bounds(str(client)))
+    if GUARDIAN_CELL not in info.reach(arrival):
+        errors.append(f"Gardien : case {GUARDIAN_CELL} non praticable ou inatteignable")
+    if GUARDIAN_CELL in info.triggers or GUARDIAN_CELL == CRUSHER_CELL:
+        errors.append(f"Gardien : case {GUARDIAN_CELL} est un déclencheur ou le concasseur")
+    if ratio > bf.NPC_HIDDEN_MAX:
+        errors.append(f"Gardien : caché à {ratio:.0%} par le décor")
+    zone = info.reach(arrival, blocked=frozenset({GUARDIAN_CELL}))
+    if not info.touches(zone, CRUSHER_CELL):
+        errors.append("Gardien : bouche l'accès au concasseur")
+    for exit_cell in info.triggers:
+        if not info.touches(zone, exit_cell) and exit_cell not in zone:
+            errors.append(f"Gardien : bouche l'accès à la sortie {exit_cell}")
+    if SHIELD_ID in {r[0] for r in read_seed(seed, {"ITEM_TEMPLATE": None})["ITEM_TEMPLATE"]} or SHIELD_ID in items:
+        errors.append(f"objet {SHIELD_ID} déjà dans le seed")
+    if any(it.id == SHIELD_ID for st in stores for it in st["items"]):
+        errors.append(f"objet {SHIELD_ID} chez un marchand")
+    if not (client / "clips" / "items" / "82" / f"{EXTRA_ITEM_TEXTS[SHIELD_ID]['g']}.swf").exists():
+        errors.append("icône du Bouclier de l'Infini absente du client")
+
+
 def key_actions(seed: str, items: dict[int, Item], super_of: dict[int, int]) -> tuple[list[tuple], list[int]]:
     """Lignes REM_OBJECT consommant une clef (type 84) : [(réponse, objet, arguments)] ; les autres (197, 4614, 4615) restent."""
     rows = read_seed(seed, {"NPC_RESPONSE_ACTION": lambda l: "REM_OBJECT" in l, "ITEM_TEMPLATE": None,
@@ -672,6 +740,7 @@ def main() -> int:
         errors.append(f"{len(stores)} PNJ pour {len(slots)} emplacements")
     check_all(stores, looks, errors)
     check_layout(args.seed, slots, errors)
+    check_guardian(args.seed, errors, client, items, stores)
     route = check_route(args.seed, errors)
     for st in stores:  # icônes : un objet sans icône s'afficherait vide
         for it in st["items"]:
@@ -682,7 +751,8 @@ def main() -> int:
     if errors:
         sys.exit("ÉCHEC :\n  " + "\n  ".join(errors[:40]))
     outputs = {FLAVOR_DIR / "sql" / "100-merchants.sql": build_merchants_sql(stores, looks, slots),
-               FLAVOR_DIR / "sql" / "110-dungeons.sql": dungeons}
+               FLAVOR_DIR / "sql" / "110-dungeons.sql": dungeons,
+               FLAVOR_DIR / "sql" / "120-infinity-shield.sql": build_shield_sql()}
     for name, text in build_texts(stores).items():
         outputs[FLAVOR_DIR / "client" / "as2" / name] = text
     if args.summary:
