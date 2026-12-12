@@ -20,6 +20,7 @@
 package fr.quatrevieux.araknemu.data.world.repository.item;
 
 import java.util.Collection;
+import java.util.Map;
 
 /**
  * Pool of the item templates which can be dropped by the equipment drop mod (TemporiX)
@@ -48,4 +49,20 @@ public interface EquipmentDropRepository {
      * If the table is missing, an empty collection is returned
      */
     public Collection<Integer> all();
+
+    /**
+     * Put a monster in a family (tests only, like {@link #add(int)})
+     */
+    public void addMonster(int monsterId, int familyId);
+
+    /**
+     * Let the monsters of a family drop an item (tests only, like {@link #add(int)})
+     */
+    public void addFamilyItem(int familyId, int itemTemplateId);
+
+    /**
+     * Get the items that each monster can drop, following its family : monster id to item template ids
+     * A monster which is not in the map is not restricted. If the tables are missing, the map is empty
+     */
+    public Map<Integer, Collection<Integer>> byMonster();
 }

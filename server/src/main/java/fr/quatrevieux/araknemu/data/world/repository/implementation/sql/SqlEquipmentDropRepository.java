@@ -29,6 +29,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * SQL implementation of {@link EquipmentDropRepository}
@@ -46,6 +48,8 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
     public void initialize() {
         try {
             executor.query("CREATE TABLE EQUIPMENT_DROP (ITEM_TEMPLATE_ID INTEGER PRIMARY KEY)");
+            executor.query("CREATE TABLE EQUIPMENT_DROP_MONSTER (MONSTER_ID INTEGER PRIMARY KEY, FAMILY_ID INTEGER)");
+            executor.query("CREATE TABLE EQUIPMENT_DROP_FAMILY (FAMILY_ID INTEGER, ITEM_TEMPLATE_ID INTEGER, PRIMARY KEY (FAMILY_ID, ITEM_TEMPLATE_ID))");
         } catch (SQLException e) {
             throw new RepositoryException(e);
         }
@@ -55,6 +59,8 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
     public void destroy() {
         try {
             executor.query("DROP TABLE EQUIPMENT_DROP");
+            executor.query("DROP TABLE EQUIPMENT_DROP_MONSTER");
+            executor.query("DROP TABLE EQUIPMENT_DROP_FAMILY");
         } catch (SQLException e) {
             throw new RepositoryException(e);
         }
@@ -73,6 +79,44 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
             // Missing table : disabled pool
             return new ArrayList<>();
         }
+    }
+
+    @Override
+    public void addMonster(int monsterId, int familyId) {
+        utils.update("INSERT INTO EQUIPMENT_DROP_MONSTER (MONSTER_ID, FAMILY_ID) VALUES (?, ?)", stmt -> {
+            stmt.setInt(1, monsterId);
+            stmt.setInt(2, familyId);
+        });
+    }
+
+    @Override
+    public void addFamilyItem(int familyId, int itemTemplateId) {
+        utils.update("INSERT INTO EQUIPMENT_DROP_FAMILY (FAMILY_ID, ITEM_TEMPLATE_ID) VALUES (?, ?)", stmt -> {
+            stmt.setInt(1, familyId);
+            stmt.setInt(2, itemTemplateId);
+        });
+    }
+
+    @Override
+    public Map<Integer, Collection<Integer>> byMonster() {
+        final Map<Integer, Collection<Integer>> items = new HashMap<>();
+
+        try {
+            executor.prepare("SELECT M.MONSTER_ID, F.ITEM_TEMPLATE_ID FROM EQUIPMENT_DROP_MONSTER M JOIN EQUIPMENT_DROP_FAMILY F ON F.FAMILY_ID = M.FAMILY_ID", stmt -> {
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        items.computeIfAbsent(rs.getInt("MONSTER_ID"), id -> new ArrayList<>()).add(rs.getInt("ITEM_TEMPLATE_ID"));
+                    }
+                }
+
+                return null;
+            });
+        } catch (SQLException e) {
+            // Missing tables : no restriction by family
+            return new HashMap<>();
+        }
+
+        return items;
     }
 
     private static class Loader implements RepositoryUtils.Loader<Integer> {

@@ -40,15 +40,19 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Drop equipments and Dofus on each defeated monster (mod TemporiX)
  *
  * For each monster :
- * - With the equipment chance, an equipment of the pool whose level is in [monster level - 10, monster level + 5]
- *   (the lower bound is extended by steps of 5 when there is no item in this range)
+ * - With the equipment chance, an equipment of the family of the monster whose level is in [monster level - 10, monster level + 10]
+ *   (the lower bound is extended by steps of 5 when there is no item in this range). The level of the monster is limited to
+ *   the highest item level. A monster without family can drop any equipment of the pool.
  * - With the Dofus chance (x5 for a boss), if the monster level is high enough, a Dofus of the pool
  *
  * Each dropped item can be radiant, see {@link RadiantItemFactory}.
@@ -61,7 +65,7 @@ import java.util.Map;
 public final class EquipmentDropProvider implements DropRewardProvider {
     private static final int BOSS_MULTIPLIER = 5;
     private static final int LEVEL_BELOW = 10;
-    private static final int LEVEL_ABOVE = 5;
+    private static final int LEVEL_ABOVE = 10;
     private static final int LEVEL_STEP = 5;
 
     private final ItemService service;
@@ -75,6 +79,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
     private final List<ItemTemplate> equipments = new ArrayList<>(); // sorted by level
     private final List<ItemTemplate> dofus = new ArrayList<>();
+    private final Map<Integer, List<ItemTemplate>> equipmentsByMonster = new HashMap<>(); // each one sorted by level
 
     public EquipmentDropProvider(
         ItemService service,
@@ -160,6 +165,12 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         equipments.sort(Comparator.comparingInt(ItemTemplate::level));
 
+        dropRepository.byMonster().forEach((monster, items) -> {
+            final Set<Integer> allowed = new HashSet<>(items);
+
+            equipmentsByMonster.put(monster, equipments.stream().filter(item -> allowed.contains(item.id())).collect(Collectors.toList()));
+        });
+
         if (equipments.isEmpty() && dofus.isEmpty()) {
             if (equipmentChance > 0 || dofusChance > 0) {
                 logger.warn("Equipment drop is enabled but the table EQUIPMENT_DROP is missing or empty : no equipment will be dropped");
@@ -168,7 +179,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
             return;
         }
 
-        logger.info("Equipment drop pool : {} equipments, {} Dofus, {} ignored", equipments.size(), dofus.size(), broken);
+        logger.info("Equipment drop pool : {} equipments, {} Dofus, {} ignored, {} monsters with a family", equipments.size(), dofus.size(), broken, equipmentsByMonster.size());
     }
 
     /**
@@ -195,19 +206,21 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         }
     }
 
-    private @Nullable ItemTemplate pickEquipment(int level) {
+    private @Nullable ItemTemplate pickEquipment(int monsterId, int monsterLevel) {
+        final List<ItemTemplate> candidates = equipmentsByMonster.getOrDefault(monsterId, equipments);
+        final int level = Math.min(monsterLevel, equipments.get(equipments.size() - 1).level());
         final int high = level + LEVEL_ABOVE;
         int low = level - LEVEL_BELOW;
 
         while (true) {
-            final int from = firstIndexAtLeast(low);
-            final int to = firstIndexAtLeast(high + 1);
+            final int from = firstIndexAtLeast(candidates, low);
+            final int to = firstIndexAtLeast(candidates, high + 1);
 
             if (to > from) {
-                return equipments.get(from + random.nextInt(to - from));
+                return candidates.get(from + random.nextInt(to - from));
             }
 
-            if (from == 0 || equipments.isEmpty()) {
+            if (from == 0) {
                 return null; // Nothing below the range : extending the bound is useless
             }
 
@@ -215,14 +228,14 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         }
     }
 
-    private int firstIndexAtLeast(int level) {
+    private static int firstIndexAtLeast(List<ItemTemplate> items, int level) {
         int lo = 0;
-        int hi = equipments.size();
+        int hi = items.size();
 
         while (lo < hi) {
             final int mid = (lo + hi) >>> 1;
 
-            if (equipments.get(mid).level() < level) {
+            if (items.get(mid).level() < level) {
                 lo = mid + 1;
             } else {
                 hi = mid;
@@ -261,7 +274,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         @Override
         public void onMonster(MonsterFighter fighter) {
             if (!equipments.isEmpty() && roll(equipmentChance)) {
-                give(pickEquipment(fighter.level()));
+                give(pickEquipment(fighter.monster().id(), fighter.level()));
             }
 
             if (!dofus.isEmpty() && fighter.level() >= dofusMinLevel && roll(Math.min(dofusChance * (boss(fighter) ? BOSS_MULTIPLIER : 1), 100))) {

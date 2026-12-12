@@ -54,7 +54,8 @@ Code du client décompilé (lecture seule) : `/private/tmp/claude-501/s/34686664
 ## B. Équipements, Dofus et objets rayonnants (port 16444, base `_b`)
 - `EquipmentDropProvider` (nouveau `DropRewardProvider`, après `PvmItemDropProvider`), actif si une chance > 0.
   Pour **chaque monstre battu** : tirage `equipmentDropChance` → un équipement au hasard dont le niveau est dans
-  [niveau monstre − 10, niveau monstre + 5] (élargir de 5 en 5 vers le bas si la tranche est vide) ; tirage `dofusDropChance`
+  [niveau monstre − 10, niveau monstre + 10] (élargir de 5 en 5 vers le bas si la tranche est vide) ; tirage `dofusDropChance`
+  Depuis le 12/12 : parmi les objets de la **famille** du monstre seulement (tables `EQUIPMENT_DROP_MONSTER` / `EQUIPMENT_DROP_FAMILY`, guide `docs/temporix-drops.md`) ;
   (× 5 si le monstre est un boss : archi-monstre de donjon repérable par les données, sinon groupe à `WIN_FIGHT_TELEPORT`)
   si niveau ≥ `dofusDropMinLevel` → un des Dofus (type 23) au hasard. L'objet va à un gagnant joueur tiré au
   hasard, pondéré par sa prospection. Invocations battues : rien.

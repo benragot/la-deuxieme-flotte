@@ -24,6 +24,9 @@ import fr.quatrevieux.araknemu.game.GameBaseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,5 +61,25 @@ class SqlEquipmentDropRepositoryTest extends GameBaseCase {
 
         repository.destroy();
         assertTrue(repository.all().isEmpty());
+    }
+
+    @Test
+    void byMonster() {
+        assertTrue(repository.byMonster().isEmpty()); // missing tables
+
+        repository.initialize();
+        repository.addMonster(31, 1);
+        repository.addMonster(34, 1);
+        repository.addMonster(36, 2);
+        repository.addFamilyItem(1, 39);
+        repository.addFamilyItem(1, 2411);
+        repository.addFamilyItem(2, 40);
+
+        assertEquals(3, repository.byMonster().size());
+        assertEquals(Arrays.asList(39, 2411), repository.byMonster().get(31).stream().sorted().collect(Collectors.toList()));
+        assertEquals(Arrays.asList(39, 2411), repository.byMonster().get(34).stream().sorted().collect(Collectors.toList()));
+        assertEquals(Arrays.asList(40), repository.byMonster().get(36));
+
+        repository.destroy();
     }
 }

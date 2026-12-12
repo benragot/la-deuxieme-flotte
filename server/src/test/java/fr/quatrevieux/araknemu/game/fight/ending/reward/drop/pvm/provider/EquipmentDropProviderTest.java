@@ -132,8 +132,8 @@ class EquipmentDropProviderTest extends FightBaseCase {
         pool(
             equipment(9001, level - 11),
             equipment(9002, level - 10),
-            equipment(9003, level + 5),
-            equipment(9004, level + 6)
+            equipment(9003, level + 10),
+            equipment(9004, level + 11)
         );
 
         final EquipmentDropProvider provider = provider(100, 0, 0, 0);
@@ -143,8 +143,38 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     @Test
+    void familyRestrictsTheItems() throws Exception {
+        pool(equipment(9001, level), equipment(9002, level), equipment(9003, level - 30));
+        dropRepository.addMonster(9999, 1); // the monster of the fight
+        dropRepository.addFamilyItem(1, 9002);
+        dropRepository.addFamilyItem(1, 9003); // in the family, but not in the level range
+        dropRepository.addMonster(31, 2);
+        dropRepository.addFamilyItem(2, 9001);
+
+        final List<Integer> ids = dropAll(provider(100, 0, 0, 0), 100).stream().map(i -> i.template().id()).distinct().collect(Collectors.toList());
+
+        assertEquals(Collections.singletonList(9002), ids);
+    }
+
+    @Test
+    void monsterWithoutFamilyUsesTheWholePool() throws Exception {
+        pool(equipment(9001, level), equipment(9002, level));
+        dropRepository.addMonster(31, 2);
+        dropRepository.addFamilyItem(2, 9001);
+
+        assertEquals(2, dropAll(provider(100, 0, 0, 0), 100).stream().map(i -> i.template().id()).distinct().count());
+    }
+
+    @Test
+    void monsterLevelIsLimitedToTheHighestItem() throws Exception {
+        pool(equipment(9001, level - 20), equipment(9002, level - 25));
+
+        assertEquals(2, dropAll(provider(100, 0, 0, 0), 100).stream().map(i -> i.template().id()).distinct().count());
+    }
+
+    @Test
     void rangeIsExtendedDownwards() throws Exception {
-        pool(equipment(9001, level - 23), equipment(9002, level - 40), equipment(9003, level + 6));
+        pool(equipment(9001, level - 23), equipment(9002, level - 40), equipment(9003, level + 11));
 
         final List<Integer> ids = dropAll(provider(100, 0, 0, 0), 50).stream().map(i -> i.template().id()).distinct().collect(Collectors.toList());
 
@@ -153,7 +183,7 @@ class EquipmentDropProviderTest extends FightBaseCase {
 
     @Test
     void nothingBelowRangeAndNothingInIt() throws Exception {
-        pool(equipment(9001, level + 6), equipment(9002, level + 30));
+        pool(equipment(9001, level + 11), equipment(9002, level + 30));
 
         assertEquals(0, dropAll(provider(100, 0, 0, 0), 20).size());
     }
