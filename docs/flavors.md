@@ -330,6 +330,6 @@ de l'île, menu **Acheter/Vendre** (client : `N.a = [1, 3]`).
 ## Armes : 100 % des dégâts sur toute leur zone (8/12)
 
 Option moteur `fight.weapon.areaAttenuation` (`WEAPON_AREA_ATTENUATION`, défaut `true` = vanilla : -10 % par case
-d'éloignement du centre). `flotte` la met à `false` : le bâton (zone en T, 3 cases) et le marteau (croix, 4 cases hors
+d'éloignement du centre). `mods/server/mods.env` la met à `false` : le bâton (zone en T, 3 cases) et le marteau (croix, 4 cases hors
 lanceur) infligent les mêmes dégâts sur chaque case ; idem vol de vie et soins d'arme. Les sorts restent dégressifs.
-`dofus` reste vanilla (`WEAPON_AREA_ATTENUATION=false make start` pour essayer). Code : `AbstractAttenuableAreaEffectHandler`.
+Depuis le 12/12, `false` dans tous les jeux (`mods/server/mods.env` ; `WEAPON_AREA_ATTENUATION=true make start` pour le vanilla). Code : `AbstractAttenuableAreaEffectHandler`.

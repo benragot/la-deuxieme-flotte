@@ -12,6 +12,7 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Bouton « - » du grimoire, points rendus | `SPELL_DOWNGRADE` |
 | Parchemin d'une autre classe refusé au lieu d'être gâché | `ITEM_USE_CONDITIONS` |
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
+| Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
 
 Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
 
@@ -29,7 +30,6 @@ niveau (`MOD_SHOP_SORT`), plages de jets de tous les équipements (`MOD_ITEM_RAN
 ## Volontairement propre à un jeu
 | Feature | Jeu | Raison |
 |---|---|---|
-| Armes de zone sans perte de dégâts (`WEAPON_AREA_ATTENUATION`) | flotte | équilibrage : renforce bâtons et marteaux |
 | Taux d'XP, de drop, pods | chacun | rythme du jeu |
 | Conditions de dialogue, quêtes, Fruits d'Écho, +1 PA / +1 PM des équipements | flotte | contenu des îles |
 | Zaaps gratuits, donjons sans clef, marchands d'équipement, concasseur, objets rayonnants, Dofus en drop | temporix | règles du serveur Temporis |
