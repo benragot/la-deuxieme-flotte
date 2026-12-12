@@ -42,12 +42,21 @@ player.spell.downgrade = ${SPELL_DOWNGRADE:-false}
 economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}
 ; XP des récompenses de quête (action ADD_XP ; GameConfiguration#questXpRate)
 quest.rate.xp = ${RATE_QUEST_XP:-1.0}
+; --- Mod TemporiX (vanilla = désactivé ; valeurs dans flavors/temporix/flavor.env, plan : docs/temporix-plan.md) ---
+; Zaaps : clic, découverte en passant sur la carte, voyage gratuit, sauvegarde de position
+player.zaap.enabled = ${ZAAPS:-false}
+; Dofus liés au compte : refusés dans un échange entre joueurs (banque autorisée)
+player.item.dofusLinked = ${DOFUS_LINKED:-false}
+; Concasseur (briser des équipements en runes) et modèle du Bouclier de l'Infini (0 = désactivé)
+player.crusher.enabled = ${CRUSHER:-false}
+player.infinityShield.item = ${INFINITY_SHIELD_ITEM:-0}
 server.ip = 127.0.0.1
 server.timezone = Europe/Paris
 id = 1
 
 activity.threadsCount = 1
-activity.monsters.respawnSpeedFactor = 1
+; Réapparition des monstres N fois plus rapide (vanilla = 1)
+activity.monsters.respawnSpeedFactor = ${RESPAWN_SPEED:-1}
 fight.threadsCount = 4
 
 ; Multiplicateurs (vanilla = 1.0). Valeurs du mod chargées depuis mods/rates.env par scripts/start-server.sh
@@ -67,6 +76,14 @@ fight.turn.clientReadyTimeout = ${TURN_READY_TIMEOUT:-0}
 ; Dégâts/soins d'une arme réduits de 10 % par case d'éloignement du centre de sa zone (vanilla = true).
 ; flavors/flotte/flavor.env met WEAPON_AREA_ATTENUATION=false : 100 % sur toute la zone (bâton, marteau...). Sorts inchangés.
 fight.weapon.areaAttenuation = ${WEAPON_AREA_ATTENUATION:-true}
+; Mod TemporiX : chances en % par monstre battu (équipement proche de son niveau, Dofus), puis chance qu'un de ces
+; objets soit rayonnant (jets parfaits x1,5) ; non multipliées par fight.rate.drop. Vanilla = 0.
+fight.drop.equipment.chance = ${EQUIPMENT_DROP:-0}
+fight.drop.dofus.chance = ${DOFUS_DROP:-0}
+fight.drop.dofus.minLevel = ${DOFUS_DROP_MIN_LEVEL:-30}
+fight.drop.radiant.chance = ${RADIANT_CHANCE:-0}
+; Résistance maximale (%) d'un joueur dans chaque élément (0 = sans limite)
+fight.resistance.maxPercent = ${MAX_RESISTANCE:-0}
 
 fight.ai.scripts.path = scripts/ai
 

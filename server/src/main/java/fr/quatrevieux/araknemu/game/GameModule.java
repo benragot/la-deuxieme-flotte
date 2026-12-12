@@ -106,6 +106,7 @@ import fr.quatrevieux.araknemu.game.exploration.exchange.player.PlayerExchangeFa
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ActionFactory;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ExplorationActionRegistry;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.challenge.ChallengeActionsFactories;
+import fr.quatrevieux.araknemu.game.exploration.interaction.action.environment.InteractWithObjectFactory;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.fight.FightActionsFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.MoveFactory;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.validator.StopOnTrigger;
@@ -529,6 +530,9 @@ public final class GameModule implements ContainerModule {
                     container.get(FightService.class),
                     container.get(FighterFactory.class),
                     container.get(SpectatorFactory.class)
+                ),
+                new InteractWithObjectFactory(
+                    // Handlers of interactive objects (zaap, crusher...)
                 )
             )
         );

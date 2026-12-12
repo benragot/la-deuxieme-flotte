@@ -346,6 +346,39 @@ public final class GameConfiguration {
         public boolean spellDowngrade() {
             return pool.bool("player.spell.downgrade", false);
         }
+
+        /**
+         * Enable the zaaps (mod TemporiX) : click on a zaap, discovery, free travel, save position
+         * Default false : zaaps do nothing, like vanilla Araknemu
+         */
+        public boolean zaapsEnabled() {
+            return pool.bool("player.zaap.enabled", false);
+        }
+
+        /**
+         * Are the Dofus linked to the account (mod TemporiX) ? If true, a Dofus cannot be given to another player
+         * by an exchange. The bank is always allowed.
+         * Default false : Dofus can be exchanged
+         */
+        public boolean dofusLinked() {
+            return pool.bool("player.item.dofusLinked", false);
+        }
+
+        /**
+         * Item template id of the Infinity Shield (mod TemporiX), which is upgraded with runes
+         * Default 0 : the shield is disabled
+         */
+        public @NonNegative int infinityShieldItem() {
+            return pool.nonNegativeInteger("player.infinityShield.item", 0);
+        }
+
+        /**
+         * Enable the crusher (mod TemporiX) : break equipments to get runes
+         * Default false : the crusher does nothing, like vanilla Araknemu
+         */
+        public boolean crusherEnabled() {
+            return pool.bool("player.crusher.enabled", false);
+        }
     }
 
     public final class ChatConfiguration {
@@ -551,6 +584,50 @@ public final class GameConfiguration {
          */
         public double dropRate() {
             return pool.decimal("fight.rate.drop", 1.0);
+        }
+
+        /**
+         * Chance, in percent, for each defeated monster to drop an equipment near to its level (mod TemporiX)
+         * Not modified by {@link #dropRate()}.
+         * Default value : 0 (disabled, only the drops of the monsters are used)
+         */
+        public double equipmentDropChance() {
+            return Math.max(pool.decimal("fight.drop.equipment.chance", 0), 0);
+        }
+
+        /**
+         * Chance, in percent, for each defeated monster to drop a Dofus (mod TemporiX)
+         * Not modified by {@link #dropRate()}.
+         * Default value : 0 (disabled)
+         */
+        public double dofusDropChance() {
+            return Math.max(pool.decimal("fight.drop.dofus.chance", 0), 0);
+        }
+
+        /**
+         * Minimal level of the monsters which can drop a Dofus, see {@link #dofusDropChance()}
+         * Default value : 30
+         */
+        public @NonNegative int dofusDropMinLevel() {
+            return pool.nonNegativeInteger("fight.drop.dofus.minLevel", 30);
+        }
+
+        /**
+         * Chance, in percent, for a dropped equipment or Dofus to be "radiant" (mod TemporiX) :
+         * perfect stats, multiplied by 1.5
+         * Default value : 0 (disabled)
+         */
+        public double radiantChance() {
+            return Math.max(pool.decimal("fight.drop.radiant.chance", 0), 0);
+        }
+
+        /**
+         * Maximum percent resistance of a player, for each element (mod TemporiX)
+         * Monsters are never limited.
+         * Default value : 0 (no limit, like vanilla Araknemu)
+         */
+        public @NonNegative int maxPlayerResistance() {
+            return pool.nonNegativeInteger("fight.resistance.maxPercent", 0);
         }
 
         /**

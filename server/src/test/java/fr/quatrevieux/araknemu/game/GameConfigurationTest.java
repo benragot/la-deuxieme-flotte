@@ -174,6 +174,37 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void temporix() {
+        assertFalse(configuration.player().zaapsEnabled());
+        assertFalse(configuration.player().dofusLinked());
+        assertFalse(configuration.player().crusherEnabled());
+        assertEquals(0, configuration.player().infinityShieldItem());
+        assertEquals(0, configuration.fight().equipmentDropChance());
+        assertEquals(0, configuration.fight().dofusDropChance());
+        assertEquals(30, configuration.fight().dofusDropMinLevel());
+        assertEquals(0, configuration.fight().radiantChance());
+        assertEquals(0, configuration.fight().maxPlayerResistance());
+
+        setConfigValue("player.zaap.enabled", "true");
+        setConfigValue("player.item.dofusLinked", "true");
+        setConfigValue("player.crusher.enabled", "true");
+        setConfigValue("player.infinityShield.item", "50001");
+        setConfigValue("fight.drop.equipment.chance", "5");
+        setConfigValue("fight.drop.dofus.chance", "0.2");
+        setConfigValue("fight.drop.radiant.chance", "-1");
+        setConfigValue("fight.resistance.maxPercent", "50");
+
+        assertTrue(configuration.player().zaapsEnabled());
+        assertTrue(configuration.player().dofusLinked());
+        assertTrue(configuration.player().crusherEnabled());
+        assertEquals(50001, configuration.player().infinityShieldItem());
+        assertEquals(5, configuration.fight().equipmentDropChance());
+        assertEquals(.2, configuration.fight().dofusDropChance());
+        assertEquals(0, configuration.fight().radiantChance());
+        assertEquals(50, configuration.fight().maxPlayerResistance());
+    }
+
+    @Test
     void npcDialogConditions() {
         assertFalse(configuration.npcDialogConditions());
 

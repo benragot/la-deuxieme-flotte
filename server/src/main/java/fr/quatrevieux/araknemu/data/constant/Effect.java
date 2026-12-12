@@ -220,6 +220,10 @@ public enum Effect {
     NULL3(972, Type.SPECIAL),
     NULL4(973, Type.SPECIAL),
     NULL5(974, Type.SPECIAL),
+
+    // Mod TemporiX : unknown by the original client, the text is added by the client mods
+    RADIANT_ITEM(2000,         Type.SPECIAL), // marker of "radiant" items
+    INFINITY_SHIELD_RANK(2001, Type.SPECIAL), // min = rank, max = points toward the next rank
     ;
 
     public enum Type {
