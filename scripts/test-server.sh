@@ -16,7 +16,8 @@ start)
     ! lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 || { echo "Port $PORT déjà occupé" >&2; exit 1; }
     mkdir -p "$DIR/logs"
     # Variables lues par config.ini (${VAR:-défaut}) : toutes celles de flavor.env
-    set -a; source "$FLAVOR_DIR/flavor.env"; set +a
+    # (déjà définies par env.sh mais pas exportées : `set -a` ne suffit pas)
+    for var in $(sed -n -E 's/^: "\$\{([A-Z_]+):=.*/\1/p' "$FLAVOR_DIR/flavor.env"); do export "$var"; done
     sed -E "s/^(server\.port = )4444/\1$PORT/; s/^(server\.port = )5555/\1$GAME/; s#^(fight\.ai\.scripts\.path = ).*#\1$SERVER/scripts/ai#; s#(= )scripts/commands#\1$SERVER/scripts/commands#" \
         "$SERVER/config.ini.example" > "$DIR/config.ini"
     "$ROOT/scripts/migrate-db.sh"
