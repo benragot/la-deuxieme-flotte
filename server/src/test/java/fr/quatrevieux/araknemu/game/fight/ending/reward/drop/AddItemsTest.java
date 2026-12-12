@@ -33,6 +33,7 @@ import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
+import fr.quatrevieux.araknemu.network.game.out.chat.ServerMessage;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,6 +127,7 @@ class AddItemsTest extends FightBaseCase {
         assertEquals(39, player.inventory().get(1).item().template().id());
         assertEquals(2411, player.inventory().get(2).item().template().id());
         assertEquals(radiant, player.inventory().get(2).item());
+        requestStack.assertContains(ServerMessage.class);
         assertEquals(1, player.inventory().get(2).quantity());
     }
 

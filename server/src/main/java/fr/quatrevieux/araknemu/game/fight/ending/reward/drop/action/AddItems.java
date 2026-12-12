@@ -25,7 +25,9 @@ import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.player.inventory.PlayerInventory;
+import fr.quatrevieux.araknemu.network.game.out.chat.ServerMessage;
 import org.apache.logging.log4j.Logger;
 
 /**
@@ -69,6 +71,11 @@ public final class AddItems implements DropRewardAction {
             for (Item item : reward.createdItems()) {
                 try {
                     inventory.add(item);
+
+                    // The end fight sheet only contains the template id : the client cannot display the radiant name
+                    if (RadiantItemFactory.isRadiant(item)) {
+                        fighter.player().send(new ServerMessage("<b><font color=\"#C98A00\">Objet rayonnant obtenu : " + item.template().name() + " !</font></b>"));
+                    }
                 } catch (Exception e) {
                     logger.error("Failed to add reward item " + item.template().id(), e);
                 }
