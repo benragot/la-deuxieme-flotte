@@ -9,7 +9,7 @@
 | `server/config.ini` | Config locale (identifiants DB) | **non** |
 | `scripts/` | Build, reset DB, démarrage serveur, convertisseur StarLoco, config client, bot (`bot.py` + `dofusbot/`) | oui |
 | `mods/sql/` | Scripts SQL de mods **idempotents**, appliqués après le seed. Ne touchent JAMAIS `ACCOUNT` ni `PLAYER*` | oui |
-| `flavors/<jeu>/` | Jeux sur le même moteur (`dofus` par défaut, `flotte` = La Deuxième Flotte) : `flavor.env` (base, dossier client, rates (dofus ×20 ; flotte XP ×150, drop ×50) et options moteur), `client.env` (surcharges de `mods.env`), `sql/` (calque SQL du jeu). Voir `docs/flavors.md` | oui |
+| `flavors/<jeu>/` | Jeux sur le même moteur (`dofus` par défaut, `flotte` = La Deuxième Flotte, `temporix` = Dofus TemporiX) : `flavor.env` (base, dossier client, rates (dofus ×20 ; flotte XP ×150, drop ×50) et options moteur), `client.env` (surcharges de `mods.env`), `sql/` (calque SQL du jeu). Voir `docs/flavors.md` | oui |
 | `.flavor` | Jeu actif, écrit par `make use F=…` (absent = `dofus`) | **non** |
 | `build/clients/<jeu>/` | Client d'un jeu autre que `dofus` : clone APFS de `client/` (`make flavor-client`) | **non** |
 | `build/seed-araknemu.sql` | Seed généré par `scripts/convert_starloco.py` | **non** |
@@ -34,12 +34,12 @@
 ## Makefile (raccourcis)
 
 `make` affiche l'aide. Humain : `make dofus` / `make flotte` (choisit le jeu, (re)démarre le serveur si besoin, ouvre le client), `make run` (serveur en arrière-plan + client Flash), `make stop`, `make status`, `make logs`.
-**Agents : ne jamais lancer `make dofus`, `make flotte` (une cible par dossier de `flavors/`), `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
+**Agents : ne jamais lancer `make dofus`, `make flotte`, `make temporix` (une cible par dossier de `flavors/`), `make run` ni `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`, `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; efface les personnages).
 
 ## Commandes exactes
 
 ```bash
-make flotte / make dofus               # HUMAIN : jouer à ce jeu en une commande (arrêt, choix, démarrage, client créé si absent, ouverture)
+make flotte / dofus / temporix         # HUMAIN : jouer à ce jeu en une commande (arrêt, choix, démarrage, client créé si absent, ouverture)
 make use F=flotte                      # change de jeu (serveur arrêté) : base, client, rates de flavors/flotte ; make use F=dofus pour revenir
 make flavor                            # jeu actif ; FLAVOR=flotte <commande> pour une commande ponctuelle sur un autre jeu
 make flavor-client                     # ./scripts/make-flavor-client.sh : clone APFS de client/ si besoin + configure + patch (idempotent)
@@ -145,6 +145,14 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Le cache de langue Flash est commun aux clients : `start-client.sh` le vide quand le jeu change.
   Un agent teste un autre jeu sans couper le serveur de l'humain : JAR lancé depuis un dossier temporaire avec
   un `config.ini` aux ports 14444/15555 et `DB_NAME=araknemu_flotte` (puis `kill <PID>`, jamais `pkill`).
+
+- **Dofus TemporiX (12/12)** : `flavors/temporix/`, Dofus 1.29 + règles Temporis (zaaps, tous les équipements et Dofus en
+  drop, objets rayonnants, concasseur, Bouclier de l'Infini, marchands, donjons sans clef). Tableau règle -> option -> code :
+  `docs/flavors.md` ; plan : `docs/temporix-plan.md`. Fichiers générés : `python3 -I scripts/build_temporix.py [--check]`
+  (marchands, textes) et `build_temporix_drops.py` (réserve de drop). Serveur de test isolé : `DB_NAME=…_test
+  ./scripts/test-server.sh start|stop <port>` (realm = port, jeu = port + 1111 ; exporte tout `flavor.env`).
+  Écran de fin de combat : `modèle~quantité` seulement, donc jamais de nom doré là → message de chat (`AddItems`).
+  Plafond de résistance : `PlayerFighterCharacteristics#get` est le seul point de vérité.
 
 - **La Deuxième Flotte, île 1 (30/11)** : `flavors/flotte/content/ile-de-la-ferraille.json` (+ dossier de design `.md`).
   Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 175) : `PLAYER_RACE` est la seule table `PLAYER*`

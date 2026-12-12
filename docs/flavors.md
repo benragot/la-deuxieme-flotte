@@ -2,6 +2,7 @@
 
 Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu + client Flash 1.29 patché) :
 `dofus` (Dofus 1.29 moddé, par défaut) et `flotte` (La Deuxième Flotte, conversion totale post-apo maritime).
+`temporix` (Dofus TemporiX, 12/12) = Dofus 1.29 avec des règles de serveur Temporis : voir la dernière section.
 
 ## Principe
 - **Un seul code**, sur `main` : `server/` (Java), `mods/client/as2/`, `scripts/`. Pas de branche par jeu.
@@ -25,6 +26,7 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
 |---|---|---|
 | `dofus` | `araknemu_clean` | `client/` |
 | `flotte` | `araknemu_flotte` | `build/clients/flotte/` (clone APFS de `client/`, quasi sans place disque) |
+| `temporix` | `araknemu_temporix` | `build/clients/temporix/` (idem) |
 
 ## Feuille de route de La Deuxième Flotte sur ce moteur
 | Idée du pitch | Ce que le moteur sait déjà faire | Travail à prévoir |
@@ -331,3 +333,25 @@ Option moteur `fight.weapon.areaAttenuation` (`WEAPON_AREA_ATTENUATION`, défaut
 d'éloignement du centre). `flotte` la met à `false` : le bâton (zone en T, 3 cases) et le marteau (croix, 4 cases hors
 lanceur) infligent les mêmes dégâts sur chaque case ; idem vol de vie et soins d'arme. Les sorts restent dégressifs.
 `dofus` reste vanilla (`WEAPON_AREA_ATTENUATION=false make start` pour essayer). Code : `AbstractAttenuableAreaEffectHandler`.
+
+## Dofus TemporiX (12/12)
+Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
+
+| Règle | Option (`flavor.env` -> `config.ini`) | Code |
+|---|---|---|
+| XP et drop x15, réapparition x6, 25 000 pods de base | `RATE_XP`, `RATE_DROP`, `RESPAWN_SPEED`, `sql/010-base.sql` | natif |
+| 33 zaaps gratuits, découverts en passant sur leur carte, même super-zone | `ZAAPS` | `game/exploration/waypoint`, table `PLAYER_WAYPOINT` |
+| 1 équipement pour 20 monstres battus, proche de leur niveau | `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
+| Dofus : 0,2 % par monstre de niveau 30+ (x5 en donjon) | `DOFUS_DROP`, `DOFUS_DROP_MIN_LEVEL` | idem |
+| 1 objet tombé sur 10 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
+| Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
+| Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
+| Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes | `CRUSHER` | `game/exploration/crusher` |
+| Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang/50` points par rang) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
+| 16 marchands en (-1,0), carte 952 ; donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
+
+Objets cliquables d'une carte (`GA500<case>;<compétence>`) : implémenter `InteractiveObjectHandler` et l'enregistrer dans
+`GameModule` (`InteractWithObjectFactory`). L'emplacement de bouclier (15) est ouvert dans tous les jeux (`ShieldSlot`).
+
+Tests réels sur serveur isolé (jamais celui de l'humain) : `scripts/test-server.sh start 14444` avec `DB_NAME=…_test`, puis
+`test-zaap.py`, `test-crusher.py`, `test-infinity-shield.py`, `test-npc-store.py` (`REALM_PORT`, `GAME_PORT`, `DB_NAME`, `FLAVOR`).
