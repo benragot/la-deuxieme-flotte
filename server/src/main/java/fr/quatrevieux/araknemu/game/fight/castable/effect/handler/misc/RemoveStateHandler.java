@@ -36,6 +36,8 @@ public final class RemoveStateHandler implements EffectHandler {
 
     @Override
     public void buff(FightCastScope cast, FightCastScope.EffectScope effect) {
-        throw new UnsupportedOperationException("Cannot remove state from a buff");
+        // Monster spells (i.e. Boum Boh 1071, Kraken 1103) set a duration on this effect : removal is always immediate.
+        // Throwing here would break the fight : the turn of the caster never ends.
+        handle(cast, effect);
     }
 }

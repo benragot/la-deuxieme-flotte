@@ -47,6 +47,7 @@ public final class TeleportHandler implements EffectHandler {
 
     @Override
     public void buff(FightCastScope cast, FightCastScope.EffectScope effect) {
-        throw new UnsupportedOperationException("Cannot use Teleport as buff effect");
+        // Some spells (i.e. Téléportation 11, Migration 954) set a duration on this effect : it is always immediate.
+        handle(cast, effect);
     }
 }

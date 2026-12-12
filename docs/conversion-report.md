@@ -11,15 +11,15 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 310, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
-| `maps` | 9360 | 9135 | 225 | clé retrouvée par cryptanalyse: 279, date et mapData alignées sur la version client: 321, places invalides vidées: 3 |
-| `MAP_TRIGGER` | 23795 | 23271 | 524 | arrivée recalée sur la case praticable la plus proche: 81 |
-| `MONSTER_TEMPLATE` | 1388 | 1338 | 50 | grade vide (-1) en fin de liste ignoré: 94, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |
-| `MONSTER_REWARD` | 1388 | 1338 | 50 | - |
-| `MONSTER_REWARD_ITEM` | 4576 | 4269 | 307 | taux < 1% relevé à 1: 920, taux > 100% borné à 100: 1 |
-| `MONSTER_GROUP` | 5091 | 5053 | 38 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 5927, niveau sans grade correspondant retiré: 508 |
-| `MONSTER_GROUP_POSITION` | 5091 | 5053 | 38 | - |
+| `maps` | 9360 | 9175 | 185 | clé retrouvée (cryptanalyse ou scripts Lua StarLoco): 321, date et mapData alignées sur la version client: 339, places invalides vidées: 3, sous-zone du donjon des Forgerons rétablie: 21 |
+| `MAP_TRIGGER` | 23795 | 23324 | 471 | arrivée recalée sur la case praticable la plus proche: 81 |
+| `MONSTER_TEMPLATE` | 1388 | 1341 | 47 | grade vide (-1) en fin de liste ignoré: 97, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |
+| `MONSTER_REWARD` | 1388 | 1341 | 47 | - |
+| `MONSTER_REWARD_ITEM` | 4576 | 4295 | 281 | taux < 1% relevé à 1: 928, taux > 100% borné à 100: 1 |
+| `MONSTER_GROUP` | 5106 | 5096 | 10 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 4, niveau sans grade correspondant retiré: 508 |
+| `MONSTER_GROUP_POSITION` | 5106 | 5096 | 10 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | donjon : réponse d'un autre donjon remplacée par l'entrée de cette carte: 1, donjon : réponse sans action (DV/trousseau) remplacée par l'entrée de cette carte: 2 |
-| `NPC_RESPONSE_ACTION` | 5326 | 4957 | 369 | donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE: 38, donjon proposé hors de sa carte : téléport retiré (StarLoco refuse aussi): 1 |
+| `NPC_RESPONSE_ACTION` | 5326 | 4958 | 368 | donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE: 39, donjon proposé hors de sa carte : téléport retiré (StarLoco refuse aussi): 1 |
 | `NPC_TEMPLATE` | 763 | 763 | 0 | doublons retirés des boutiques: 2, question initiale par carte (carte,question|…): 17 |
 | `NPC` | 805 | 802 | 3 | PNJ d'entrée de donjon placé hors de l'entrée : rendu muet: 54 |
 | `PLAYER_RACE` | 12 | 12 | 0 | - |
@@ -31,34 +31,31 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `ITEM_TEMPLATE` — absent du client 1.29.1 : 1239
 - `ITEM_TEMPLATE` — type d'objet inconnu en 1.29 : 2
 - `maps` — carte absente du client 1.29.1 : 151
-- `maps` — carte chiffrée côté client, aucune clé valide : 46
-- `maps` — sous-zone inconnue : 21
-- `maps` — clé StarLoco incompatible avec la version client, clé non retrouvée : 4
+- `maps` — carte chiffrée côté client, aucune clé valide : 28
+- `maps` — clé StarLoco incompatible avec la version client, clé non retrouvée : 3
 - `maps` — aucune cellule praticable : 2
 - `maps` — mapData corrompue (taille/charset) : 1
-- `MAP_TRIGGER` — carte/cellule source invalide : 345
+- `MAP_TRIGGER` — carte/cellule source invalide : 310
 - `MAP_TRIGGER` — action non supportée par Araknemu (seul le téléport sur case est géré) : 106
-- `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 58
+- `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 40
 - `MAP_TRIGGER` — arguments illisibles : 15
 - `MONSTER_TEMPLATE` — aucun grade : 39
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: niveau/vie <= 0) : 8
-- `MONSTER_TEMPLATE` — grade illisible (ValueError: invalid literal for int() with base 10: ) : 3
 - `MONSTER_REWARD` — aucun grade : 39
-- `MONSTER_REWARD` — monstre écarté : 11
-- `MONSTER_REWARD_ITEM` — drop conditionnel (action StarLoco spécifique) : 211
+- `MONSTER_REWARD` — monstre écarté : 8
+- `MONSTER_REWARD_ITEM` — drop conditionnel (action StarLoco spécifique) : 212
 - `MONSTER_REWARD_ITEM` — objet absent : 44
-- `MONSTER_REWARD_ITEM` — monstre absent : 39
 - `MONSTER_REWARD_ITEM` — drop global StarLoco (monstre 0) non géré par Araknemu : 13
-- `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 20
-- `MONSTER_GROUP` — aucun monstre valide : 7
-- `MONSTER_GROUP` — groupe fixe : monstre absent/illisible : 6
+- `MONSTER_REWARD_ITEM` — monstre absent : 12
 - `MONSTER_GROUP` — carte sans cases de placement praticables (spawn/combat impossible) : 5
-- `MONSTER_GROUP_POSITION` — groupe fixe écarté : 26
-- `MONSTER_GROUP_POSITION` — groupe écarté : 12
+- `MONSTER_GROUP` — groupe fixe : carte/cellule invalide ou carte sans placements : 3
+- `MONSTER_GROUP` — aucun monstre valide : 1
+- `MONSTER_GROUP` — groupe fixe : monstre absent/illisible : 1
+- `MONSTER_GROUP_POSITION` — groupe écarté : 6
+- `MONSTER_GROUP_POSITION` — groupe fixe écarté : 4
 - `NPC_QUESTION` — id <= 0 : 1
 - `NPC_RESPONSE_ACTION` — type d'action StarLoco non supporté : 344
 - `NPC_RESPONSE_ACTION` — TELEPORT illisible : 24
-- `NPC_RESPONSE_ACTION` — donjon (15) vers carte absente : 1
 - `NPC` — template absent : 2
 - `NPC` — carte/cellule invalide : 1
 
@@ -115,7 +112,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 ## Notes / écarts connus
 
 - Objets recoupés avec le client 1.29.1 (`items_fr_*.swf`) : un modèle inconnu du client le déconnecte à l'entrée en jeu d'un personnage qui le possède ; ces modèles sont écartés, ainsi que leurs drops et ventes PNJ.
-- Cartes recoupées avec le client 1.29.1 (`client/data/maps`, 9209 cartes) : seules les cartes présentes dans le client et déchiffrables (clé StarLoco, sinon clé retrouvée par cryptanalyse dans `data/map-keys-recovered.csv`, 279 clés) sont gardées, avec la date et la mapData du client.
+- Cartes recoupées avec le client 1.29.1 (`client/data/maps`, 9209 cartes) : seules les cartes présentes dans le client et déchiffrables (clé StarLoco, sinon clé retrouvée par cryptanalyse dans `data/map-keys-recovered.csv`, 321 clés) sont gardées, avec la date et la mapData du client.
 - Sources : `game.sql` (StarLoco-Game, export du 08/05/2023, inclut les mises à jour db-init 05→09) et `db-init/02-login.sql` (noms des zones/sous-zones).
 - `PLAYER_XP`, `ITEM_TYPE` et la base de `PLAYER_RACE` (caractéristiques, boosts, corps-à-corps, maîtrises) proviennent des données 1.29 officielles embarquées dans Araknemu (`GameDataSet.java`), StarLoco ne les stockant pas en base. Les sorts de classe viennent de `Constant.java` StarLoco (départ + montée de niveau ≤ 100).
 - Toutes les races démarrent sur la statue d'Incarnam (10300:320), point d'apparition validé par Araknemu avec le client 1.29.1 ; statues d'Astrub par classe (`ASTRUB_STATUES` StarLoco).

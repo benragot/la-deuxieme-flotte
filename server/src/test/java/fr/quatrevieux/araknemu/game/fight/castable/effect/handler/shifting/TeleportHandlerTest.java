@@ -104,4 +104,29 @@ class TeleportHandlerTest extends FightBaseCase {
 
         assertSame(lastCell, caster.cell());
     }
+
+    @Test
+    void buffShouldTeleportImmediately() {
+        SpellEffect effect = Mockito.mock(SpellEffect.class);
+        Spell spell = Mockito.mock(Spell.class);
+        SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
+
+        Mockito.when(effect.area()).thenReturn(new CellArea());
+        Mockito.when(effect.target()).thenReturn(SpellEffectTarget.DEFAULT);
+        Mockito.when(spell.constraints()).thenReturn(constraints);
+        Mockito.when(constraints.freeCell()).thenReturn(true);
+
+        FightCell lastCell = caster.cell();
+
+        FightCell target = fight.map().get(123);
+
+        FightCastScope scope = makeCastScope(caster, spell, effect, target);
+        handler.buff(scope, scope.effects().get(0));
+
+        requestStack.assertLast(ActionEffect.teleport(caster, caster, target));
+
+        assertSame(caster, target.fighter());
+        assertSame(target, caster.cell());
+        assertFalse(lastCell.hasFighter());
+    }
 }

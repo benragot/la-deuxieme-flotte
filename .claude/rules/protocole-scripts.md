@@ -27,8 +27,8 @@ Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre s
 - Un script de smoke sort avec code 0/1 et une ligne `OK : …` / `ÉCHEC : …` lisible.
 - Bot (`scripts/bot.py` + paquet `scripts/dofusbot/`) : compte `bot`/`bot` (créé en base si absent), Cra
   « Bot-Cra » créé par `AA`. Python système 3.9 : `from __future__ import annotations` obligatoire pour `int | None`.
-- Déplacement hors combat : `GA001` + triplets `<dir><cellule b64 2 car.>`, directions **b/d/f/h seulement**
-  (ValidateRestrictedDirections), éviter les cases `MAP_TRIGGER` (StopOnTrigger tronque) ; réponse
+- Déplacement hors combat : `GA001` + triplets `<dir><cellule b64 2 car.>`, les **8 directions** (droit
+  donné à tous ; en combat b/d/f/h seulement), éviter les cases `MAP_TRIGGER` (StopOnTrigger tronque) ; réponse
   `GA<id>;1;<sprite>;<chemin>` puis acquitter `GKK<id>` ; `GA;0` = refus. Position du perso : `GI` -> `GM|+cellule;…;id`.
 - Combat (bot) : `GJK` -> `GP<places>|<équipe>` -> `GR1` ; tour `GTS<id>|…` ; état `GTM|id;0;vie;PA;PM;case;;max` ; action
   `GA300<sort>;<case>` ou `GA001<chemin>` -> `GAS…`/`GA0;…`/`GAF<fin>|<id>` puis `GKK<fin>` ; refus `GA;0` ; `Gt` fin de tour ;

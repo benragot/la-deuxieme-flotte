@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 from . import db, net, spells
 from .flavor import ROOT, active_flavor
-from .world import B64_INDEX, GameMap, World, decode_path, encode_path
+from .world import ALL, B64_INDEX, RESTRICTED, GameMap, World, decode_path, encode_path
 
 CELL_DURATION = 0.25  # s / case : ordre de grandeur de la course du client (le serveur ne vérifie pas le temps)
 SPRITE_MONSTER_GROUP, SPRITE_NPC = -3, -4
@@ -116,6 +116,7 @@ class Bot:
         self.c = conn
         self.player_id = player_id
         self.world = world
+        GameMap.exploration = ALL
         self.log = log
         self.rng = random.Random(seed)
         self.bank_ratio = bank_ratio
@@ -588,7 +589,7 @@ class Bot:
                 return
             # Se placer : case atteignable avec les PM d'où un sort passe, sinon se rapprocher.
             blocked = {x.cell for x in f.fighters.values() if not x.dead and x.id != me.id}
-            reach = self.map.reachable(me.cell, blocked=blocked, max_steps=me.mp)
+            reach = self.map.reachable(me.cell, blocked=blocked, max_steps=me.mp, directions=RESTRICTED)
             best = None
             for cell, _ in sorted(reach.items(), key=lambda kv: kv[1]):
                 if any((s, cell, e.cell) not in refused and self.can_cast(s, cell, e, me.ap)
@@ -602,7 +603,7 @@ class Bot:
             moved = True
             if best == me.cell:
                 return
-            path = self.map.find_path(me.cell, best, blocked=blocked)
+            path = self.map.find_path(me.cell, best, blocked=blocked, directions=RESTRICTED)
             if path and self.fight_action("GA001" + encode_path(path)):
                 me.mp -= len(path)
                 me.cell = best

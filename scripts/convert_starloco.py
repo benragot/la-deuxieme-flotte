@@ -42,6 +42,7 @@ DATASET_JAVA = SERVER / "src/test/java/fr/quatrevieux/araknemu/game/GameDataSet.
 CLIENT_MAPS = ROOT / "client" / "data" / "maps"
 CLIENT_LANG = ROOT / "client" / "data" / "lang" / "swf"
 RECOVERED_KEYS = ROOT / "data" / "map-keys-recovered.csv"
+LUA_KEYS = ROOT / "data" / "map-keys-starloco-lua.csv"  # clés de scripts/data/maps/*.lua (StarLoco), exactes, absentes de game.sql
 OUT_DIR = ROOT / "build"
 OUT_SQL = OUT_DIR / "seed-araknemu.sql"
 OUT_REPORT = OUT_DIR / "conversion-report.md"
@@ -468,14 +469,15 @@ def try_decrypt(data: str, key: str) -> str | None:
 
 
 def load_recovered_keys() -> dict[int, tuple[str, str]]:
-    """{map_id: (date client, clé)} depuis data/map-keys-recovered.csv (clés retrouvées par cryptanalyse)."""
-    if not RECOVERED_KEYS.exists():
-        return {}
+    """{map_id: (date client, clé)} : clés retrouvées par cryptanalyse, puis clés exactes des scripts Lua de StarLoco."""
     out = {}
-    for line in RECOVERED_KEYS.read_text(encoding="utf-8").splitlines()[1:]:
-        if line.strip():
-            mid, date, key = line.split(",")[:3]
-            out[int(mid)] = (date, key)
+    for path in (RECOVERED_KEYS, LUA_KEYS):
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+            if line.strip():
+                mid, date, key = line.split(",")[:3]
+                out[int(mid)] = (date, key)
     return out
 
 
@@ -965,14 +967,12 @@ def main() -> int:
             if client_data is None:
                 s.drop("swf client illisible"); continue
             if is_hex(client_data):
+                # Les clés de data/ passent d'abord : celles du dump peuvent être abîmées (1789 : carte brouillée).
+                rec = recovered_keys.get(mid)
+                if rec and rec[0] == client_date and try_decrypt(client_data, rec[1]) is not None:
+                    key = rec[1]
+                    s.fix("clé retrouvée (cryptanalyse ou scripts Lua StarLoco)")
                 decrypted = try_decrypt(client_data, key) if key else None
-                if decrypted is None:
-                    rec = recovered_keys.get(mid)
-                    if rec and rec[0] == client_date:
-                        decrypted = try_decrypt(client_data, rec[1])
-                        if decrypted is not None:
-                            key = rec[1]
-                            s.fix("clé retrouvée par cryptanalyse")
                 if decrypted is None:
                     s.drop("carte chiffrée côté client, aucune clé valide" if not key
                            else "clé StarLoco incompatible avec la version client, clé non retrouvée"); continue
@@ -994,13 +994,17 @@ def main() -> int:
             x, y, sub = (int(v) for v in str(mappos).split(",")[:3])
         except ValueError:
             s.drop("mappos illisible"); continue
+        if sub == 537 and 537 not in subarea_ids:  # donjon des Forgerons : sous-zone absente du dump -> celle de son entrée (1130)
+            sub = 103
+            s.fix("sous-zone du donjon des Forgerons rétablie")
         if sub not in subarea_ids:
             s.drop("sous-zone inconnue"); continue
         cells, walkable = decode_cells(plain)
         if not walkable:
             s.drop("aucune cellule praticable"); continue
         # places : 2 équipes, cellules < nb cellules
-        teams = (places or "").split("|")
+        places = (places or "").strip()  # 10149 (boss des Rats du Château) commence par une tabulation
+        teams = places.split("|")
         good = len(teams) == 2 and all(len(t) % 2 == 0 and all(c in B64_INDEX for c in t) for t in teams)
         if good:
             for t in teams:
@@ -1069,7 +1073,8 @@ def main() -> int:
         g_list = [g for g in (grades or "").split("|") if g]
         # StarLoco remplit les grades absents par « -1 » en fin de liste (ex. Arakne 246 : 6 grades + 4 × -1) ;
         # sans ce nettoyage, tout le monstre était écarté et le sort qui l'invoque ne faisait rien.
-        while g_list and g_list[-1] == "-1":
+        # Même chose pour « 1@ » (Moskito 61, Blop Reinette Royal 1187) : leurs salles de donjon étaient vides.
+        while g_list and re.fullmatch(r"-1|\d+@", g_list[-1]):
             g_list.pop()
             s.fix("grade vide (-1) en fin de liste ignoré")
         if not g_list:

@@ -34,7 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RemoveStateHandlerTest extends FightBaseCase {
     private Fight fight;
@@ -105,7 +104,10 @@ class RemoveStateHandlerTest extends FightBaseCase {
     }
 
     @Test
-    void buff() {
+    void buffShouldRemoveStateImmediately() {
+        target.states().push(4);
+        requestStack.clear();
+
         SpellEffect effect = Mockito.mock(SpellEffect.class);
         Spell spell = Mockito.mock(Spell.class);
         SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
@@ -118,6 +120,9 @@ class RemoveStateHandlerTest extends FightBaseCase {
         Mockito.when(constraints.freeCell()).thenReturn(false);
 
         FightCastScope scope = makeCastScope(caster, spell, effect, target.cell());
-        assertThrows(UnsupportedOperationException.class, () -> handler.buff(scope, scope.effects().get(0)));
+        handler.buff(scope, scope.effects().get(0));
+
+        requestStack.assertAll(ActionEffect.removeState(target, 4));
+        assertFalse(target.states().has(4));
     }
 }

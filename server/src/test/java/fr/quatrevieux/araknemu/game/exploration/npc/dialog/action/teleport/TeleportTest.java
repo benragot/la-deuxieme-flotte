@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,5 +93,26 @@ class TeleportTest extends GameBaseCase {
             new MapData(player.map()),
             new GameActionResponse("", ActionType.CHANGE_MAP, player.id(), "5")
         );
+    }
+
+    @Test
+    void multipleTargetsUsesThePlayerMap() {
+        final Teleport teleport = (Teleport) factory.create(new ResponseAction(1, "", "1234>10300,100;10300>10340,128"));
+
+        assertTrue(teleport.check(player));
+        teleport.apply(player);
+
+        assertEquals(10340, player.map().id());
+        assertEquals(128, player.cell().id());
+    }
+
+    @Test
+    void multipleTargetsUnavailableOnOtherMaps() {
+        final Teleport teleport = (Teleport) factory.create(new ResponseAction(1, "", "1234>10340,128"));
+
+        assertFalse(teleport.check(player));
+        teleport.apply(player);
+
+        assertEquals(10300, player.map().id());
     }
 }

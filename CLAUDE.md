@@ -68,6 +68,10 @@ python3 -I scripts/test-dialog.py --npc 9001 --path 90150:90150,90151:90151,9015
                                        # testeur de dialogue (quêtes, traversées, donjons) : suit « question:réponse »,
                                        # vérifie objets (--items id:+n), --xp, --kamas, --map, « Tes quêtes » (--quest id:active|finished|none,
                                        # --objectives 1,0,0) (serveur lancé)
+python3 -I scripts/build_dungeons.py [--check]  # data/dungeons.json (salles, entrées, sorties) -> mods/sql/020-dungeons.sql + version sans clef de TemporiX
+python3 -I scripts/test-dungeon.py --dead-ends | --prepare [--no-keys] | --only bouftous [-v]
+                                       # testeur de donjons (base et serveur de TEST seulement) : un bot par donjon, de l'entrée à la
+                                       # sortie, un vrai combat par salle ; --dead-ends = culs-de-sac, sans serveur
 python3 -I scripts/test-suns.py        # testeur de soleils (serveur lancé) : Bug-Testeur marche sur chaque soleil des cartes accessibles à pied,
                                        # le serveur doit changer la carte (~5 min par île ; placer le perso sur l'île avec move-character.py)
 python3 -I scripts/move-character.py --name Bug-Testeur --map M [--cell C | --near C] [--save]  # place un perso (serveur ARRÊTÉ ; --save = point de retour aussi)
@@ -142,6 +146,18 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
 
 ## Pièges connus
 
+- **Donjons (12/12)** : StarLoco fait changer de salle par des règles de fin de combat (`endfight_action`, `dungeons/*.lua`)
+  que le convertisseur ne reprend pas : aucun donjon n'avançait, et plusieurs entrées menaient au milieu. Référence :
+  `data/dungeons.json` -> `scripts/build_dungeons.py` -> `mods/sql/020-dungeons.sql` (tous les jeux). Salle suivante =
+  `MONSTER_GROUP.WIN_FIGHT_TELEPORT_*`. Réponse de PNJ partagée (« Sortir du donjon ») : `TELEPORT` accepte
+  `carte du PNJ>carte,case;…` (réponse cachée ailleurs). Après un changement : `--dead-ends`, puis les bots.
+  Choix assumés et salles manquantes : champ `note` du JSON. La Gelaxième Dimension n'a pas d'entrée dans les données.
+  `RemoveStateHandler#buff` levait une exception qui figeait le combat contre plusieurs boss (Bulbes, Kimbo, Tynril…).
+  Même correctif pour `TeleportHandler#buff` (sorts 11, 954). **Boss imbattables sans triche (constaté, non corrigé)** :
+  Kimbo 1045, Kralamour 423 (mécanique codée en Java chez StarLoco : états pair/impair, `checkKrakenState`) et Gourlo
+  1051 (n'invoque pas ses tonneaux 1080) ont 200 à 900 % de résistance partout ; le bot les tue par l'effet 141.
+  Clé de carte abîmée dans le dump (carte brouillée, ex. 1789) : les clés de `data/map-keys-*.csv` passent d'abord.
+  `recover_map_keys.py --only` réécrit tout le CSV : restaurer les autres lignes avec git.
 - **Confort commun (12/12)** : valeurs dans `mods/server/mods.env` et `mods/client/mods.env`, jamais recopiées par jeu ;
   réglage d'un jeu = étiquette `[jeu]` ou `[écart]` (sinon `make check-confort` échoue). `export_server_options`
   (`scripts/env.sh`) exporte toute variable lue par `config.ini.example` : `TURN_READY_TIMEOUT`, absent de l'ancienne liste,

@@ -5,8 +5,8 @@
 - coordonnées isométriques : CellCoordinate (cf. MapInfo.coords du convertisseur) ;
 - directions a..h = EAST, SOUTH_EAST, SOUTH, SOUTH_WEST, WEST, NORTH_WEST, NORTH, NORTH_EAST,
   incréments (largeur w) : +1, +w, +2w-1, +w-1, -1, -w, -(2w-1), -(w-1) (Direction#nextCellIncrement) ;
-- un joueur ne se déplace que dans les directions « restreintes » (ordinal impair : b, d, f, h),
-  cf. ValidateRestrictedDirections (exploration) ; idem en combat (déplacements en croix) ;
+- hors combat un joueur se déplace dans les 8 directions (droit ALLOW_MOVE_ALL_DIRECTION, donné à tous) ; en
+  combat, seulement dans les directions « restreintes » (ordinal impair : b, d, f, h) ;
 - chemin envoyé dans GA001 : suite de triplets `<dir><cellule sur 2 car. base64>` ; le serveur
   (Decoder#decode) part de la cellule actuelle et avance en ligne droite dans `dir` jusqu'à chaque cellule ;
 - changements de carte : table MAP_TRIGGER (ACTION 0 = téléport `carte,cellule`), y compris les bords de carte.
@@ -16,6 +16,7 @@ from __future__ import annotations
 import heapq
 from collections import deque
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from . import db
 
@@ -23,6 +24,7 @@ B64 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
 B64_INDEX = {c: i for i, c in enumerate(B64)}
 DIRECTIONS = "abcdefgh"
 RESTRICTED = (1, 3, 5, 7)  # SOUTH_EAST, SOUTH_WEST, NORTH_WEST, NORTH_EAST
+ALL = (1, 3, 5, 7, 0, 2, 4, 6)  # hors combat, un joueur se déplace aussi en diagonale (ALLOW_MOVE_ALL_DIRECTION)
 
 
 def increment(direction: int, width: int) -> int:
@@ -60,6 +62,8 @@ class GameMap:
     triggers: dict[int, Trigger] = field(default_factory=dict)
     subarea: int = -1
     area: int = -1
+    # Directions d'un déplacement hors combat : Bot passe à ALL ; build_flavor.py garde les 4, plus prudentes.
+    exploration: ClassVar[tuple[int, ...]] = RESTRICTED
 
     @classmethod
     def parse(cls, map_id: int, width: int, height: int, data: str) -> "GameMap":
@@ -113,7 +117,7 @@ class GameMap:
         if not 0 <= nxt < self.cells:
             return None
         # Les directions restreintes déplacent d'exactement 1 en x ou en y : rejette les « sauts de ligne ».
-        if direction in RESTRICTED and self.distance(cell, nxt) != 1:
+        if self.distance(cell, nxt) != (1 if direction in RESTRICTED else 2):
             return None
         return nxt
 
@@ -142,8 +146,9 @@ class GameMap:
         """Praticable et pas un déclencheur (sauf si c'est la destination voulue)."""
         return cell in self.walkable and (cell not in self.triggers or cell == goal)
 
-    def find_path(self, start: int, goal: int, blocked: set[int] = frozenset()) -> list[tuple[int, int]] | None:
-        """A* en directions restreintes. Renvoie [(direction, cellule)] du 1er pas jusqu'à goal, ou None."""
+    def find_path(self, start: int, goal: int, blocked: set[int] = frozenset(),
+                  directions=None) -> list[tuple[int, int]] | None:
+        """A* (en combat : directions=RESTRICTED). Renvoie [(direction, cellule)] du 1er pas jusqu'à goal, ou None."""
         if start == goal:
             return []
         if not self.passable(goal, goal) or goal in blocked:
@@ -162,7 +167,7 @@ class GameMap:
                 return steps[::-1]
             if g > cost.get(cell, 1 << 30):
                 continue
-            for direction in RESTRICTED:
+            for direction in directions or self.exploration:
                 nxt = self.neighbor(cell, direction)
                 if nxt is None or nxt in blocked or not self.passable(nxt, goal):
                     continue
@@ -172,14 +177,15 @@ class GameMap:
                     heapq.heappush(open_heap, (g + 1 + self.distance(nxt, goal), g + 1, nxt))
         return None
 
-    def reachable(self, start: int, blocked: set[int] = frozenset(), max_steps: int | None = None) -> dict[int, int]:
-        """Cellules atteignables (hors déclencheurs) -> nombre de pas."""
+    def reachable(self, start: int, blocked: set[int] = frozenset(), max_steps: int | None = None,
+                  directions=None) -> dict[int, int]:
+        """Cellules atteignables (hors déclencheurs) -> nombre de pas (en combat : directions=RESTRICTED)."""
         seen, todo = {start: 0}, deque([start])
         while todo:
             cell = todo.popleft()
             if max_steps is not None and seen[cell] >= max_steps:
                 continue
-            for direction in RESTRICTED:
+            for direction in directions or self.exploration:
                 nxt = self.neighbor(cell, direction)
                 if nxt is not None and nxt not in seen and nxt not in blocked and self.passable(nxt, -1):
                     seen[nxt] = seen[cell] + 1
@@ -190,7 +196,7 @@ class GameMap:
         zone = self.reachable(start)
         out = []
         for cell, trig in self.triggers.items():
-            if any(self.neighbor(cell, d) in zone for d in RESTRICTED) or cell == start:
+            if cell in self.walkable and any(self.neighbor(cell, d) in zone for d in self.exploration) or cell == start:
                 out.append(trig)
         return out
 
