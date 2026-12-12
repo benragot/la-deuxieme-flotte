@@ -29,6 +29,8 @@ import fr.quatrevieux.araknemu.game.handler.basic.admin.GoToGeolocation;
 import fr.quatrevieux.araknemu.game.handler.dialog.PerformResponseAction;
 import fr.quatrevieux.araknemu.game.handler.dialog.StartDialog;
 import fr.quatrevieux.araknemu.game.handler.dialog.StopDialog;
+import fr.quatrevieux.araknemu.game.handler.waypoint.LeaveWaypoint;
+import fr.quatrevieux.araknemu.game.handler.waypoint.UseWaypoint;
 import fr.quatrevieux.araknemu.game.handler.emote.ChangeOrientation;
 import fr.quatrevieux.araknemu.game.handler.exchange.AcceptExchange;
 import fr.quatrevieux.araknemu.game.handler.exchange.AskExchange;
@@ -59,6 +61,8 @@ public final class ExploringLoader implements Loader {
             new ChangeOrientation(),
             new StartDialog(),
             new StopDialog(),
+            new UseWaypoint(),
+            new LeaveWaypoint(),
             new PerformResponseAction(),
             new AskExchange(container.get(ExchangeFactory.class)),
             new LeaveExchange(),

@@ -40,6 +40,8 @@ import fr.quatrevieux.araknemu.network.game.in.chat.UseSmiley;
 import fr.quatrevieux.araknemu.network.game.in.dialog.ChosenResponse;
 import fr.quatrevieux.araknemu.network.game.in.dialog.CreateDialogRequest;
 import fr.quatrevieux.araknemu.network.game.in.dialog.LeaveDialogRequest;
+import fr.quatrevieux.araknemu.network.game.in.waypoint.WaypointLeave;
+import fr.quatrevieux.araknemu.network.game.in.waypoint.WaypointUse;
 import fr.quatrevieux.araknemu.network.game.in.emote.SetOrientationRequest;
 import fr.quatrevieux.araknemu.network.game.in.exchange.AcceptExchangeRequest;
 import fr.quatrevieux.araknemu.network.game.in.exchange.ExchangeReady;
@@ -126,6 +128,8 @@ public final class GameParserLoader implements ParserLoader {
             new SetOrientationRequest.Parser(),
             new CreateDialogRequest.Parser(),
             new LeaveDialogRequest.Parser(),
+            new WaypointUse.Parser(),
+            new WaypointLeave.Parser(),
             new ChosenResponse.Parser(),
             new ExchangeRequest.Parser(),
             new LeaveExchangeRequest.Parser(),
