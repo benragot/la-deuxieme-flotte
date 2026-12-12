@@ -344,6 +344,7 @@ Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temp
 | XP et drop x15, réapparition x6, 25 000 pods de base | `RATE_XP`, `RATE_DROP`, `RESPAWN_SPEED`, `sql/010-base.sql` | natif |
 | 33 zaaps gratuits, découverts en passant sur leur carte, même super-zone | `ZAAPS` | `game/exploration/waypoint`, table `PLAYER_WAYPOINT` |
 | 1 équipement pour 20 monstres battus, proche de leur niveau | `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
+| Aucun butin ne demande plus de 100 de prospection (12/12) | aucune (données) | `flavors/temporix/sql/030-drop-discernment.sql` |
 | Dofus : 0,2 % par monstre de niveau 30+ (x5 en donjon) | `DOFUS_DROP`, `DOFUS_DROP_MIN_LEVEL` | idem |
 | 1 objet tombé sur 10 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
