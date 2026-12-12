@@ -91,7 +91,8 @@ public final class DialogCondition {
             return player -> true;
         }
 
-        final String key = atom.substring(0, 2).toUpperCase();
+        // Case sensitive, like the official syntax : "PG" is the class, but "Pg" is the alignment gift
+        final String key = atom.substring(0, 2);
         final char operator = atom.charAt(2);
         final String value = atom.substring(3).trim();
 

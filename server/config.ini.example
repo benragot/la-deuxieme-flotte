@@ -32,13 +32,13 @@ player.rate.pods = ${RATE_PODS:-1.0}
 ; type d'objet des fruits (42 = Friandise) ; manger un fruit donne un bonus permanent qui remplace le précédent. 0 = désactivé
 player.fruit.itemType = ${FRUIT_ITEM_TYPE:-0}
 ; Conditions des objets vérifiées à l'utilisation (vanilla = false). Ex. « PG=9 » : parchemin de sort réservé aux Crâs.
-; flavors/flotte/flavor.env met ITEM_USE_CONDITIONS=true (GameConfiguration.PlayerConfiguration#itemUseConditions)
+; mods/server/mods.env met ITEM_USE_CONDITIONS=true (GameConfiguration.PlayerConfiguration#itemUseConditions)
 player.item.useConditions = ${ITEM_USE_CONDITIONS:-false}
 ; Bouton « - » du grimoire (mod client MOD_SPELL_DOWNGRADE, paquet SD) : baisse un sort d'un niveau et rend ses points
-; de sort (vanilla = false). Les deux flavor.env mettent SPELL_DOWNGRADE=true (PlayerConfiguration#spellDowngrade)
+; de sort (vanilla = false). mods/server/mods.env met SPELL_DOWNGRADE=true (PlayerConfiguration#spellDowngrade)
 player.spell.downgrade = ${SPELL_DOWNGRADE:-false}
 ; Prix de revente des ressources aux PNJ marchands, en fraction du prix de l'objet (vanilla = -1 : comme
-; economy.npc.sellPriceMultiplier, 0.1). flavors/flotte/flavor.env met RESOURCE_SELL_RATE=1.0 (prix plein)
+; economy.npc.sellPriceMultiplier, 0.1). mods/server/mods.env met RESOURCE_SELL_RATE=1.0 (prix plein)
 economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}
 ; XP des récompenses de quête (action ADD_XP ; GameConfiguration#questXpRate)
 quest.rate.xp = ${RATE_QUEST_XP:-1.0}
@@ -59,19 +59,19 @@ activity.threadsCount = 1
 activity.monsters.respawnSpeedFactor = ${RESPAWN_SPEED:-1}
 fight.threadsCount = 4
 
-; Multiplicateurs (vanilla = 1.0). Valeurs du mod chargées depuis mods/rates.env par scripts/start-server.sh
+; Multiplicateurs (vanilla = 1.0). Valeurs du mod chargées depuis flavors/<jeu>/flavor.env par scripts/start-server.sh
 ; XP de combat et taux de drop : natifs Araknemu
 fight.rate.xp = ${RATE_XP:-1.0}
 fight.rate.drop = ${RATE_DROP:-1.0}
-; Échecs critiques (vanilla = true). Mod : mods/rates.env met CRITICAL_FAILURE=false (0 %)
+; Échecs critiques (vanilla = true). Mod : mods/server/mods.env met CRITICAL_FAILURE=false (0 %)
 fight.criticalFailure.enabled = ${CRITICAL_FAILURE:-true}
-; Vie restaurée à la sortie du combat (vanilla = false). Mod : mods/rates.env met RESTORE_LIFE=true
+; Vie restaurée à la sortie du combat (vanilla = false). Mod : mods/server/mods.env met RESTORE_LIFE=true
 fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
-; Vie restaurée aussi pour un joueur mort au combat, donc à la défaite (vanilla = false). flavors/flotte/flavor.env met RESTORE_LIFE_DEAD=true
+; Vie restaurée aussi pour un joueur mort au combat, donc à la défaite (vanilla = false). mods/server/mods.env met RESTORE_LIFE_DEAD=true
 fight.restoreLife.dead = ${RESTORE_LIFE_DEAD:-false}
 ; Attente (ms) que les clients aient fini d'afficher le tour terminé (GTR/GT, comme l'officiel) avant le tour suivant.
 ; Vanilla = 0 (tour suivant immédiat : lignes de dégâts perdues et déplacement qui glisse si on passe vite son tour).
-; flavors/*/flavor.env met TURN_READY_TIMEOUT=4000
+; mods/server/mods.env met TURN_READY_TIMEOUT=4000
 fight.turn.clientReadyTimeout = ${TURN_READY_TIMEOUT:-0}
 ; Dégâts/soins d'une arme réduits de 10 % par case d'éloignement du centre de sa zone (vanilla = true).
 ; flavors/flotte/flavor.env met WEAPON_AREA_ATTENUATION=false : 100 % sur toute la zone (bâton, marteau...). Sorts inchangés.

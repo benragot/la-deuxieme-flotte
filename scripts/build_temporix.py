@@ -463,10 +463,14 @@ def check_layout(seed: str, slots: list[int], errors: list[str]) -> None:
 # --------------------------------------------------------------------------------------------------------------------
 # Génération
 # --------------------------------------------------------------------------------------------------------------------
-def sell_multiplier() -> float:
-    """economy.npc.(resource)SellPriceMultiplier du jeu : 0,1 par défaut (RESOURCE_SELL_RATE de flavor.env sinon)."""
-    m = re.search(r'RESOURCE_SELL_RATE:=([\d.]+)', (FLAVOR_DIR / "flavor.env").read_text())
-    return max(0.1, float(m.group(1))) if m else 0.1
+def sell_multiplier(sup: int | None) -> float:
+    """Part du prix rendue par un PNJ : 0,1, sauf les ressources (RESOURCE_SELL_RATE : flavor.env, sinon mods/server/mods.env)."""
+    if sup != RESOURCE_SUPER:
+        return 0.1
+    for env in (FLAVOR_DIR / "flavor.env", ROOT / "mods" / "server" / "mods.env"):
+        if m := re.search(r'^: "\$\{RESOURCE_SELL_RATE:=([\d.]+)', env.read_text(encoding="utf-8"), re.M):
+            return float(m.group(1))
+    return 0.1
 
 
 def build_stores(items: dict[int, Item], super_of: dict[int, int], handled: set[int], effect_type: dict[int, str],
@@ -497,7 +501,6 @@ def seed_looks(seed: str) -> dict[int, list]:
 
 def check_all(stores: list[dict], looks: dict[int, list], errors: list[str]) -> None:
     seen_look = set()
-    mult = sell_multiplier()
     owner: dict[int, str] = {}
     for st in stores:
         if st["look"] not in looks:
@@ -513,7 +516,9 @@ def check_all(stores: list[dict], looks: dict[int, list], errors: list[str]) -> 
                 errors.append(f"objet {it.id} vendu par {owner[it.id]} et {st['key']}")
             owner[it.id] = st["key"]
             price = it.price(st["wear"])
-            if price <= int(mult * price) or price <= 0:
+            mult = sell_multiplier(RESOURCE_SUPER if st["kind"] == "resource" else None)
+            # Ressource reprise au prix plein : opération neutre, jamais un gain
+            if price < int(mult * price) or (mult < 1 and price <= int(mult * price)) or price <= 0:
                 errors.append(f"objet {it.id} : prix d'achat {price} <= prix de revente {int(mult * price)}")
             if it.type == KEY_TYPE or it.type in NEVER_SOLD_TYPES:
                 errors.append(f"objet {it.id} : type {it.type} interdit en boutique")

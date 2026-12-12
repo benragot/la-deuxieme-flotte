@@ -37,7 +37,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_WIDESCREEN` / `WIDESCREEN_LEFT` / `WIDESCREEN_MIN_LEFT` / `WIDESCREEN_FIGHT_CHAT_PCT` | 1 / 246 / 100 / 60 | Écran large **adaptatif** : scène en `noScale`, le jeu (742×556) remplit la hauteur de la fenêtre, la largeur restante devient une colonne à gauche (texte réduit jusqu'à ×0,5 si elle est plus étroite que `WIDESCREEN_LEFT` ; bandes en haut/bas seulement sous `WIDESCREEN_MIN_LEFT`) ; journal de combat en haut, chat général + saisie en bas ; en combat, dans l'ancien emplacement du chat : effets du combattant choisi (clic sur un portrait de la frise, défaut : mon perso) et 9 raccourcis en plus (grille 3×3, positions 15-23) ; listes déroulantes (ComboBox) recalées (`55-widescreen-combo.as`) |
 
 | `MOD_RADIANT` | 0 (1 pour temporix) | Objets rayonnants (`61-radiant.as`) : un exemplaire portant l'effet 2000 a le style `Radiant` (`Item#style`), donc nom doré (or vif 0xFFC400 sur fond sombre, 0x9A6B00 dans les listes claires) dans la fenêtre d'objet, les listes (inventaire, coffre, échange, boutique) et les infobulles de l'inventaire ; lignes « Objet rayonnant » (2000) et « Rang #n / 1000 » (2001). Pas doré : écran de fin de combat (le paquet ne porte pas les effets), liens du chat, infobulles d'atelier |
-| `MOD_SHOP_SORT` | 0 (1 pour temporix) | Boutique de tous les PNJ (`62-shop-sort.as`) : articles rangés par niveau croissant, puis numéro d'objet, dans chaque onglet et chaque type. Les autres tris du menu « + » restent possibles ; l'inventaire du joueur n'est pas touché |
+| `MOD_SHOP_SORT` | 1 | Boutique de tous les PNJ (`62-shop-sort.as`) : articles rangés par niveau croissant, puis numéro d'objet, dans chaque onglet et chaque type. Les autres tris du menu « + » restent possibles ; l'inventaire du joueur n'est pas touché |
 | `MOD_CHAT` / `CHAT_FONT_SCALE` / `CHAT_GROUP_DAMAGES` | 1 / 1.15 / 1 | Meilleur chat (`56-chat.as`) : police du style `ChatTextArea` ×1,15 ; dégâts groupés par entité « X perd Z (A+B) PDV. » (total noir, parties colorées ; un seul effet : « perd A PDV. » sans parenthèses, A coloré ; soins du vol de vie groupés de même, « gagne Z (A+B) PDV. » : neutre gris, terre marron, eau bleu, air vert, feu rouge) ; « attaque avec <arme> ». Le serveur ajoute l'élément en 3e champ de `GA;100` (`cible,valeur,élément`, 0 neutre, 1 terre, 2 eau, 3 air, 4 feu ; ignoré par le client d'origine) |
 
 ## Touches (inactives quand un champ texte a le focus : chat, login, recherche, popups)
@@ -151,3 +151,13 @@ sort d'un niveau et rend les points payés pour ce niveau (niveau N = N - 1 poin
 avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout objet d'inventaire par
 `CharactersManager#getItemObjectFromData`. Le mod pose `RESOURCE_SELL_PRICE_RATE` (1 = prix plein) sur les ressources
 (super-type 9), comme le serveur (`economy.npc.resourceSellPriceMultiplier`). Les deux valeurs doivent rester égales.
+
+## Confort commun (12/12)
+
+- `MOD_ITEM_RANGES` couvre maintenant les ~5300 équipements Dofus à jet variable : `58-item-ranges-data-NN.as`, généré
+  par `scripts/gen-item-ranges-as.py` depuis le seed (chaînes `|objet:effet,min,max;…|`, cherchées à l'ouverture d'un objet).
+  Le champ `lr` d'un objet propre à un jeu reste prioritaire. Article de boutique : ligne native (elle montre déjà la plage).
+- `MOD_SHOP_SORT` (`62-shop-sort.as`) : boutiques triées par niveau, puis numéro d'objet ; l'inventaire n'est pas touché.
+- `MOD_SPELL_SCROLLS` (`63-spell-scrolls.as`) : textes de 50043/50044, prix affiché des quatre parchemins à 1 kama, accueil du
+  « Vendeur de parchemins » (PNJ 952).
+- `MOD_RESOURCE_SELL_PRICE` : actif partout, avec `RESOURCE_SELL_RATE=1.0` côté serveur.

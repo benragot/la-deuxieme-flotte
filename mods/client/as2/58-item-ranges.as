@@ -1,9 +1,11 @@
 // @flag MOD_ITEM_RANGES
 // Fenêtre d'objet, onglet « Effets » (dofus.graphics.gapi.controls.ItemViewer#updateCurrentTabInformations) :
 // le client n'y montre que les effets tirés de l'exemplaire, et rien pour un objet vu sans exemplaire
-// (butin, recette). Le client ne connaît pas les plages des modèles : pour les objets dont les données de
-// langue portent « lr » ([[effet, min, max], …], max 0 = valeur fixe ; écrit par scripts/build_flavor.py),
-// l'onglet affiche chaque effet du modèle :
+// (butin, recette). Le client ne connaît pas les plages des modèles. Elles viennent du champ « lr » des données de
+// langue ([[effet, min, max], …], max 0 = valeur fixe ; objets propres à un jeu, scripts/build_flavor.py), sinon de
+// 58-item-ranges-data-NN.as (objets Dofus d'origine, tous les jeux ; scripts/gen-item-ranges-as.py).
+// L'onglet affiche chaque effet du modèle :
+//  - article d'une boutique (le serveur envoie le modèle, déjà « +11 à 35 Intelligence ») : ligne native ;
 //  - exemplaire : « +26 Intelligence (11 à 35) » (valeur tirée, puis plage possible) ;
 //  - sans exemplaire : « +11 à 35 Intelligence » (texte natif de l'effet avec deux paramètres) ;
 //  - dégâts d'une arme : ligne native (elle montre déjà la plage).
@@ -26,11 +28,37 @@ _global.LDDF.register("item-ranges", function(loader)
       o.addProperty("description", _global.LDDF.irDesc, null);
       return o;
    };
+   L.irRanges = function(id)
+   {
+      var t = _global.API.lang.getItemUnicText(id);
+      if (t == undefined || t.lr != undefined)
+      {
+         return t.lr;
+      }
+      var data = _global.LDDF.irData;
+      var key = "|" + id + ":";
+      for (var i = 0; i < data.length; i++)
+      {
+         var p = data[i].indexOf(key);
+         if (p >= 0)
+         {
+            p += key.length;
+            var rows = data[i].substring(p, data[i].indexOf("|", p)).split(";");
+            for (var j = 0; j < rows.length; j++)
+            {
+               var f = rows[j].split(",");
+               rows[j] = [Number(f[0]), Number(f[1]), f[2] == undefined ? 0 : Number(f[2])];
+            }
+            return rows;
+         }
+      }
+      return undefined;
+   };
    L.irApply = function(v)
    {
       var item = v._oItem;
-      var t = _global.API.lang.getItemUnicText(item.unicID);
-      if (t == undefined || t.lr == undefined || t.lr.length == 0)
+      var lr = _global.LDDF.irRanges(item.unicID);
+      if (lr == undefined || lr.length == 0)
       {
          return undefined;
       }
@@ -42,9 +70,9 @@ _global.LDDF.register("item-ranges", function(loader)
       }
       var used = new Array();
       var out = new _global.ank.utils.ExtendedArray();
-      for (var i = 0; i < t.lr.length; i++)
+      for (var i = 0; i < lr.length; i++)
       {
-         var r = t.lr[i];
+         var r = lr[i];
          var found = undefined;
          for (var j = 0; j < have.length; j++)
          {
@@ -59,7 +87,8 @@ _global.LDDF.register("item-ranges", function(loader)
          var d;
          // Dégâts / vols de vie / soins d'une arme (91 à 101, 108) : la ligne native montre déjà « 11 à 35 »
          var weaponLine = (r[0] >= 91 && r[0] <= 101) || r[0] == 108;
-         if (r[2] > r[1] && !(weaponLine && found != undefined))
+         var nativeLine = found != undefined && (weaponLine || found.param2 > found.param1);
+         if (r[2] > r[1] && !nativeLine)
          {
             if (found != undefined)
             {

@@ -98,6 +98,15 @@ class DialogConditionTest extends GameBaseCase {
     }
 
     @Test
+    void keysAreCaseSensitive() {
+        int race = player.player().race().race().ordinal();
+
+        // "Pg" is the alignment gift (ex. "Pg=10" on alignment costumes) : not handled, so always true
+        assertTrue(DialogCondition.parse("Pg=" + (race + 1)).test(player));
+        assertTrue(DialogCondition.parse("Pg>" + (race + 1) + ",3").test(player));
+    }
+
+    @Test
     void andOr() {
         player.inventory().add(service.create(284), 1);
 

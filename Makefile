@@ -13,7 +13,7 @@ endif
 ACTIVE_FLAVOR := $(word 1,$(FLAVOR_ENV))
 DB_NAME   := $(word 2,$(FLAVOR_ENV))
 
-.PHONY: $(FLAVORS) _flavor_client help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client
+.PHONY: $(FLAVORS) _flavor_client help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client check-confort
 
 help: ## Affiche cette aide
 	@for f in $(FLAVORS); do printf "  \033[1mmake %-17s\033[0m %s\n" "$$f" "Jouer à « $$f » en une commande : arrête le serveur, change de jeu, démarre, ouvre le client"; done
@@ -113,6 +113,9 @@ configure-client: ## (Re)configure client/config.xml et FlashPlayerTrust
 
 patch-client: ## Applique correctifs + mods client de mods/client/mods.env (repart des originaux, idempotent)
 	./scripts/patch-client.sh
+
+check-confort: ## Vérifie que chaque feature de confort est partagée par tous les jeux
+	@python3 -I scripts/check-confort.py
 
 unpatch-client: ## Restaure les SWF d'origine du client (SHA-256 vérifiés)
 	./scripts/unpatch-client.sh
