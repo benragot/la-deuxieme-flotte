@@ -33,6 +33,7 @@ import fr.quatrevieux.araknemu.data.living.repository.account.BankItemRepository
 import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerFruitRepository;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerWaypointRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerSpellRepository;
@@ -101,6 +102,11 @@ public final class SqlLivingRepositoriesModule implements ContainerModule {
                 executor,
                 container.get(ItemEffectsTransformer.class)
             )
+        );
+
+        configurator.persist(
+            PlayerWaypointRepository.class,
+            container -> new SqlPlayerWaypointRepository(executor)
         );
 
         configurator.persist(

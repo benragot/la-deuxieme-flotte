@@ -4,6 +4,7 @@
 #   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
+#   1b'. PLAYER_WAYPOINT (zaaps découverts par personnage, TemporiX)
 #   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) et +1 PM aux bottes (îles 3-8) déjà possédées ; dégâts
 #       des armes possédées alignés sur le modèle (armes feu renforcées le 5/12) ; fruits élémentaires déjà possédés :
 #       effet d'élément (700) ajouté, sinon le client n'affiche aucun effet
@@ -15,6 +16,7 @@ source "$(dirname "$0")/env.sh"
 mariadb "$DB_NAME" <<'SQL'
 CREATE TABLE IF NOT EXISTS PLAYER_QUEST (PLAYER_ID INTEGER, QUEST_ID INTEGER, FINISHED BOOLEAN, PRIMARY KEY (PLAYER_ID, QUEST_ID));
 CREATE TABLE IF NOT EXISTS PLAYER_FRUIT (PLAYER_ID INTEGER PRIMARY KEY, ITEM_TEMPLATE_ID INTEGER, ITEM_EFFECTS TEXT);
+CREATE TABLE IF NOT EXISTS PLAYER_WAYPOINT (PLAYER_ID INTEGER, MAP_ID INTEGER, PRIMARY KEY (PLAYER_ID, MAP_ID));
 CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER PRIMARY KEY, STEP_ID INTEGER, DIALOG_ID INTEGER, OBJECTIVES VARCHAR(255));
 SQL
 

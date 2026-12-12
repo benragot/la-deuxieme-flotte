@@ -51,6 +51,7 @@ import fr.quatrevieux.araknemu.data.living.repository.account.BankItemRepository
 import fr.quatrevieux.araknemu.data.living.repository.account.ConnectionLogRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerItemRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerFruitRepository;
+import fr.quatrevieux.araknemu.data.living.repository.player.PlayerWaypointRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerRepository;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerSpellRepository;
@@ -108,6 +109,8 @@ import fr.quatrevieux.araknemu.game.exploration.interaction.action.ActionFactory
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.ExplorationActionRegistry;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.challenge.ChallengeActionsFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.environment.InteractWithObjectFactory;
+import fr.quatrevieux.araknemu.game.exploration.waypoint.WaypointHandler;
+import fr.quatrevieux.araknemu.game.exploration.waypoint.WaypointService;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.fight.FightActionsFactories;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.MoveFactory;
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.validator.StopOnTrigger;
@@ -322,6 +325,7 @@ public final class GameModule implements ContainerModule {
                     container.get(AreaService.class),
                     container.get(MapTriggerService.class),
                     container.get(ExplorationMapService.class),
+                    container.get(WaypointService.class),
 
                     container.get(PlayerRaceService.class),
                     container.get(PlayerExperienceService.class),
@@ -347,6 +351,7 @@ public final class GameModule implements ContainerModule {
                     container.get(ActivityService.class),
                     container.get(PlayerService.class),
                     container.get(FruitService.class),
+                    container.get(WaypointService.class),
                     container.get(AccountService.class),
                     container.get(ShutdownService.class),
                     container.get(GameBanIpSynchronizer.class),
@@ -534,6 +539,7 @@ public final class GameModule implements ContainerModule {
                 ),
                 new InteractWithObjectFactory(
                     // Handlers of interactive objects (zaap, crusher...)
+                    new WaypointHandler(container.get(WaypointService.class))
                 )
             )
         );
@@ -752,6 +758,18 @@ public final class GameModule implements ContainerModule {
                 container.get(PlayerFruitRepository.class),
                 container.get(ItemService.class),
                 container.get(Logger.class)
+            )
+        );
+
+        configurator.persist(
+            WaypointService.class,
+            container -> new WaypointService(
+                container.get(GameConfiguration.class).player().zaapsEnabled(),
+                container.get(MapTemplateRepository.class),
+                container.get(MapTriggerRepository.class),
+                container.get(AreaService.class),
+                container.get(ExplorationMapService.class),
+                container.get(PlayerWaypointRepository.class)
             )
         );
 
