@@ -56,7 +56,7 @@ final class SqlResponseActionRepository implements ResponseActionRepository {
             executor.query(
                 "CREATE TABLE NPC_RESPONSE_ACTION(" +
                     "RESPONSE_ID INTEGER," +
-                    "ACTION VARCHAR(12)," +
+                    "ACTION VARCHAR(32)," +
                     "ARGUMENTS VARCHAR(255)," +
                     "PRIMARY KEY (RESPONSE_ID, ACTION)" +
                 ")"
