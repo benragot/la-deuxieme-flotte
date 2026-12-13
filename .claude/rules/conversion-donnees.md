@@ -3,6 +3,10 @@ paths:
   - "scripts/convert_starloco.py"
   - "scripts/recover_map_keys.py"
   - "scripts/reset-db.sh"
+  - "scripts/build_dungeons.py"
+  - "scripts/test-dungeon.py"
+  - "scripts/test-spell.py"
+  - "scripts/solomonk_spells.py"
   - "data/**"
   - "mods/sql/**"
   - "docs/conversion-report.md"
@@ -40,7 +44,10 @@ paths:
 - Drops : `MONSTER_REWARD_ITEM.RATE` entier (pourcentage) borné `[1, 100]` ; monstre 0 (drops globaux)
   et drops conditionnels ignorés.
 - PNJ : items de boutique dédoublonnés (sinon clé dupliquée → FATAL au preload) ; seule la question initiale
-  est assignée ; conditions non évaluées par Araknemu.
+  est assignée, lue par carte si StarLoco donne `carte,question|…`. Conditions évaluées seulement si `npc.dialog.conditions`.
+- Drops et PNJ : 1.39 connaît des objets **absents du client** (ex. 11539-11761, panoplies Qu'Tan/Ilyzaelle). Un personnage qui en
+  possède un est **déconnecté par le client** à l'entrée en jeu (« Connexion interrompue avec le serveur », aucune erreur
+  serveur). `create-character.py` les écarte ; le convertisseur ne les filtre pas (drops/PNJ possibles).
 - Déclencheurs de cartes : seule l'action 0 (téléport `map,cellule`) est convertie.
 - Le parseur des dumps gère les deux styles de guillemets (`'` et `"`) et les échappements MySQL.
 
@@ -50,6 +57,18 @@ paths:
   StarLoco (1.39) ne sert que pour le sprite, `SPELL_TARGET` (si mêmes effets) et les sorts absents du client.
 - Fichiers de langue : `swf_lang_globals()` évalue les DoAction (Push/InitArray/InitObject/SetMember) ; à
   réutiliser pour toute autre donnée du client (monstres, objets, PNJ…) plutôt que ffdec.
+- Pourquoi : 82 des 240 sorts de classe différaient en 1.39 (ex. Flèche Enflammée 4 PA portée 1-3 au lieu de 6 PA 1-5 → « vous
+  visez à 5 alors que la portée est de 1 à 3 »). Sorts de classe et ordre : `classes_fr_*.swf` (`G[classe].s`). 311 sorts
+  StarLoco inconnus du client sont gardés tels quels. Test : `test-spell.py --spell 165 --level 1 --far`.
+- **Crâ = solomonk.fr** (choix validé en jeu) : `scripts/solomonk_spells.py` -> `data/solomonk/cra-spells.json`, appliqué **avant** les
+  données du client (assertion : Flèche Enflammée niv. 1 = 4 PA, portée 1-3). Côté client : `MOD_SITE_SPELLS` ; icônes inchangées
+  (164 et 176 renommés). Mise à jour : scraper -> `gen-site-spells-as.py` -> `make patch-client` -> `make reload-data`.
+- **Invocations** (effets 181/185/405) : StarLoco lit le 2e paramètre comme un **niveau** (`getGradeByLevel`), Araknemu comme un **numéro de
+  grade** 1-indexé (`GradeSet#get`) : le convertisseur traduit (valeur 1..n gardée). Les sorts du client sont déjà en
+  numéro de grade. Grades absents remplis par `-1` : ne pas écarter tout le monstre (sinon `EntityNotFoundException: Monster 246 is
+  not found` dans `server/logs/errors.log`, et rien côté client). Restent ~160 invocations mortes : sorts WIP et 3 sorts de
+  monstres corrompus (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé).
+- Parchemins de sort : StarLoco apprend le sort par `objectsactions` ; le convertisseur le met dans l'effet 604.
 
 ## Cartes (le client fait foi)
 - Une carte n'est gardée que si `client/data/maps/{id}_{date}X.swf` existe ; date et `mapData` viennent du
@@ -58,12 +77,31 @@ paths:
 - Crypto 1.29 : clé = urlunquote(hex) ; offset = 2 × (Σ ord(c) % 16 mod 16) ;
   `plain[i] = cipher[i] XOR key[(i/2 + offset) % L]` puis urlunquote ; contrôle par checksum.
 - Cellules : nb = w·h + (w−1)(h−1) ; `active = (d0 & 32) >> 5`, `movement = (d2 & 56) >> 3` ;
+  praticable = `movement > 1` (ArakneUtils `CellMovement#walkable`), mais **`convert_starloco.py#decode_cells` utilise `> 0`** : recalage
+  des arrivées de téléport possiblement faux sur les cases d'objets interactifs ;
   coordonnées : `line = c // (2w−1)`, `col = c − line·(2w−1)`, `y = line − col % w`, `x = (c − (w−1)·y) // w`.
 - Ne pas modifier `data/map-keys-recovered.csv` à la main : le régénérer avec `scripts/recover_map_keys.py`
   (sans `-I`, ~15 min, arrière-plan). Le seuil `MIN_MARGIN = 20` et la vérification par vrai déchiffrement
-  évitent les fausses clés ; ne pas les relâcher sans benchmark (`--benchmark N`).
+  évitent les fausses clés ; ne pas les relâcher sans benchmark (`--benchmark N`). ~1-7 % des clés acceptées peuvent donner
+  quelques cellules fausses. `--only <cartes>` garde les autres lignes du CSV.
+- Clé abîmée dans le dump (carte brouillée, ex. 1789) : les clés de `data/map-keys-*.csv` passent d'abord.
+
+## Donjons (`data/dungeons.json` fait foi)
+- StarLoco change de salle par des règles de fin de combat (`endfight_action`, `dungeons/*.lua`) que le convertisseur ne reprend pas.
+  Chaîne : `data/dungeons.json` -> `scripts/build_dungeons.py` -> `mods/sql/020-dungeons.sql` (tous les jeux) + version sans clef de
+  TemporiX. Salle suivante = `MONSTER_GROUP.WIN_FIGHT_TELEPORT_*`. Choix assumés et salles manquantes : champ `note` du JSON.
+- Après un changement : `python3 -I scripts/test-dungeon.py --dead-ends` (culs-de-sac, sans serveur), puis les bots sur une base de
+  test (`--prepare [--no-keys]`, puis `--only bouftous`).
+- Entrée (« Donner la clef et rentrer ») : action StarLoco 15 (`map,cellule,clef,carte exigée`) → `REM_OBJECT clef,1,1` + `TELEPORT` +
+  `LEAVE`. Araknemu ne vérifie pas la « carte exigée » ; le convertisseur s'en sert pour réparer les réponses d'un autre donjon
+  (ex. Ernesto Rouste, carte 11927, réponse 4580 des Blops au lieu de 766) et rend muettes les copies de PNJ hors de l'entrée.
+  Assertion : chaque entrée n'est proposée que depuis sa carte. Non converti : Forgerons (carte 2085 absente du client),
+  labyrinthes (actions 16/981), Gelaxième Dimension (aucune entrée dans les données).
+- **Boss imbattables sans triche (constaté, non corrigé)** : Kimbo 1045, Kralamour 423 (mécanique codée en Java chez StarLoco : états
+  pair/impair, `checkKrakenState`) et Gourlo 1051 (n'invoque pas ses tonneaux 1080) ont 200 à 900 % de résistance partout ; le
+  bot de test les tue par l'effet 141.
 
 ## mods/sql
 - Scripts **idempotents** (`INSERT … ON DUPLICATE KEY UPDATE`, `DELETE … WHERE` ciblé), rejoués après le seed
-  par `reset-db.sh`, qui refuse tout script mentionnant `ACCOUNT` ou `PLAYER`.
+  par `reset-db.sh`, qui refuse tout script mentionnant `ACCOUNT` ou `PLAYER*` (sauf `PLAYER_RACE`, données des classes).
 - Préfixer par un numéro d'ordre : `mods/sql/010-nom.sql`.

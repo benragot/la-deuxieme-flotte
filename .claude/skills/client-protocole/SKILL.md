@@ -5,8 +5,8 @@ description: Écrire ou étendre un script Python qui joue le rôle du client Do
 
 # Client protocole headless
 
-Lire `.claude/rules/protocole-scripts.md`. Base existante : `scripts/smoke-login.py` (crypt, recv_packets)
-et `scripts/smoke-game.py` (realm → jeu → personnage → `GC1`).
+Lire `.claude/rules/protocole-scripts.md`. Base existante : `scripts/dofusbot/net.py` (connexion, paquets),
+`scripts/dofusbot/testkit.py` (socle des testeurs) et `scripts/smoke-game.py` (realm → jeu → personnage → `GC1`).
 
 ## 1. Capturer le vrai flux d'abord
 Ne pas deviner le format d'un paquet. Deux sources :
@@ -16,8 +16,7 @@ Ne pas deviner le format d'un paquet. Deux sources :
 
 ## 2. Écrire le script
 - Fichier `scripts/<nom>.py`, docstring avec usage, arguments `utilisateur mot_de_passe` par défaut `test test`.
-- Réutiliser `smoke-login` via `importlib.import_module("smoke-login")`. Factoriser l'entrée en jeu plutôt
-  que la recopier si un deuxième script en a besoin.
+- Partir de `dofusbot/testkit.py` (ou `dofusbot/net.py` pour un simple échange) plutôt que de recopier l'entrée en jeu.
 - Timeouts explicites, attente par préfixe de paquet, sortie `OK : …` / `ÉCHEC : …` et code retour 0/1.
 - Personnage : un script qui **agit** (bouge, combat, achète) utilise un personnage de test dédié, créé par
   le protocole si absent — jamais le personnage de l'humain.
@@ -28,4 +27,4 @@ Ne pas deviner le format d'un paquet. Deux sources :
 - Serveur lancé (`make start`), exécuter `python3 -I scripts/<nom>.py`, confirmer dans `logs/server.log`
   qu'aucune exception n'est apparue.
 - Si utile pour la non-régression, ajouter une cible Makefile `## description` (pas de Flash).
-- Documenter la commande dans `CLAUDE.md` « Commandes exactes ».
+- Testeur : ajouter sa ligne au tableau de `.claude/rules/protocole-scripts.md` ; l'usage reste en tête du script.

@@ -34,6 +34,6 @@ paquets sortants qui l'envoient au client). Appliquer le mod **à un seul endroi
 - Comparaison neutre vs mod : `RATE_X=1 make restart` puis `make restart` — la différence doit être exactement celle attendue.
 
 ## 5. Documenter et clore
-- `CLAUDE.md` « Pièges connus » : clé, classe, défaut, surcharge ponctuelle, tests.
+- `docs/confort.md` (tous les jeux) ou `docs/flavors.md` (un jeu) : option, effet, classe. Piège durable : `.claude/rules/serveur-java.md`.
 - Skill `jalon` ; la check-list humaine dit quoi faire en jeu et quel chiffre attendre
   (ex. « combat contre 1 Piou niveau 1 : XP ≈ 20 × la valeur sans mod »).

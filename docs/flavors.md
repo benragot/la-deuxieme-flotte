@@ -14,7 +14,7 @@ Une *flavor* est un jeu complet construit sur le même moteur (serveur Araknemu 
   `make dofus` ou `make flotte` (fenêtre du jeu fermée) : arrêt du serveur si c'est l'autre jeu, choix du jeu,
   client créé s'il manque, démarrage, ouverture du client. Briques séparées : `make stop`, `make use F=…`, `make start`.
 - Toute nouvelle mécanique moteur est une option de config au **défaut neutre** ; chaque jeu l'active ou non
-  dans son `flavor.env`. Une amélioration du moteur profite donc aux deux jeux.
+  dans son `flavor.env` (le confort, lui, est activé partout). Une amélioration du moteur profite donc à tous les jeux.
 
 ## Contenu d'une flavor
 | Fichier | Rôle |
@@ -265,7 +265,7 @@ Vérifié par protocole le 3/12 (instance de test) : les 883 soleils des six îl
 
 Un Fruit d'Écho est une **Friandise** (type 42, `"type": 42` dans le JSON) : bouton « Utiliser » dans l'inventaire. Le
 manger donne un bonus **permanent** ; en manger un autre **remplace** le précédent (un seul fruit actif par personnage,
-table `PLAYER_FRUIT`, créée par `migrate-db.sh` et `000-init_mysql.sql`). Option serveur `player.fruit.itemType`
+table `PLAYER_FRUIT`, créée par `migrate-db.sh`). Option serveur `player.fruit.itemType`
 (`FRUIT_ITEM_TYPE=42` dans `flavors/flotte/flavor.env`, 0 = désactivé, défaut).
 
 - Bonus : les caractéristiques tirées de l'objet mangé (`stats`), affichées dans la colonne « dons » des
@@ -317,13 +317,13 @@ de l'île, menu **Acheter/Vendre** (client : `N.a = [1, 3]`).
 - Parchemins réparés par le convertisseur (tous les jeux) : StarLoco apprend le sort par `objectsactions` (type 6) et
   laissait l'effet 604 sans sort (`25c#0#0#0`) ou vide : effet `25c#0#0#<sort>` (Araknemu `LearnSpellEffect`).
 - Sorts de classe réservés : condition `PG=n` du modèle (« Réservé aux Crâs »), vérifiée à l'utilisation si
-  `player.item.useConditions` (`ITEM_USE_CONDITIONS=true` pour flotte ; `DialogCondition`, nouvel atome `PG`). Un
+  `player.item.useConditions` (`ITEM_USE_CONDITIONS=true`, tous les jeux ; `DialogCondition`, nouvel atome `PG`). Un
   parchemin d'une autre classe est refusé (« Im17 », impossible d'apprendre ce sort) et reste dans l'inventaire : il se
   revend 1 000 kamas (10 %).
-- Revente des ressources (super-type 9) : `economy.npc.resourceSellPriceMultiplier` (`RESOURCE_SELL_RATE=1.0` pour
-  flotte : prix plein ; défaut = `economy.npc.sellPriceMultiplier`, 0,1). Autres objets : 10 % inchangé. Le client
+- Revente des ressources (super-type 9) : `economy.npc.resourceSellPriceMultiplier` (`RESOURCE_SELL_RATE=1.0`,
+  tous les jeux : prix plein ; défaut = `economy.npc.sellPriceMultiplier`, 0,1). Autres objets : 10 % inchangé. Le client
   affiche le gain avec son propre multiplicateur : mod `MOD_RESOURCE_SELL_PRICE` (`59-resource-sell-price.as`,
-  `RESOURCE_SELL_PRICE_RATE`, activés par `flavors/flotte/client.env`).
+  `RESOURCE_SELL_PRICE_RATE`, actifs partout).
 - Garde de `build_flavor.py` : catalogue inconnu, objet en double ou absent d'`ITEM_TEMPLATE`, deux prix pour un
   objet, deux PNJ sur la même case (cases dégagées proches proposées).
 - Test : `scripts/test-npc-store.py` (achat, parchemin appris ou refusé, revente). Tests JUnit : `NpcStoreTest`,
@@ -337,7 +337,7 @@ lanceur) infligent les mêmes dégâts sur chaque case ; idem vol de vie et soin
 Depuis le 12/12, `false` dans tous les jeux (`mods/server/mods.env` ; `WEAPON_AREA_ATTENUATION=true make start` pour le vanilla). Code : `AbstractAttenuableAreaEffectHandler`.
 
 ## Dofus TemporiX (12/12)
-Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
+Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 
 | Règle | Option (`flavor.env` -> `config.ini`) | Code |
 |---|---|---|
@@ -352,6 +352,16 @@ Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temp
 | Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes | `CRUSHER` | `game/exploration/crusher` |
 | Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang/50` points par rang) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
 | 16 marchands en (-1,0), carte 952 ; donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
+
+Décisions de l'humain et règles non visibles dans les options :
+- Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, arènes, cartes blanches, gâteau, quête des 6
+  Dofus, Île de l'Ascension, panoplies Gélatineux/Ankarton, récompenses de fin.
+- Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi, mais hors du
+  compte « un seul bonus ». Possible aussi sur les équipements du butin normal du monstre.
+- Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4)` ; un prix d'achat n'est jamais ≤ au prix
+  de revente. Jamais vendus : Dofus, clefs, objets de quête.
+- Donjons sans clef : seules les **clefs** (type 84) ne sont plus consommées ; les réponses 197, 4614 et 4615 gardent leur coût.
+- Zaaps : arrivée sur une case praticable proche, qui n'est ni un passage ni une poche isolée ; 114 = utiliser, 44 = sauvegarder.
 
 Objets cliquables d'une carte (`GA500<case>;<compétence>`) : implémenter `InteractiveObjectHandler` et l'enregistrer dans
 `GameModule` (`InteractWithObjectFactory`). L'emplacement de bouclier (15) est ouvert dans tous les jeux (`ShieldSlot`).

@@ -1,6 +1,6 @@
 ---
 name: jalon
-description: Clore un jalon de La Deuxième Flotte — vérifier (build, tests ciblés, smoke boot/login/jeu), contrôler que rien d'ignoré n'est commité, faire un commit Conventional Commits, mettre à jour CLAUDE.md, puis s'arrêter avec une check-list de test manuel pour l'humain. À utiliser quand un jalon, un mod ou un correctif est terminé et doit être commité.
+description: Clore un jalon de La Deuxième Flotte — vérifier (build, tests ciblés, smoke boot/login/jeu), contrôler que rien d'ignoré n'est commité, faire un commit Conventional Commits, mettre à jour la règle ou la doc concernée, fusionner et pousser `main`, puis s'arrêter avec une check-list de test manuel pour l'humain. À utiliser quand un jalon, un mod ou un correctif est terminé et doit être commité.
 ---
 
 # Clore un jalon
@@ -14,7 +14,7 @@ Selon ce qui a changé :
 |---|---|
 | Java (`server/src/**`) | `./scripts/test.sh 'ClasseTest1,ClasseTest2'` des classes touchées, puis `./scripts/build.sh -q` |
 | Convertisseur / `mods/sql` | skill `reconstruire-donnees` (conversion + assertions + reset + boot) |
-| Scripts / Makefile | exécuter le script ou la cible (sauf `make run` / `make client`) |
+| Scripts / Makefile | exécuter le script ou la cible (sauf celles qui ouvrent le client : `make run`, `make client`, `make dofus`, `make flotte`, `make temporix`) |
 | Confort, option, mod client, `flavors/**` | `make check-confort` ; feature testée dans **chaque** jeu (`dofus`, `flotte`, `temporix`…), tableau `docs/confort.md` à jour |
 | Tout | `make restart` (ou `make smoke` serveur arrêté), puis `python3 -I scripts/smoke-login.py` et `python3 -I scripts/smoke-game.py` |
 
@@ -31,19 +31,23 @@ git diff --stat
 - `data/map-keys-recovered.csv` et `docs/conversion-report.md` **sont** versionnés : les inclure s'ils ont changé.
 
 ## 3. Documenter
-- `CLAUDE.md` : nouvelles commandes, nouveaux pièges, nouvelles clés de config (section « Pièges connus »).
-- Si une règle durable a été apprise, l'ajouter dans `.claude/rules/` (fichier ciblé par `paths:`).
+- Nouveau piège : dans la règle du domaine (`.claude/rules/`, fichier ciblé par `paths:`), jamais dans `CLAUDE.md`.
+- Feature, option ou clé de config : `docs/confort.md`, `docs/client-mods.md` ou `docs/flavors.md`. Commande : tête du script.
+- `CLAUDE.md` : seulement ce qui sert à **toutes** les sessions (il est chargé en entier à chaque fois).
 
 ## 4. Commiter
 Un seul commit par jalon, message en anglais, Conventional Commits :
 `feat(mod): …`, `feat(db): …`, `fix(db): …`, `docs: …`, `chore: …`. Corps : quoi + pourquoi + vérifications
 faites. Terminer par la ligne d'attribution demandée par l'environnement. Puis `git log -1 --stat`.
-Ne pas pousser sans demande explicite.
+
+Puis, sans demander (`.claude/rules/01-fin-de-jalon-autonome.md`) : fusionner dans `main` en fast-forward et pousser `main`.
+Exception : un mod gameplay attend la validation en jeu de l'humain **avant** la fusion.
 
 ## 5. S'arrêter et rendre la main
 Message à l'humain (en français) :
 - ce qui est fait et **comment c'est vérifié** (sortie des tests/smoke, chiffres) ;
 - ce qui **n'est pas** vérifiable sans client graphique ;
+- l'état de `main` en une phrase (« `main` contient X ; rien en attente ») ;
 - **en dernier, toujours**, une section « Comment tester » : étapes numérotées avec les commandes exactes
   (`make run` depuis le dossier du projet, compte `test`/`test`), carte/PNJ/monstre précis, gestes (clics,
   touches), résultat attendu, et comment revenir en arrière (cf. `.claude/rules/00-methode.md`) ;

@@ -12,10 +12,15 @@ paths:
   occupés avant démarrage, `CREATE … IF NOT EXISTS`).
 - MariaDB : admin par `mariadb -e "…"` (unix_socket, sans `-u root`) ; l'application utilise
   `araknemu_clean@127.0.0.1` / `localhost`.
-- Arrêt du serveur : `pkill -f jar-with-dependencies` (ce motif ne vise que le JAR Araknemu).
+- Arrêt du serveur : `pkill -f jar-with-dependencies` (ce motif ne vise que le JAR Araknemu, mais **toutes** ses instances : celle de
+  l'humain et les serveurs de test ; un serveur de test s'arrête par `test-server.sh stop`).
 - Makefile : cibles documentées par `## description` (affichées par `make help`) ; prérequis internes
   préfixés `_` ; **pas** de cible avec `rm -rf` ou `mv` sur variables (bloquées par le contrôle de sécurité,
-  et dangereuses) : documenter la procédure manuelle dans `CLAUDE.md` à la place.
-- Les cibles `run` et `client` lancent Flash : réservées à l'humain, ne jamais les exécuter.
+  et dangereuses) : écrire la procédure manuelle en commentaire dans le script à la place.
+- Les cibles `run`, `client` et celles nommées d'après `flavors/` (`dofus`, `flotte`, `temporix`) lancent Flash : réservées à l'humain, ne jamais les exécuter.
 - `start-client.sh` et `install-flash.sh` : écrits pour l'humain, jamais exécutés par un agent.
-- Nouveau script → l'ajouter à la section « Commandes exactes » de `CLAUDE.md` (et au Makefile si utile).
+- Nouveau script → usage complet en tête du fichier (et cible Makefile si utile). Testeur réseau : une ligne dans le tableau de
+  `protocole-scripts.md`. `CLAUDE.md` seulement si **toutes** les sessions s'en servent.
+- `start-server.sh` appelle `sync-config.sh` (toute clé de `config.ini.example` absente de `config.ini` est insérée **dans sa section**,
+  jamais écrasée : en fin de fichier elle tombait dans `[admin]` et le serveur l'ignorait) et `migrate-db.sh` (idempotent).
+- `start-client.sh` vide le cache de langue, commun à tous les jeux, quand le client est fermé.

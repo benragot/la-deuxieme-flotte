@@ -1,6 +1,6 @@
 ---
 name: reconstruire-donnees
-description: Modifier ou corriger les données du jeu (cartes, sorts, items, monstres, groupes, drops, PNJ, téléports) via le convertisseur StarLoco→Araknemu et les mods SQL, puis reconstruire et vérifier la base araknemu_clean. À utiliser pour toute erreur de preload au boot, carte noire, sort cassé, monstre absent, ou ajout d'un mod de données.
+description: Modifier ou corriger les données du jeu (cartes, sorts, items, monstres, groupes, drops, PNJ, téléports) via le convertisseur StarLoco→Araknemu et les mods SQL, puis reconstruire et vérifier la base du jeu actif. À utiliser pour toute erreur de preload au boot, carte noire, sort cassé, monstre absent, ou ajout d'un mod de données.
 ---
 
 # Reconstruire les données du jeu
@@ -18,7 +18,7 @@ Lire d'abord `.claude/rules/conversion-donnees.md` (formats et pièges déjà co
 ## 2. Corriger dans le convertisseur (jamais en base)
 - Modifier `scripts/convert_starloco.py` : règle de nettoyage + compteur `stats.drop/fix` + **assertion**.
 - Ajout de contenu propre au serveur (pas une conversion) : `mods/sql/NNN-nom.sql` idempotent, sans
-  `ACCOUNT`/`PLAYER*`.
+  `ACCOUNT`/`PLAYER*`. Contenu d'un seul jeu : `flavors/<jeu>/` (`.claude/rules/flavors.md`).
 
 ## 3. Convertir et contrôler
 ```bash
@@ -27,8 +27,9 @@ shasum build/seed-araknemu.sql                 # relancer une 2e fois : même em
 ```
 Relire le diff de `docs/conversion-report.md` : les chiffres doivent bouger seulement là où on l'attend.
 
-## 4. Recharger la base (efface les personnages !)
-Demander d'abord à l'humain si des personnages existent (`make status`) et s'il accepte de les perdre.
+## 4. Recharger la base
+`make reload-data` (serveur arrêté) recharge les données en gardant les personnages : c'est le cas normal. La recréation complète
+ci-dessous **efface les personnages** : demander d'abord à l'humain si des personnages existent (`make status`) et s'il accepte de les perdre.
 ```bash
 make stop
 make reset-db          # ou ./scripts/reset-db.sh --no-convert si le seed est déjà à jour
@@ -38,7 +39,7 @@ Vérifier les `COUNT(*)` affichés par `reset-db.sh` par rapport au rapport.
 
 ## 5. Clés de cartes (rare)
 Uniquement si de nouvelles cartes client manquent de clé :
-`python3 scripts/recover_map_keys.py` (sans `-I`, ~15 min, en arrière-plan ; `--only 1234,5678` pour cibler ;
+`python3 scripts/recover_map_keys.py` (sans `-I`, ~15 min, en arrière-plan ; `--only 1234,5678` pour cibler, les autres lignes du CSV sont gardées ;
 `--benchmark N` pour mesurer sur des cartes à clé connue avant de changer l'algorithme). Puis reconvertir.
 
 ## 6. Clore
