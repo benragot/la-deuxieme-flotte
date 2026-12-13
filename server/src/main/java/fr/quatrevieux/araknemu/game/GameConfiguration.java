@@ -596,6 +596,15 @@ public final class GameConfiguration {
         }
 
         /**
+         * Average number of equipments given by each won fight, whatever the number of monsters (mod TemporiX)
+         * Added to {@link #equipmentDropChance()}. Not modified by {@link #dropRate()}.
+         * Default value : 0 (disabled)
+         */
+        public double equipmentDropPerFight() {
+            return Math.max(pool.decimal("fight.drop.equipment.perFight", 0), 0);
+        }
+
+        /**
          * Chance, in percent, for each defeated monster to drop a Dofus (mod TemporiX)
          * Not modified by {@link #dropRate()}.
          * Default value : 0 (disabled)

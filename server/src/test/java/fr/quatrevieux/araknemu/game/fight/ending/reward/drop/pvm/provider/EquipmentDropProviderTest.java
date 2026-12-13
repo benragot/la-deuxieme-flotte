@@ -199,6 +199,25 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     @Test
+    void perFightDoesNotDependOnTheNumberOfMonsters() throws Exception {
+        pool(equipment(9001, level));
+
+        final EquipmentDropProvider provider = provider(0, 1.5, 0, 0, 0);
+        final List<MonsterFighter> group = Arrays.asList(monsters.get(0), monsters.get(0), monsters.get(0), monsters.get(0));
+        int total = 0;
+
+        for (int i = 0; i < 1000; ++i) {
+            final int count = drop(provider, i % 2 == 0 ? monsters : group).createdItems().size();
+
+            assertBetween(1, 2, count); // at least one, always
+            total += count;
+        }
+
+        assertBetween(1400, 1600, total);
+        assertEquals(0, drop(provider, Collections.emptyList()).createdItems().size());
+    }
+
+    @Test
     void radiantChance() throws Exception {
         pool(equipment(9001, level));
 
@@ -347,12 +366,17 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     private EquipmentDropProvider provider(double equipment, double dofus, int dofusMinLevel, double radiant) {
+        return provider(equipment, 0, dofus, dofusMinLevel, radiant);
+    }
+
+    private EquipmentDropProvider provider(double equipment, double perFight, double dofus, int dofusMinLevel, double radiant) {
         return new EquipmentDropProvider(
             container.get(ItemService.class),
             container.get(ItemTemplateRepository.class),
             dropRepository,
             new RadiantItemFactory(container.get(ItemService.class), container.get(ItemTemplateRepository.class), container.get(ItemTypeRepository.class)),
             equipment,
+            perFight,
             dofus,
             dofusMinLevel,
             radiant,

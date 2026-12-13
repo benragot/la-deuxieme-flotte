@@ -55,6 +55,8 @@ import java.util.stream.Collectors;
  *   the highest item level. A monster without family can drop any equipment of the pool.
  * - With the Dofus chance (x5 for a boss), if the monster level is high enough, a Dofus of the pool
  *
+ * Each won fight also gives a fixed average number of equipments, picked from the families of the defeated monsters.
+ *
  * Each dropped item can be radiant, see {@link RadiantItemFactory}.
  * The item is given to one winner player, randomly chosen with a probability proportional to its prospection.
  * Summoned monsters give nothing.
@@ -71,6 +73,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     private final ItemService service;
     private final RadiantItemFactory radiantFactory;
     private final double equipmentChance;
+    private final double equipmentPerFight;
     private final double dofusChance;
     private final int dofusMinLevel;
     private final double radiantChance;
@@ -87,6 +90,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         EquipmentDropRepository dropRepository,
         RadiantItemFactory radiantFactory,
         double equipmentChance,
+        double equipmentPerFight,
         double dofusChance,
         int dofusMinLevel,
         double radiantChance,
@@ -95,6 +99,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         this.service = service;
         this.radiantFactory = radiantFactory;
         this.equipmentChance = equipmentChance;
+        this.equipmentPerFight = equipmentPerFight;
         this.dofusChance = dofusChance;
         this.dofusMinLevel = dofusMinLevel;
         this.radiantChance = radiantChance;
@@ -131,7 +136,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         final Map<Integer, List<Item>> won = new HashMap<>();
 
-        results.applyToLoosers(new MonsterDrops(players.winners, won));
+        results.applyToLoosers(new MonsterDrops(players.winners, won)).giveFightEquipments();
 
         return won.isEmpty() ? DropRewardProvider.Scope.NOOP : reward -> {
             final List<Item> items = won.get(reward.fighter().id());
@@ -172,7 +177,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         });
 
         if (equipments.isEmpty() && dofus.isEmpty()) {
-            if (equipmentChance > 0 || dofusChance > 0) {
+            if (equipmentChance > 0 || equipmentPerFight > 0 || dofusChance > 0) {
                 logger.warn("Equipment drop is enabled but the table EQUIPMENT_DROP is missing or empty : no equipment will be dropped");
             }
 
@@ -265,6 +270,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     private final class MonsterDrops implements FighterOperation {
         private final List<PlayerFighter> winners;
         private final Map<Integer, List<Item>> won;
+        private final List<MonsterFighter> defeated = new ArrayList<>();
 
         private MonsterDrops(List<PlayerFighter> winners, Map<Integer, List<Item>> won) {
             this.winners = winners;
@@ -273,12 +279,32 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         @Override
         public void onMonster(MonsterFighter fighter) {
+            defeated.add(fighter);
+
             if (!equipments.isEmpty() && roll(equipmentChance)) {
                 give(pickEquipment(fighter.monster().id(), fighter.level()));
             }
 
             if (!dofus.isEmpty() && fighter.level() >= dofusMinLevel && roll(Math.min(dofusChance * (boss(fighter) ? BOSS_MULTIPLIER : 1), 100))) {
                 give(random.of(dofus));
+            }
+        }
+
+        /**
+         * Equipments given once per fight, whatever the number of monsters : 1.5 = one, and a second one every other fight
+         */
+        private void giveFightEquipments() {
+            if (equipments.isEmpty() || defeated.isEmpty()) {
+                return;
+            }
+
+            final int guaranteed = (int) equipmentPerFight;
+            final int count = guaranteed + (roll((equipmentPerFight - guaranteed) * 100) ? 1 : 0);
+
+            for (int i = 0; i < count; ++i) {
+                final MonsterFighter monster = random.of(defeated);
+
+                give(pickEquipment(monster.monster().id(), monster.level()));
             }
         }
 
