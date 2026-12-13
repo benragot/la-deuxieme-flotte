@@ -180,7 +180,7 @@ class GameConfigurationTest extends GameBaseCase {
         assertFalse(configuration.player().crusherEnabled());
         assertEquals(0, configuration.player().infinityShieldItem());
         assertEquals(0, configuration.fight().equipmentDropChance());
-        assertEquals(0, configuration.fight().equipmentDropPerFight());
+        assertEquals(0, configuration.fight().dofusRadiantChance());
         assertEquals(0, configuration.fight().dofusDropChance());
         assertEquals(30, configuration.fight().dofusDropMinLevel());
         assertEquals(0, configuration.fight().radiantChance());
@@ -191,7 +191,7 @@ class GameConfigurationTest extends GameBaseCase {
         setConfigValue("player.crusher.enabled", "true");
         setConfigValue("player.infinityShield.item", "50001");
         setConfigValue("fight.drop.equipment.chance", "5");
-        setConfigValue("fight.drop.equipment.perFight", "1.5");
+        setConfigValue("fight.drop.dofus.radiantChance", "1.5");
         setConfigValue("fight.drop.dofus.chance", "0.2");
         setConfigValue("fight.drop.radiant.chance", "-1");
         setConfigValue("fight.resistance.maxPercent", "50");
@@ -201,7 +201,7 @@ class GameConfigurationTest extends GameBaseCase {
         assertTrue(configuration.player().crusherEnabled());
         assertEquals(50001, configuration.player().infinityShieldItem());
         assertEquals(5, configuration.fight().equipmentDropChance());
-        assertEquals(1.5, configuration.fight().equipmentDropPerFight());
+        assertEquals(1.5, configuration.fight().dofusRadiantChance());
         assertEquals(.2, configuration.fight().dofusDropChance());
         assertEquals(0, configuration.fight().radiantChance());
         assertEquals(50, configuration.fight().maxPlayerResistance());

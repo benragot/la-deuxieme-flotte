@@ -181,7 +181,7 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   Écran de fin de combat : `modèle~quantité` seulement, donc jamais de nom doré là → message de chat (`AddItems`).
   Plafond de résistance : `PlayerFighterCharacteristics#get` est le seul point de vérité.
   Dofus : seulement sur les boss de donjon, dans leur salle (champ `boss` de `data/dungeons.json` -> table `DUNGEON_BOSS`,
-  `build_dungeons.py`) ; équipements par combat proportionnels à la prospection (`EQUIPMENT_DROP_PER_FIGHT`, 13/12).
+  `build_dungeons.py`) ; équipements : `EQUIPMENT_DROP` % par objet possible et par monstre, x prospection/100 (13/12).
 
 - **La Deuxième Flotte, île 1 (30/11)** : `flavors/flotte/content/ile-de-la-ferraille.json` (+ dossier de design `.md`).
   Les classes démarrent sur l'île (ex-île des Wabbits, carte 819 case 175) : `PLAYER_RACE` est la seule table `PLAYER*`

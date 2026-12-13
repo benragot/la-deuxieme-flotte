@@ -587,22 +587,13 @@ public final class GameConfiguration {
         }
 
         /**
-         * Chance, in percent, for each defeated monster to drop an equipment near to its level (mod TemporiX)
+         * Chance, in percent, to drop each equipment near to the level of a defeated monster (mod TemporiX)
+         * For 100 of prospection : multiplied by the prospection of the winner / 100.
          * Not modified by {@link #dropRate()}.
          * Default value : 0 (disabled, only the drops of the monsters are used)
          */
         public double equipmentDropChance() {
             return Math.max(pool.decimal("fight.drop.equipment.chance", 0), 0);
-        }
-
-        /**
-         * Average number of equipments given to each winner by a won fight, for each 100 of its prospection (mod TemporiX)
-         * Does not depend on the number of monsters.
-         * Added to {@link #equipmentDropChance()}. Not modified by {@link #dropRate()}.
-         * Default value : 0 (disabled)
-         */
-        public double equipmentDropPerFight() {
-            return Math.max(pool.decimal("fight.drop.equipment.perFight", 0), 0);
         }
 
         /**
@@ -615,6 +606,15 @@ public final class GameConfiguration {
         }
 
         /**
+         * Chance, in percent, for each defeated dungeon boss to drop a radiant Dofus (mod TemporiX)
+         * This is a part of {@link #dofusDropChance()} : with 4 and 1, 4% of Dofus, including 1% of radiant ones.
+         * Default value : 0 (disabled)
+         */
+        public double dofusRadiantChance() {
+            return Math.max(pool.decimal("fight.drop.dofus.radiantChance", 0), 0);
+        }
+
+        /**
          * Minimal level of the monsters which can drop a Dofus, see {@link #dofusDropChance()}
          * Default value : 30
          */
@@ -623,7 +623,7 @@ public final class GameConfiguration {
         }
 
         /**
-         * Chance, in percent, for a dropped equipment or Dofus to be "radiant" (mod TemporiX) :
+         * Chance, in percent, for a dropped equipment, or a Dofus of the normal loot, to be "radiant" (mod TemporiX) :
          * perfect stats, multiplied by 1.5
          * Default value : 0 (disabled)
          */

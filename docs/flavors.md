@@ -343,10 +343,10 @@ Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temp
 |---|---|---|
 | XP et drop x15, réapparition x6, 25 000 pods de base | `RATE_XP`, `RATE_DROP`, `RESPAWN_SPEED`, `sql/010-base.sql` | natif |
 | 33 zaaps gratuits, découverts en passant sur leur carte, même super-zone | `ZAAPS` | `game/exploration/waypoint`, table `PLAYER_WAYPOINT` |
-| 1,5 équipement en moyenne par combat gagné pour 100 de prospection (200 -> 3, 300 -> 4,5), plus 5 % par monstre battu, à ± 10 niveaux, parmi ceux de leur famille (guide : `docs/temporix-drops.md`) | `EQUIPMENT_DROP_PER_FIGHT` (nombre moyen pour 100 de prospection), `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
+| Chaque équipement de la famille du monstre (± 10 niveaux, une douzaine en moyenne) a 3,5 % de chance de tomber par monstre battu, pour 100 de prospection (200 -> 7 %) : environ 1,7 par combat contre 4 monstres (guide : `docs/temporix-drops.md`) | `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
 | Aucun butin ne demande plus de 100 de prospection (12/12) | aucune (données) | `flavors/temporix/sql/030-drop-discernment.sql` |
-| Dofus : seulement sur les boss de donjon (niveau 30+), 1 % par boss (13/12) | `DOFUS_DROP`, `DOFUS_DROP_MIN_LEVEL` | idem ; table `DUNGEON_BOSS`, champ `boss` de `data/dungeons.json` (`build_dungeons.py`) |
-| 1 objet tombé sur 10 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
+| Dofus : seulement sur les boss de donjon (niveau 30+), 4 % par boss, dont 1 % de Dofus rayonnants | `DOFUS_DROP`, `DOFUS_RADIANT`, `DOFUS_DROP_MIN_LEVEL` | idem ; table `DUNGEON_BOSS`, champ `boss` de `data/dungeons.json` (`build_dungeons.py`) |
+| 1 équipement tombé sur 100 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
 | Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes | `CRUSHER` | `game/exploration/crusher` |

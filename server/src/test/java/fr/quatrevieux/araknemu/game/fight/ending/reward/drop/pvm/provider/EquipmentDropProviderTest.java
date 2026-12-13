@@ -80,6 +80,7 @@ class EquipmentDropProviderTest extends FightBaseCase {
 
         monsters = new ArrayList<>(Collections.singletonList(level60Monster(fight.team(1))));
         level = 60;
+        player.fighter().characteristics().alterDiscernment(100 - player.fighter().characteristics().discernment());
         logger = Mockito.mock(Logger.class);
         dropRepository = container.get(EquipmentDropRepository.class);
         dropRepository.initialize();
@@ -185,45 +186,52 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     @Test
-    void perFightIsProportionalToTheProspection() throws Exception {
-        pool(equipment(9001, level));
+    void eachItemOfEachMonsterIsRolledWithTheProspection() throws Exception {
+        pool(equipment(9001, level), equipment(9002, level), equipment(9003, level), equipment(9004, level));
 
-        final EquipmentDropProvider provider = provider(0, 1.5, 0, 0, 0);
-        final List<MonsterFighter> group = Arrays.asList(monsters.get(0), monsters.get(0), monsters.get(0), monsters.get(0));
+        final EquipmentDropProvider provider = provider(5, 0, 0, 0);
+        final List<MonsterFighter> group = Arrays.asList(monsters.get(0), monsters.get(0), monsters.get(0));
 
         for (int prospection : new int[] {0, 100, 200, 300}) {
             player.fighter().characteristics().alterDiscernment(prospection - player.fighter().characteristics().discernment());
 
-            final int expected = prospection * 15; // 1000 fights x 1.5 for each 100
+            final int expected = prospection * 6; // 1000 fights x 3 monsters x 4 items x 5%, for each 100
 
-            // The number of monsters changes nothing
-            assertBetween(expected - 100, expected + 100, dropAll(provider, 1000).size());
-            assertBetween(expected - 100, expected + 100, dropAll(provider, 1000, group).size());
+            assertBetween(expected - 200, expected + 200, dropAll(provider, 1000, group).size());
         }
-
-        assertEquals(0, drop(provider, Collections.emptyList()).createdItems().size());
     }
 
     @Test
-    void perFightGivesToEachWinnerAccordingToItsOwnProspection() throws Exception {
+    void eachWinnerUsesItsOwnProspection() throws Exception {
         pool(equipment(9001, level));
 
         final PlayerFighter first = player.fighter();
         final PlayerFighter second = makePlayerFighter(other);
 
-        first.characteristics().alterDiscernment(200 - first.characteristics().discernment());
-        second.characteristics().alterDiscernment(400 - second.characteristics().discernment());
+        first.characteristics().alterDiscernment(-first.characteristics().discernment());
+        second.characteristics().alterDiscernment(200 - second.characteristics().discernment());
 
         final EndFightResults results = new EndFightResults(fight, Arrays.asList(first, second), Collections.singletonList(monsters.get(0)));
-        final DropRewardProvider.Scope scope = provider(0, 1.5, 0, 0, 0).initialize(results);
+        final DropRewardProvider.Scope scope = provider(50, 0, 0, 0).initialize(results);
         final DropReward r1 = new DropReward(RewardType.WINNER, first, Collections.emptyList());
         final DropReward r2 = new DropReward(RewardType.WINNER, second, Collections.emptyList());
 
         scope.provide(r1);
         scope.provide(r2);
 
-        assertEquals(3, r1.createdItems().size());
-        assertEquals(6, r2.createdItems().size());
+        assertEquals(0, r1.createdItems().size());
+        assertEquals(1, r2.createdItems().size());
+    }
+
+    @Test
+    void dofusRadiantChanceIsAPartOfTheDofusChance() throws Exception {
+        pool(dofus(9101, 6));
+        dropRepository.addBoss(fight.map().id(), 9999);
+
+        final List<Item> items = dropAll(provider(0, 40, 10, 1, 100), 2000);
+
+        assertBetween(700, 900, items.size()); // 2000 x 40%
+        assertBetween(140, 260, (int) items.stream().filter(RadiantItemFactory::isRadiant).count()); // 2000 x 10%
     }
 
     @Test
@@ -332,8 +340,9 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     @Test
-    void winnerIsChosenByProspection() throws Exception {
-        pool(equipment(9001, level));
+    void dofusWinnerIsChosenByProspection() throws Exception {
+        pool(dofus(9101, 6));
+        dropRepository.addBoss(fight.map().id(), 9999);
 
         final PlayerFighter first = player.fighter();
         final PlayerFighter second = makePlayerFighter(other);
@@ -341,7 +350,7 @@ class EquipmentDropProviderTest extends FightBaseCase {
         first.characteristics().alterDiscernment(100 - first.characteristics().discernment());
         second.characteristics().alterDiscernment(300 - second.characteristics().discernment());
 
-        final EquipmentDropProvider provider = provider(100, 0, 0, 0);
+        final EquipmentDropProvider provider = provider(0, 100, 0, 0);
         final EndFightResults results = new EndFightResults(fight, Arrays.asList(first, second), Collections.singletonList(monsters.get(0)));
 
         int firstCount = 0;
@@ -378,18 +387,18 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     private EquipmentDropProvider provider(double equipment, double dofus, int dofusMinLevel, double radiant) {
-        return provider(equipment, 0, dofus, dofusMinLevel, radiant);
+        return provider(equipment, dofus, 0, dofusMinLevel, radiant);
     }
 
-    private EquipmentDropProvider provider(double equipment, double perFight, double dofus, int dofusMinLevel, double radiant) {
+    private EquipmentDropProvider provider(double equipment, double dofus, double dofusRadiant, int dofusMinLevel, double radiant) {
         return new EquipmentDropProvider(
             container.get(ItemService.class),
             container.get(ItemTemplateRepository.class),
             dropRepository,
             new RadiantItemFactory(container.get(ItemService.class), container.get(ItemTemplateRepository.class), container.get(ItemTypeRepository.class)),
             equipment,
-            perFight,
             dofus,
+            dofusRadiant,
             dofusMinLevel,
             radiant,
             logger

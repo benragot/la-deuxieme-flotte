@@ -1017,7 +1017,7 @@ public final class GameModule implements ContainerModule {
                 ));
 
                 // Mod TemporiX : equipments and Dofus dropped on each defeated monster
-                if (fightConfiguration.equipmentDropChance() > 0 || fightConfiguration.equipmentDropPerFight() > 0 || fightConfiguration.dofusDropChance() > 0) {
+                if (fightConfiguration.equipmentDropChance() > 0 || fightConfiguration.dofusDropChance() > 0) {
                     providers.add(
                         new EquipmentDropProvider(
                             container.get(ItemService.class),
@@ -1025,8 +1025,8 @@ public final class GameModule implements ContainerModule {
                             container.get(EquipmentDropRepository.class),
                             radiantFactory,
                             fightConfiguration.equipmentDropChance(),
-                            fightConfiguration.equipmentDropPerFight(),
                             fightConfiguration.dofusDropChance(),
+                            fightConfiguration.dofusRadiantChance(),
                             fightConfiguration.dofusDropMinLevel(),
                             fightConfiguration.radiantChance(),
                             container.get(Logger.class)

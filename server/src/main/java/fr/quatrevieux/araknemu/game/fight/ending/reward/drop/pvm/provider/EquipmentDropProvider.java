@@ -34,7 +34,6 @@ import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.item.SuperType;
 import org.apache.logging.log4j.Logger;
-import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,16 +50,14 @@ import java.util.stream.Collectors;
  * Drop equipments and Dofus on each defeated monster (mod TemporiX)
  *
  * For each monster :
- * - With the equipment chance, an equipment of the family of the monster whose level is in [monster level - 10, monster level + 10]
+ * - For each winner, each equipment of the family of the monster whose level is in [monster level - 10, monster level + 10]
+ *   is dropped with the equipment chance, multiplied by the prospection of the winner / 100
  *   (the lower bound is extended by steps of 5 when there is no item in this range). The level of the monster is limited to
  *   the highest item level. A monster without family can drop any equipment of the pool.
  * - If it is a dungeon boss, in its room, whose level is high enough : with the Dofus chance, a Dofus of the pool
  *
- * Each winner also gets, per won fight, an average number of equipments proportional to its prospection,
- * picked from the families of the defeated monsters.
- *
- * Each dropped item can be radiant, see {@link RadiantItemFactory}.
- * The item is given to one winner player, randomly chosen with a probability proportional to its prospection.
+ * Each dropped equipment can be radiant, see {@link RadiantItemFactory}. The radiant Dofus chance is a part of the Dofus chance.
+ * The Dofus is given to one winner player, randomly chosen with a probability proportional to its prospection.
  * Summoned monsters give nothing.
  *
  * The pool is loaded and checked once, on construction : each template must be creatable, serializable and reloadable,
@@ -74,7 +71,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     private final ItemService service;
     private final RadiantItemFactory radiantFactory;
     private final double equipmentChance;
-    private final double equipmentPerFight;
+    private final double dofusRadiantChance;
     private final double dofusChance;
     private final int dofusMinLevel;
     private final double radiantChance;
@@ -92,8 +89,8 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         EquipmentDropRepository dropRepository,
         RadiantItemFactory radiantFactory,
         double equipmentChance,
-        double equipmentPerFight,
         double dofusChance,
+        double dofusRadiantChance,
         int dofusMinLevel,
         double radiantChance,
         Logger logger
@@ -101,7 +98,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         this.service = service;
         this.radiantFactory = radiantFactory;
         this.equipmentChance = equipmentChance;
-        this.equipmentPerFight = equipmentPerFight;
+        this.dofusRadiantChance = dofusRadiantChance;
         this.dofusChance = dofusChance;
         this.dofusMinLevel = dofusMinLevel;
         this.radiantChance = radiantChance;
@@ -139,7 +136,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         final Map<Integer, List<Item>> won = new HashMap<>();
 
-        results.applyToLoosers(new MonsterDrops(players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList()))).giveFightEquipments();
+        results.applyToLoosers(new MonsterDrops(players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList())));
 
         return won.isEmpty() ? DropRewardProvider.Scope.NOOP : reward -> {
             final List<Item> items = won.get(reward.fighter().id());
@@ -184,7 +181,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         }
 
         if (equipments.isEmpty() && dofus.isEmpty()) {
-            if (equipmentChance > 0 || equipmentPerFight > 0 || dofusChance > 0) {
+            if (equipmentChance > 0 || dofusChance > 0) {
                 logger.warn("Equipment drop is enabled but the table EQUIPMENT_DROP is missing or empty : no equipment will be dropped");
             }
 
@@ -218,22 +215,22 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         }
     }
 
-    private @Nullable ItemTemplate pickEquipment(int monsterId, int monsterLevel) {
-        final List<ItemTemplate> candidates = equipmentsByMonster.getOrDefault(monsterId, equipments);
+    private List<ItemTemplate> candidates(int monsterId, int monsterLevel) {
+        final List<ItemTemplate> items = equipmentsByMonster.getOrDefault(monsterId, equipments);
         final int level = Math.min(monsterLevel, equipments.get(equipments.size() - 1).level());
         final int high = level + LEVEL_ABOVE;
         int low = level - LEVEL_BELOW;
 
         while (true) {
-            final int from = firstIndexAtLeast(candidates, low);
-            final int to = firstIndexAtLeast(candidates, high + 1);
+            final int from = firstIndexAtLeast(items, low);
+            final int to = firstIndexAtLeast(items, high + 1);
 
             if (to > from) {
-                return candidates.get(from + random.nextInt(to - from));
+                return items.subList(from, to);
             }
 
             if (from == 0) {
-                return null; // Nothing below the range : extending the bound is useless
+                return Collections.emptyList(); // Nothing below the range : extending the bound is useless
             }
 
             low -= LEVEL_STEP;
@@ -261,10 +258,6 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         return percent > 0 && random.decimal(100) < percent;
     }
 
-    private Item generate(ItemTemplate template) {
-        return roll(radiantChance) ? radiantFactory.create(template) : service.create(template, false);
-    }
-
     private static final class CollectPlayers implements FighterOperation {
         private final List<PlayerFighter> winners = new ArrayList<>();
 
@@ -278,7 +271,6 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         private final List<PlayerFighter> winners;
         private final Map<Integer, List<Item>> won;
         private final Collection<Integer> bosses;
-        private final List<MonsterFighter> defeated = new ArrayList<>();
 
         private MonsterDrops(List<PlayerFighter> winners, Map<Integer, List<Item>> won, Collection<Integer> bosses) {
             this.winners = winners;
@@ -288,46 +280,24 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         @Override
         public void onMonster(MonsterFighter fighter) {
-            defeated.add(fighter);
-
-            if (!equipments.isEmpty() && roll(equipmentChance)) {
-                give(pickEquipment(fighter.monster().id(), fighter.level()), pickWinner());
+            if (!equipments.isEmpty()) {
+                for (ItemTemplate template : candidates(fighter.monster().id(), fighter.level())) {
+                    for (PlayerFighter winner : winners) {
+                        if (roll(equipmentChance * winner.characteristics().discernment() / 100)) {
+                            give(template, winner, roll(radiantChance));
+                        }
+                    }
+                }
             }
 
             if (!dofus.isEmpty() && bosses.contains(fighter.monster().id()) && fighter.level() >= dofusMinLevel && roll(dofusChance)) {
-                give(random.of(dofus), pickWinner());
+                give(random.of(dofus), pickWinner(), roll(100 * dofusRadiantChance / dofusChance));
             }
         }
 
-        /**
-         * Equipments given once per fight to each winner, whatever the number of monsters, for each 100 of its prospection :
-         * with 1.5, 100 = one or two, 200 = three, 300 = four or five
-         */
-        private void giveFightEquipments() {
-            if (equipments.isEmpty() || defeated.isEmpty()) {
-                return;
-            }
-
-            for (PlayerFighter winner : winners) {
-                final double average = equipmentPerFight * winner.characteristics().discernment() / 100;
-                final int guaranteed = (int) average;
-                final int count = guaranteed + (roll((average - guaranteed) * 100) ? 1 : 0);
-
-                for (int i = 0; i < count; ++i) {
-                    final MonsterFighter monster = random.of(defeated);
-
-                    give(pickEquipment(monster.monster().id(), monster.level()), winner);
-                }
-            }
-        }
-
-        private void give(@Nullable ItemTemplate template, PlayerFighter winner) {
-            if (template == null) {
-                return;
-            }
-
+        private void give(ItemTemplate template, PlayerFighter winner, boolean radiant) {
             try {
-                won.computeIfAbsent(winner.id(), id -> new ArrayList<>()).add(generate(template));
+                won.computeIfAbsent(winner.id(), id -> new ArrayList<>()).add(radiant ? radiantFactory.create(template) : service.create(template, false));
             } catch (Exception e) {
                 logger.error("Failed to create the dropped equipment " + template.id(), e);
             }
