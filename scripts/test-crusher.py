@@ -17,30 +17,24 @@ Les équipements viennent de la table de drops (EQUIPMENT_DROP) ; --items id,id,
 """
 from __future__ import annotations
 
-import argparse
 import os
-import re
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import Bot  # noqa: E402
-from dofusbot.world import GameMap, World  # noqa: E402
+from dofusbot import db, net, testkit  # noqa: E402
+from dofusbot.db import fixed_effects  # noqa: E402
+from dofusbot.world import GameMap  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
-RUNE_TABLE = ROOT / "server/src/main/java/fr/quatrevieux/araknemu/game/exploration/crusher/RuneTable.java"
 CRUSHER_MAP, CRUSHER_CELL, SKILL = 2051, 257, 181
 DEFAULT_ITEMS = "892,1497,6500,6804,8273"  # niveaux 4, 30, 60, 100, 100
 EQUIPMENT_TYPES = (1, 9, 10, 11, 16, 17)
 
 
-def rune_table() -> tuple[dict[int, tuple[int, float]], dict[str, float], dict[str, float]]:
+def rune_weights() -> tuple[dict[int, tuple[int, float]], dict[str, float], dict[str, float]]:
     """(rune -> (bonus, poids), poids par point selon l'identifiant d'effet hexadécimal, poids de la rune de base)."""
-    runes = {int(i): (int(b), int(w) / 100) for i, b, w in
-             re.findall(r"add\((\d+), (?:Effect\.\w+|null), (\d+), (\d+)\);", RUNE_TABLE.read_text())}
+    runes = {rune: (bonus, weight / 100) for rune, (bonus, weight) in testkit.rune_table().items()}
     unit: dict[str, float] = {}
     base: dict[str, float] = {}
     for rid, effects in db.query(f"SELECT ITEM_TEMPLATE_ID, ITEM_EFFECTS FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID IN ({','.join(map(str, runes))})"):
@@ -52,17 +46,6 @@ def rune_table() -> tuple[dict[int, tuple[int, float]], dict[str, float], dict[s
     unit["70"] = unit["79"]  # effet 112 (ancien dommages) = dommages
     base["70"] = base["79"]
     return runes, unit, base
-
-
-def fixed_effects(effects: str) -> str:
-    """Jet maximal, valeurs fixes (comme give-items.py --with-effects)."""
-    out = []
-    for e in filter(None, effects.split(",")):
-        f = e.split("#")
-        if len(f) >= 3 and f[2] not in ("", "0"):
-            f = [f[0], f[2], "0", "0", f"0d0+{int(f[2], 16)}"]
-        out.append("#".join(f))
-    return ",".join(out)
 
 
 def bonus_weight(effects: str, unit: dict[str, float], base: dict[str, float]) -> tuple[float, float]:
@@ -77,26 +60,14 @@ def bonus_weight(effects: str, unit: dict[str, float], base: dict[str, float]) -
 
 
 def main() -> int:  # noqa: C901
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = testkit.parser(__doc__)
     ap.add_argument("--items", default=DEFAULT_ITEMS, help="modèles d'équipements du tour 1 (ids séparés par des virgules)")
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bug-Testeur")
-    ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
-    t0 = time.monotonic()
+    db.require_test()
+    log = testkit.logger()
+    problems, check = testkit.checker(log)
 
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):4d}s] {msg}", flush=True)
-
-    problems: list[str] = []
-
-    def check(ok: bool, msg: str) -> None:
-        log(("ok   " if ok else "ÉCHEC ") + msg)
-        if not ok:
-            problems.append(msg)
-
-    runes, unit, base = rune_table()
+    runes, unit, base = rune_weights()
     round1 = [int(i) for i in args.items.split(",")]
     templates = {int(r[0]): r for r in db.query(
         "SELECT ITEM_TEMPLATE_ID, ITEM_TYPE, ITEM_NAME, ITEM_LEVEL, IFNULL(ITEM_EFFECTS, '') FROM ITEM_TEMPLATE "
@@ -117,15 +88,8 @@ def main() -> int:  # noqa: C901
         raise SystemExit("aucune arme sans bonus trouvée dans la base")
     log(f"à refuser : Dofus {dofus}, ressource {resource}, arme sans bonus {weapon}")
 
-    if db.ensure_account(args.user, args.password):
-        log(f"compte {args.user} créé")
-
     # --- 0. le personnage existe ; hors ligne, on le place et on lui donne ses objets
-    conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-    player_id, _ = net.select_or_create(conn, args.name)
-    conn.close()
-    pid = int(player_id)
-    time.sleep(3)  # enregistrement du personnage à la déconnexion
+    pid = testkit.prepare_character(args, log)
 
     crusher = GameMap.load(CRUSHER_MAP)
     start = min((c for c in crusher.walkable if c not in crusher.triggers), key=lambda c: (crusher.distance(c, CRUSHER_CELL), c))
@@ -152,27 +116,12 @@ def main() -> int:  # noqa: C901
         return sum(runes[t][1] * q for t, q in found.items()), found
 
     try:
-        conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-        _, ask = net.select_or_create(conn, args.name)
-        bot = Bot(conn, player_id, World(), log=log)
         seen: list[str] = []
-        base_on_packet = bot.on_packet
-
-        def on_packet(p: str) -> None:
-            seen.append(p)
-            base_on_packet(p)
-
-        bot.on_packet = on_packet
-        bot.on_packet(ask)
-        bot.enter_game()
-        bot.drain(1.0)
+        bot = testkit.connect(args, log, capture=seen)
         check(bot.map.id == CRUSHER_MAP, f"carte {bot.map.id} à l'entrée en jeu (attendu {CRUSHER_MAP})")
 
         def open_window() -> None:
-            near = sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, CRUSHER_CELL))
-            for c in near[:4]:
-                if bot.move_to(c):
-                    break
+            bot.approach(CRUSHER_CELL)
             seen.clear()
             bot.c.send(f"GA500{CRUSHER_CELL};{SKILL}")
             got = bot.wait("ECK", timeout=5)
@@ -271,14 +220,8 @@ def main() -> int:  # noqa: C901
         bot.wait("EV", timeout=5)
         bot.c.close()
     except net.ProtocolError as e:
-        print(f"ÉCHEC : {e}")
-        return 1
-
-    if problems:
-        print("ÉCHEC : " + " ; ".join(problems))
-        return 1
-    print("OK : concasseur (fenêtre, refus, casse, runes, pile partielle, fermeture)")
-    return 0
+        problems.append(str(e))
+    return testkit.finish(problems, "concasseur (fenêtre, refus, casse, runes, pile partielle, fermeture)")
 
 
 if __name__ == "__main__":

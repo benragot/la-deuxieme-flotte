@@ -62,14 +62,7 @@ public final class DialogService implements PreloadableService {
     private final Map<Integer, Response> responses = new ConcurrentHashMap<>();
 
     public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger) {
-        this(questionRepository, responseActionRepository, actionFactories, parametersResolver, logger, false);
-    }
-
-    /**
-     * @param conditionsEnabled Evaluate questions conditions (NPC_QUESTION.CONDITIONS, see DialogCondition) ?
-     */
-    public DialogService(QuestionRepository questionRepository, ResponseActionRepository responseActionRepository, ActionFactory[] actionFactories, ParametersResolver parametersResolver, Logger logger, boolean conditionsEnabled) {
-        this(questionRepository, responseActionRepository, actionFactories, parametersResolver, logger, conditionsEnabled, null);
+        this(questionRepository, responseActionRepository, actionFactories, parametersResolver, logger, false, null);
     }
 
     /**

@@ -15,37 +15,30 @@ Usage (serveur lancé) :
 """
 from __future__ import annotations
 
-import argparse
 import os
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import SPRITE_NPC, Bot  # noqa: E402
-from dofusbot.world import World  # noqa: E402
+from dofusbot import db, net, testkit  # noqa: E402
 
 LEARN_SPELL = "25c"
 
 
 def main() -> int:  # noqa: C901
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = testkit.parser(__doc__)
     ap.add_argument("--npc", type=int, required=True, help="modèle du PNJ marchand (NPC_TEMPLATE_ID)")
     ap.add_argument("--buy", type=int, help="objet à acheter (modèle)")
     ap.add_argument("--expect-refused", action="store_true", help="le parchemin doit être refusé (autre classe)")
     ap.add_argument("--sell", type=int, help="ressource à revendre (modèle, déjà dans l'inventaire)")
     ap.add_argument("--sell-qty", type=int, default=5)
     ap.add_argument("--sell-rate", type=float, default=1.0, help="economy.npc.resourceSellPriceMultiplier attendu")
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bug-Testeur")
-    ap.add_argument("-v", "--verbose", action="store_true", help="affiche tous les paquets")
     args = ap.parse_args()
-    t0 = time.monotonic()
-
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):4d}s] {msg}", flush=True)
+    if not (args.buy or args.sell):
+        ap.error("--buy ou --sell requis : ouvrir la boutique ne vérifie rien")
+    if args.expect_refused and not args.buy:
+        ap.error("--expect-refused exige --buy")
+    log = testkit.logger()
 
     npcs = [(int(m), int(c)) for m, c in db.query(f"SELECT MAP_ID, CELL_ID FROM NPC WHERE NPC_TEMPLATE_ID = {args.npc}")]
     if not npcs:
@@ -57,27 +50,18 @@ def main() -> int:  # noqa: C901
     if args.buy:
         eff = [e.split("#") for e in prices[args.buy][1].split(",") if e.startswith(LEARN_SPELL + "#")]
         spell = int(eff[0][3], 16) if eff else None
+        if args.expect_refused and spell is None:
+            raise SystemExit(f"objet {args.buy} : pas un parchemin de sort, --expect-refused ne vérifierait rien")
     problems = []
-    if db.ensure_account(args.user, args.password):
-        log(f"compte {args.user} créé")
     try:
-        conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-        player_id, ask = net.select_or_create(conn, args.name)
-        bot = Bot(conn, player_id, World(), log=log)
-        bot.on_packet(ask)
-        bot.enter_game()
-        bot.drain(1.0)
+        bot = testkit.connect(args, log)
         npc_maps = {m for m, _ in npcs}
         if bot.map.id not in npc_maps:
             log(f"trajet carte {bot.map.id} -> {sorted(npc_maps)}")
             if not bot.travel(npc_maps):
                 print(f"ÉCHEC : carte du PNJ {sorted(npc_maps)} inatteignable depuis {bot.map.id}")
                 return 1
-        npc = next((sid for sid, (_, t, name) in bot.sprites.items()
-                    if t == SPRITE_NPC and name.isdigit() and int(name) == args.npc), None)
-        if npc is None:
-            print(f"ÉCHEC : PNJ {args.npc} absent des sprites de la carte {bot.map.id}")
-            return 1
+        npc = bot.go_npc(args.npc)
         log(f"PNJ {args.npc} (sprite {npc}) carte {bot.map.id} ; kamas {bot.kamas}")
 
         def open_store() -> list[int]:
@@ -113,34 +97,33 @@ def main() -> int:  # noqa: C901
                 bot.drain(1.0)
                 expected = int(args.sell_rate * prices[args.sell][0]) * args.sell_qty
                 log(f"revente {args.sell_qty} × {args.sell} : {p}, gagné {bot.kamas - before} (attendu {expected})")
-                if bot.kamas - before != expected:
-                    problems.append(f"revente {args.sell} : gagné {bot.kamas - before}, attendu {expected}")
+                if not p.startswith("ESK") or bot.kamas - before != expected:
+                    problems.append(f"revente {args.sell} : {p}, gagné {bot.kamas - before}, attendu {expected}")
         bot.c.send("EV")
         bot.drain(1.0)
         if args.buy and spell is not None and not problems:
             scroll = next((i for i in bot.items.values() if i.template == args.buy), None)
             had = spell in bot.spells
+            bot.capture = []
             bot.c.send(f"OU{scroll.id}|")
             bot.drain(2.0)
             learned = spell in bot.spells
             still = scroll.id in bot.items
             log(f"parchemin {args.buy} (sort {spell}) : sort appris {learned} (avant {had}), parchemin gardé {still}")
-            if args.expect_refused and (learned and not had or not still):
-                problems.append(f"parchemin {args.buy} accepté alors qu'il devait être refusé")
+            if args.expect_refused and had:
+                problems.append(f"sort {spell} déjà connu : le refus ne prouverait rien sur la condition de classe")
+            elif args.expect_refused and (learned or not still or not any(p.startswith("Im17;") for p in bot.capture)):
+                problems.append(f"parchemin {args.buy} : refus Im17 attendu, parchemin gardé {still}, sort appris {learned}")
             if not args.expect_refused and (not learned or still):
                 problems.append(f"parchemin {args.buy} : sort {spell} non appris ou parchemin non consommé")
         bot.c.close()
     except net.ProtocolError as e:
-        print(f"ÉCHEC : {e}")
-        return 1
-    if problems:
-        print("ÉCHEC : " + " ; ".join(problems))
-        return 1
-    print("OK : boutique du PNJ %d" % args.npc
-          + (f", achat {args.buy}" if args.buy else "")
-          + (f" ({'refusé' if args.expect_refused else 'sort ' + str(spell) + ' appris'})" if spell else "")
-          + (f", revente {args.sell}" if args.sell else ""))
-    return 0
+        problems.append(str(e))
+    return testkit.finish(
+        problems, f"boutique du PNJ {args.npc}"
+        + (f", achat {args.buy}" if args.buy else "")
+        + (f" ({'refusé' if args.expect_refused else 'sort ' + str(spell) + ' appris'})" if spell else "")
+        + (f", revente {args.sell}" if args.sell else ""))
 
 
 if __name__ == "__main__":

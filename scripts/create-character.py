@@ -22,21 +22,16 @@ Usage : python3 -I scripts/create-character.py [--name "The Lynx"] [--account te
 """
 import argparse
 import re
-import os
-import socket
-import struct
 import subprocess
 import sys
-import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JAVA = ROOT / "server/src/main/java/fr/quatrevieux/araknemu"
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from dofusbot.flavor import active_db  # noqa: E402
+from convert_starloco import b32, load_client_item_ids  # noqa: E402
+from dofusbot.db import DB, query, server_running, sql_str  # noqa: E402
 from dofusbot.spells import parse_level  # noqa: E402
-
-DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 
 RACE_SACRIEUR = 11
 SCROLL_STAT = 101
@@ -65,18 +60,6 @@ SPELL_LEVEL = 6
 # Temple Kanojedo d'Amakna : carte 534, case d'arrivée du trigger depuis la carte 32 (MAP_TRIGGER 32/312 -> 534,372).
 KANOJEDO_MAP, KANOJEDO_CELL = 534, 372
 DEFAULT_SPELL_POSITION = 63  # PlayerSpell.DEFAULT_POSITION (hors barre)
-
-
-def sql_str(value):
-    return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
-
-
-def query(sql):
-    out = subprocess.run(
-        ["mariadb", "--default-character-set=utf8mb4", "-N", "-B", "--raw", DB, "-e", sql],
-        check=True, capture_output=True, text=True,
-    ).stdout
-    return [line.split("\t") for line in out.splitlines() if line]
 
 
 def load_effect_rules():
@@ -127,27 +110,6 @@ def maximize_effects(template_effects, rules):
     return weapon, charac, special
 
 
-def client_item_ids():
-    """Prédicat « ITEM_TEMPLATE_ID connu du client » (data/lang/swf/items_fr_*.swf), ou None sans client.
-
-    Le client 1.29.1 coupe la connexion à l'entrée d'un personnage qui porte un objet dont il
-    ignore le modèle (objets StarLoco 1.39 postérieurs, ex. 11539+). Les ID apparaissent dans le
-    bytecode AS comme ActionPush entier (0x07 + int32 LE) ou double (0x06 + float64 LE).
-    """
-    files = sorted((ROOT / "client/data/lang/swf").glob("items_fr_*.swf"))
-    if not files:
-        return None
-    data = b""
-    for path in files:
-        raw = path.read_bytes()
-        data += zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
-
-    def known(template_id):
-        return (b"\x07" + struct.pack("<i", template_id)) in data or \
-               (b"\x06" + struct.pack("<d", float(template_id))) in data
-    return known
-
-
 def add_bonus(charac, effect_id):
     for entry in charac:
         if entry[0] == effect_id:
@@ -163,12 +125,6 @@ def serialize(entries):
             text = f"0d0+{a}"
         out.append(f"{eid:x}#{a:x}#{b:x}#{c:x}#{text}")
     return ",".join(out)
-
-
-def server_running():
-    with socket.socket() as s:
-        s.settimeout(0.5)
-        return s.connect_ex(("127.0.0.1", int(os.environ.get("GAME_PORT", "5555")))) == 0  # instance de test : GAME_PORT=15555
 
 
 def main():
@@ -224,7 +180,7 @@ def main():
 
     boost_points = (args.level - 1) * 5
     # CharacteristicsTransformer : identifiants et valeurs en base 32
-    stats = "".join(f"{_b32(sid)}:{_b32(SCROLL_STAT)};" for sid in BASE_STATS)
+    stats = "".join(f"{b32(sid)}:{b32(SCROLL_STAT)};" for sid in BASE_STATS)
     life = start_life + per_level_life * (args.level - 1) + SCROLL_STAT  # PV max hors équipement
 
     rules = load_effect_rules()
@@ -235,10 +191,10 @@ def main():
         f"OR (t.SUPER_TYPE IN {EQUIPMENT_SUPER_TYPES} AND i.ITEM_LEVEL >= {args.min_item_level}) "
         "ORDER BY t.SUPER_TYPE, i.ITEM_LEVEL, i.ITEM_TEMPLATE_ID"
     )
-    known = client_item_ids()
+    known = load_client_item_ids(int(row[0]) for row in items)  # un modèle inconnu du client le déconnecte
     if known is not None:
-        skipped = [(tid, nm) for tid, _, _, nm in items if not known(int(tid))]
-        items = [row for row in items if known(int(row[0]))]
+        skipped = [(tid, nm) for tid, _, _, nm in items if int(tid) not in known]
+        items = [row for row in items if int(row[0]) in known]
         if skipped:
             print(f"Écartés (absents du client 1.29.1) : {', '.join(f'{nm} ({tid})' for tid, nm in skipped)}",
                   file=sys.stderr)
@@ -327,16 +283,6 @@ def main():
     pid = query(f"SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {name} AND SERVER_ID = {args.server_id}")[0][0]
     print(f"OK : {args.name} (PLAYER_ID {pid}) — classe {args.race} niv. {args.level}, {len(items)} objets, "
           f"{len(race_spells) + len(special_spells)} sorts, {boost_points} points de caractéristique.")
-
-
-def _b32(value):
-    digits = "0123456789abcdefghijklmnopqrstuv"
-    out = ""
-    while True:
-        value, rem = divmod(value, 32)
-        out = digits[rem] + out
-        if value == 0:
-            return out
 
 
 if __name__ == "__main__":

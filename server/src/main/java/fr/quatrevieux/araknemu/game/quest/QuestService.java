@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.data.living.entity.player.PlayerQuest;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
 import fr.quatrevieux.araknemu.data.world.entity.quest.QuestTemplate;
 import fr.quatrevieux.araknemu.data.world.repository.quest.QuestTemplateRepository;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
 import fr.quatrevieux.araknemu.network.game.out.info.Information;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -111,11 +112,6 @@ public final class QuestService {
      * Check if the player currently owns what the objective asks
      */
     public boolean isReached(GamePlayer player, QuestTemplate.Objective objective) {
-        return objective.itemId() != 0 && player.inventory()
-            .stream()
-            .filter(entry -> entry.item().template().id() == objective.itemId())
-            .mapToInt(entry -> entry.quantity())
-            .sum() >= objective.quantity()
-        ;
+        return objective.itemId() != 0 && DialogCondition.count(player, objective.itemId()) >= objective.quantity();
     }
 }

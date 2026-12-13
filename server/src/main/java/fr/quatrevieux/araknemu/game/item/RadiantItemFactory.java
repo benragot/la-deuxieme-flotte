@@ -83,13 +83,7 @@ public final class RadiantItemFactory {
      * Check if the item is radiant
      */
     public static boolean isRadiant(Item item) {
-        for (SpecialEffect effect : item.specials()) {
-            if (effect.effect() == Effect.RADIANT_ITEM) {
-                return true;
-            }
-        }
-
-        return false;
+        return item.specials().stream().anyMatch(effect -> effect.effect() == Effect.RADIANT_ITEM);
     }
 
     /**

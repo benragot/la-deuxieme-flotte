@@ -63,7 +63,7 @@ class DialogConditionTest extends GameBaseCase {
         assertTrue(DialogCondition.parse("PO=284,3").test(player));
         assertFalse(DialogCondition.parse("PO=284,4").test(player));
         assertFalse(DialogCondition.parse("PO!284").test(player));
-        assertEquals(3, DialogCondition.count(player, 284));
+        assertEquals(3, DialogCondition.count(player.player(), 284));
     }
 
     @Test

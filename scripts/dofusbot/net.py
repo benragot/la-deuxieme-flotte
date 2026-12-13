@@ -95,10 +95,9 @@ class Connection:
         self.sock.close()
 
 
-def login_realm(user: str, password: str, host="127.0.0.1", port=None, log=None) -> tuple[str, int, str]:
+def login_realm(user: str, password: str, log=None) -> tuple[str, int, str]:
     """Renvoie (hôte, port, ticket) du serveur de jeu (port realm : REALM_PORT, défaut 4444)."""
-    port = port or int(os.environ.get("REALM_PORT", "4444"))
-    with socket.create_connection((host, port), timeout=5) as s:
+    with socket.create_connection(("127.0.0.1", int(os.environ.get("REALM_PORT", "4444"))), timeout=5) as s:
         c = Connection(s, log)
         key = c.wait("HC")[2:]
         c.sock.sendall(b"1.29.1\n\0")
@@ -131,14 +130,14 @@ def connect_game(user: str, password: str, log=None) -> Connection:
     return c
 
 
-def select_or_create(c: Connection, name: str, race: int = RACE_CRA) -> tuple[int, str]:
-    """Sélectionne le personnage `name`, le crée (classe `race`) s'il n'existe pas.
+def select_or_create(c: Connection, name: str) -> tuple[int, str]:
+    """Sélectionne le personnage `name`, le crée (Crâ) s'il n'existe pas.
     Renvoie (id, paquet ASK) : l'ASK porte le niveau et l'inventaire, à transmettre à l'état du bot."""
     c.send("AL")
     chars = parse_characters(c.wait("ALK"))
     found = [cid for cid, cname in chars if cname == name]
     if not found:
-        c.send(f"AA{name}|{race}|0|-1|-1|-1")
+        c.send(f"AA{name}|{RACE_CRA}|0|-1|-1|-1")
         p = c.wait("AAK", "AAE")
         if p.startswith("AAE"):
             raise ProtocolError(f"création de {name} refusée ({p})")

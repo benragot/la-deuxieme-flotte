@@ -17,16 +17,14 @@ Exemple (instance de test, base neuve) :
 """
 from __future__ import annotations
 
-import argparse
 import os
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import SPRITE_NPC, Bot  # noqa: E402
-from dofusbot.world import GameMap, World  # noqa: E402
+from dofusbot import db, net, testkit  # noqa: E402
+from dofusbot.db import fixed_effects  # noqa: E402
 
 SHIELD, GUARDIAN, QUESTION = 50001, 9120, 99150
 GIVE, FEED = 99151, 99152
@@ -72,46 +70,16 @@ def shield_state(effects: str) -> tuple[int, int]:
     return rank, points * 100 + centi
 
 
-def fixed_effects(effects: str) -> str:
-    out = []
-    for e in filter(None, effects.split(",")):
-        f = e.split("#")
-        if len(f) >= 3 and f[2] not in ("", "0"):
-            f = [f[0], f[2], "0", "0", f"0d0+{int(f[2], 16)}"]
-        out.append("#".join(f))
-    return ",".join(out)
-
-
 def main() -> int:  # noqa: C901
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bug-Testeur")
-    ap.add_argument("-v", "--verbose", action="store_true")
+    ap = testkit.parser(__doc__)
     args = ap.parse_args()
-    t0 = time.monotonic()
-
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):4d}s] {msg}", flush=True)
-
-    problems: list[str] = []
-
-    def check(ok: bool, msg: str) -> None:
-        log(("ok   " if ok else "ÉCHEC ") + msg)
-        if not ok:
-            problems.append(msg)
-
-    if db.ensure_account(args.user, args.password):
-        log(f"compte {args.user} créé")
-    vlog = log if args.verbose else None
+    db.require_test()
+    log = testkit.logger()
+    problems, check = testkit.checker(log)
 
     # ---- 0. le personnage existe ; remise à zéro hors ligne
-    conn = net.connect_game(args.user, args.password, log=vlog)
-    player_id, _ = net.select_or_create(conn, args.name)
-    conn.close()
-    pid = int(player_id)
+    pid = testkit.prepare_character(args, log)
     account = int(db.query(f"SELECT ACCOUNT_ID FROM PLAYER WHERE PLAYER_ID = {pid}")[0][0])
-    time.sleep(3)
 
     def reset() -> None:
         db.query(f"DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = {pid}")
@@ -135,38 +103,20 @@ def main() -> int:  # noqa: C901
 
     def rune_weight() -> int:
         """Poids des runes de l'inventaire, en centièmes de point (table du serveur lue dans RuneTable.java)."""
-        return sum(w * q for t, q, _, _ in inventory().values() for w in [RUNES.get(t, 0)])
+        return sum(runes[t][1] * q for t, q, _, _ in inventory().values() if t in runes)
 
-    import re
-    from pathlib import Path
-    table = Path(os.path.dirname(os.path.abspath(__file__))).parent / "server/src/main/java/fr/quatrevieux/araknemu/game/exploration/crusher/RuneTable.java"
-    RUNES = {int(i): int(w) for i, w in re.findall(r"add\((\d+), (?:Effect\.\w+|null), \d+, (\d+)\);", table.read_text())}
+    runes = testkit.rune_table()
 
     class Session:
-        """Connexion d'un personnage : état du bot, derniers « As », paquets reçus."""
+        """Connexion du personnage : état du bot, paquets reçus."""
 
         def __init__(self) -> None:
-            self.conn = net.connect_game(args.user, args.password, log=vlog)
-            _, ask = net.select_or_create(self.conn, args.name)
-            self.bot = Bot(self.conn, player_id, World(), log=log)
             self.seen: list[str] = []
-            self.as_packet = ""
-            base = self.bot.on_packet
-
-            def on_packet(p: str) -> None:
-                self.seen.append(p)
-                if p.startswith("As"):
-                    self.as_packet = p
-                base(p)
-
-            self.bot.on_packet = on_packet
-            self.ask = ask
-            on_packet(ask)
-            self.bot.enter_game()
-            self.bot.drain(1.0)
+            self.bot = testkit.connect(args, log, capture=self.seen)
+            self.ask = next(p for p in self.seen if p.startswith("ASK"))
 
         def close(self) -> None:
-            self.conn.close()
+            self.bot.c.close()
             time.sleep(3)
 
         def send(self, packet: str, wait: float = 0.8) -> list[str]:
@@ -177,27 +127,20 @@ def main() -> int:  # noqa: C901
 
         def stat(self, index: int) -> tuple[int, int]:
             """(base, équipement) d'une caractéristique dans le dernier « As »."""
-            f = self.as_packet.split("|")[9 + index].split(",")
+            f = self.bot.as_packet.split("|")[9 + index].split(",")
             return int(f[0]), int(f[1])
 
         def discernment(self) -> int:
-            return int(self.as_packet.split("|")[8])
+            return int(self.bot.as_packet.split("|")[8])
 
         def life(self) -> tuple[int, int]:
-            a, b = self.as_packet.split("|")[5].split(",")
+            a, b = self.bot.as_packet.split("|")[5].split(",")
             return int(a), int(b)
 
         def talk(self, response: int) -> list[str]:
             """Va près du Gardien, ouvre le dialogue et choisit la réponse. Renvoie les paquets reçus."""
             bot = self.bot
-            npc = next((sid for sid, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == str(GUARDIAN)), None)
-            if npc is None:
-                raise net.ProtocolError("Gardien absent des sprites de la carte")
-            npc_cell = bot.sprites[npc][0]
-            for cell in sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, npc_cell))[:3]:
-                if bot.move_to(cell):
-                    break
-            bot.c.send(f"DC{npc}")
+            bot.c.send(f"DC{bot.go_npc(GUARDIAN)}")
             dq = bot.wait("DQ", "DCE", timeout=5)
             if dq != f"DQ{QUESTION}|{GIVE};{FEED};{GIVE + 2}":
                 raise net.ProtocolError(f"question du Gardien inattendue : {dq}")
@@ -231,7 +174,7 @@ def main() -> int:  # noqa: C901
         check(bot.travel({CRUSHER_MAP}) and bot.map.id == CRUSHER_MAP, f"marche 952 -> 2051 par la porte 709:314 (carte {bot.map.id})")
         route = db.query("SELECT ARGUMENTS FROM MAP_TRIGGER WHERE MAP_ID = 709 AND CELL_ID = 314")
         check(route == [["2026,383"]], f"déclencheur 709:314 = {route}")
-        guardian = bot.sprites.get(next((sid for sid, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == str(GUARDIAN)), -1))
+        guardian = bot.sprites.get(bot.npc(GUARDIAN))
         check(guardian is not None and guardian[0] == 300, f"Gardien visible sur la carte 2051 (sprite {guardian})")
 
         got = s.talk(GIVE)
@@ -253,10 +196,7 @@ def main() -> int:  # noqa: C901
         check(s.stat(VITALITY_AT)[1] == vit0 + 8 and s.stat(PERCENT_DAMAGE_AT)[1] == dmg0 + 2, "As : +8 vitalité, +2 % dommages")
 
         # concasseur
-        near = sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, CRUSHER_CELL))
-        for c in near[:4]:
-            if bot.move_to(c):
-                break
+        bot.approach(CRUSHER_CELL)
         s.seen.clear()
         bot.c.send(f"GA500{CRUSHER_CELL};181")
         check(bot.wait("ECK", timeout=5) == "ECK3|8;181", "fenêtre du concasseur")
@@ -290,13 +230,7 @@ def main() -> int:  # noqa: C901
 
         # vente refusée
         check(bot.travel({MARKET_MAP}) and bot.map.id == MARKET_MAP, f"retour au marché (carte {bot.map.id})")
-        merchant = next(sid for sid, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == "9107")  # boucliers
-        mcell = bot.sprites[merchant][0]
-        for c in sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, mcell))[:3]:
-            if bot.move_to(c):
-                break
-        kamas = int(db.query(f"SELECT PLAYER_KAMAS FROM PLAYER WHERE PLAYER_ID = {pid}")[0][0])
-        bot.c.send(f"ER0|{merchant}")
+        bot.c.send(f"ER0|{bot.go_npc(9107)}")  # marchand de boucliers
         got_store = bot.wait("ECK", timeout=5)
         check(got_store.startswith("ECK0"), f"boutique ouverte ({got_store})")
         entry = shield_entry()[0]
@@ -313,7 +247,7 @@ def main() -> int:  # noqa: C901
         asked = [x.split("~") for x in s.ask.split("|")[10].split(";") if x] if s.ask.count("|") >= 10 else []
         sent = [x for x in asked if int(x[1], 16) == SHIELD]
         check(len(sent) == 1 and shield_state(sent[0][4]) == state_a and sent[0][3] == f"{SHIELD_SLOT:x}", f"ASK : bouclier {sent}")
-        check(s.as_packet == "" or s.stat(VITALITY_AT)[1] == vit0 + bonuses(state_a[0])[0], f"stats après reconnexion : {s.as_packet[:60]}")
+        check(s.stat(VITALITY_AT)[1] == vit0 + bonuses(state_a[0])[0], f"stats après reconnexion : {bot.as_packet[:60]}")
         s.close()
 
         # ===================================================================================================
@@ -330,8 +264,7 @@ def main() -> int:  # noqa: C901
         vit0 = s.stat(VITALITY_AT)[1] - 8
         dmg0 = s.stat(PERCENT_DAMAGE_AT)[1] - 2
         disc0 = s.discernment()
-        total = 100 * 50 + 1000 * 2500
-        need = (1498500 - 0)
+        need = 1498500
         got = s.talk(FEED)
         row = shield_entry()
         check(row is not None and shield_state(row[1][3]) == (1000, 0), f"rang {row and shield_state(row[1][3])}")
@@ -370,11 +303,7 @@ def main() -> int:  # noqa: C901
         check(in_bank == [[radiant]], f"en banque, effets inchangés ({in_bank})")
         bankers = bot.bank_maps()
         check(bot.travel(set(bankers)), "retour chez le banquier")
-        npc = next(sid for sid, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name.isdigit() and int(name) in bankers[bot.map.id])
-        for c in sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, bot.sprites[npc][0]))[:3]:
-            if bot.move_to(c):
-                break
-        bot.c.send(f"DC{npc}")
+        bot.c.send(f"DC{bot.go_npc(*bankers[bot.map.id])}")
         bot.wait("DQ", timeout=5)
         bot.c.send("DR318|259")
         check(bot.wait("ECK", timeout=5).startswith("ECK5"), "banque rouverte")
@@ -389,14 +318,9 @@ def main() -> int:  # noqa: C901
 
         # fée d'artifice : achat chez l'Aubergiste (9112) puis utilisation
         check(bot.travel({MARKET_MAP}), "retour au marché")
-        merchant = next(sid for sid, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == "9112")
-        for c in sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, bot.sprites[merchant][0]))[:3]:
-            if bot.move_to(c):
-                break
-        bot.c.send(f"ER0|{merchant}")
+        bot.c.send(f"ER0|{bot.go_npc(9112)}")
         check(bot.wait("ECK", timeout=5).startswith("ECK0"), "boutique de l'Aubergiste")
         fairy = 2240
-        kamas0 = int(db.query(f"SELECT PLAYER_KAMAS FROM PLAYER WHERE PLAYER_ID = {pid}")[0][0])
         got = s.send(f"EB{fairy}|1", 1.0)
         s.send("EV", 0.5)
         entries = [e for e, v in inventory().items() if v[0] == fairy]
@@ -407,15 +331,9 @@ def main() -> int:  # noqa: C901
         check(bool(fw), f"fée utilisée : effet 654 pris en charge ({fw})")
         log("  quantité de fées après usage : " + str(sum(v[1] for v in inventory().values() if v[0] == fairy)))
         s.close()
-    except (net.ProtocolError, StopIteration, KeyError) as e:
-        print(f"ÉCHEC : {type(e).__name__} {e}")
-        return 1
-
-    if problems:
-        print("ÉCHEC : " + " ; ".join(problems))
-        return 1
-    print("OK : Gardien et Bouclier de l'Infini de bout en bout")
-    return 0
+    except (net.ProtocolError, StopIteration, KeyError, IndexError) as e:
+        problems.append(f"{type(e).__name__} {e}")
+    return testkit.finish(problems, "Gardien et Bouclier de l'Infini de bout en bout")
 
 
 if __name__ == "__main__":

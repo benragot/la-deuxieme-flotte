@@ -50,8 +50,8 @@ class WaypointPacketsTest {
         assertEquals("WUE", new WaypointUseError().toString());
         assertEquals("WC10300", new WaypointList(10300, Collections.emptyList()).toString());
         assertEquals("WC10300|10300;0|10340;0", new WaypointList(10300, Arrays.asList(
-            new Waypoint(10300, 1, 2, 3),
-            new Waypoint(10340, 1, 2, 3)
+            new Waypoint(10300, 2, 3),
+            new Waypoint(10340, 2, 3)
         )).toString());
     }
 }

@@ -21,6 +21,7 @@
 package fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition;
 
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
+import fr.quatrevieux.araknemu.game.player.GamePlayer;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
 import fr.quatrevieux.araknemu.game.quest.QuestService;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -144,16 +145,16 @@ public final class DialogCondition {
 
         switch (operator) {
             case '=':
-                return player -> count(player, itemId) >= quantity;
+                return player -> count(player.player(), itemId) >= quantity;
 
             case '!':
-                return player -> count(player, itemId) == 0;
+                return player -> count(player.player(), itemId) == 0;
 
             case '<':
-                return player -> count(player, itemId) < quantity;
+                return player -> count(player.player(), itemId) < quantity;
 
             case '>':
-                return player -> count(player, itemId) > quantity;
+                return player -> count(player.player(), itemId) > quantity;
 
             default:
                 return player -> true;
@@ -182,8 +183,8 @@ public final class DialogCondition {
     /**
      * Count items of the given template in the player inventory
      */
-    public static int count(ExplorationPlayer player, int itemId) {
-        return player.player().inventory()
+    public static int count(GamePlayer player, int itemId) {
+        return player.inventory()
             .stream()
             .filter(entry -> entry.item().template().id() == itemId)
             .mapToInt(InventoryEntry::quantity)

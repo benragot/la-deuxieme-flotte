@@ -11,20 +11,12 @@ Usage :
 """
 import argparse
 import os
-import socket
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dofusbot import db  # noqa: E402
 from dofusbot.world import GameMap  # noqa: E402
-
-
-def server_running() -> bool:
-    with socket.socket() as s:
-        s.settimeout(0.5)
-        # GAME_PORT : port du serveur qui sert la base visée (défaut 5555 ; ex. 15555 pour une instance de test)
-        return s.connect_ex(("127.0.0.1", int(os.environ.get("GAME_PORT", "5555")))) == 0
 
 
 def main() -> int:
@@ -51,7 +43,7 @@ def main() -> int:
         if not candidates:
             sys.exit(f"Aucune case praticable sur la carte {args.map}")
         target = candidates[0]
-    if server_running():
+    if db.server_running():
         sys.exit("Le serveur de jeu tourne (port 5555) : make stop d'abord.")
     saved = f", SAVED_MAP_ID = {args.map}, SAVED_CELL_ID = {target}" if args.save else ""
     db.query(f"UPDATE PLAYER SET MAP_ID = {args.map}, CELL_ID = {target}{saved} WHERE PLAYER_ID = {int(rows[0][0])}")

@@ -23,9 +23,11 @@ import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.castable.Castable;
 import fr.quatrevieux.araknemu.game.fight.castable.closeCombat.CastableWeapon;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.EffectsHandler;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.item.type.FruitItem;
 import fr.quatrevieux.araknemu.game.spell.Spell;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -43,9 +45,6 @@ import java.util.stream.Collectors;
  * What the fighters can do at the start of a PvM fight. Used to check that a challenge is feasible.
  */
 public final class PvmChallengeFacts {
-    /** Elements of the effects 85 to 89 (percent life), 91 to 95 (steal life) and 96 to 100 (damage) */
-    private static final Element[] EFFECT_ELEMENTS = {Element.WATER, Element.EARTH, Element.AIR, Element.FIRE, Element.NEUTRAL};
-
     private final List<PlayerFighter> players;
     private final List<MonsterFighter> monsters;
 
@@ -261,13 +260,9 @@ public final class PvmChallengeFacts {
      * Element of the damage of an effect, or null if it's not an elemental attack
      */
     static @Nullable Element element(PlayerFighter player, Castable action, int effectId) {
-        if (effectId >= 91 && effectId <= 100) {
-            // Mod fruits : all damage of the spells are converted to this element
-            final @Nullable Element converted = action instanceof Spell ? player.player().properties().characteristics().fruitElement() : null;
+        // Percent life effects (85 to 89) : same order as steal life (91 to 95), but not converted by the fruits
+        final boolean percentLife = effectId >= 85 && effectId <= 89;
 
-            return converted != null ? converted : EFFECT_ELEMENTS[(effectId - 91) % 5];
-        }
-
-        return effectId >= 85 && effectId <= 89 ? EFFECT_ELEMENTS[effectId - 85] : null;
+        return FruitItem.elementOfDamageEffect(percentLife ? effectId + 6 : EffectsHandler.attackEffectId(player, action, effectId));
     }
 }

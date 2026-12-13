@@ -16,6 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from dofusbot.db import DB, query, server_running, sql_str  # noqa: E402
+
 spec = importlib.util.spec_from_file_location("create_character", HERE / "create-character.py")
 cc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cc)
@@ -55,25 +57,25 @@ def main():
     ap.add_argument("--name", required=True, help="personnage")
     ap.add_argument("--dry-run", action="store_true", help="affiche les changements sans les écrire")
     args = ap.parse_args()
-    if not args.dry_run and cc.server_running():
+    if not args.dry_run and server_running():
         sys.exit("Le serveur de jeu tourne : make stop d'abord.")
-    ids = cc.query(f"SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {cc.sql_str(args.name)}")
+    ids = query(f"SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = {sql_str(args.name)}")
     if len(ids) != 1:
-        sys.exit(f"{len(ids)} personnage(s) nommé(s) « {args.name} » dans {cc.DB} (1 attendu)")
+        sys.exit(f"{len(ids)} personnage(s) nommé(s) « {args.name} » dans {DB} (1 attendu)")
     pid = ids[0][0]
     rules = cc.load_effect_rules()
-    rows = cc.query("SELECT I.ITEM_ENTRY_ID, T.ITEM_NAME, I.ITEM_EFFECTS, T.ITEM_EFFECTS FROM PLAYER_ITEM I "
-                    f"JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = I.ITEM_TEMPLATE_ID WHERE I.PLAYER_ID = {pid}")
+    rows = query("SELECT I.ITEM_ENTRY_ID, T.ITEM_NAME, I.ITEM_EFFECTS, T.ITEM_EFFECTS FROM PLAYER_ITEM I "
+                 f"JOIN ITEM_TEMPLATE T ON T.ITEM_TEMPLATE_ID = I.ITEM_TEMPLATE_ID WHERE I.PLAYER_ID = {pid}")
     sql = []
     for entry, name, current, template in rows:
         new = perfect(current, template, rules)
         if new != current:
             print(f"  {name}")
-            sql.append(f"UPDATE PLAYER_ITEM SET ITEM_EFFECTS = {cc.sql_str(new)} WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = {entry};")
+            sql.append(f"UPDATE PLAYER_ITEM SET ITEM_EFFECTS = {sql_str(new)} WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = {entry};")
     if sql and not args.dry_run:
-        subprocess.run(["mariadb", "--default-character-set=utf8mb4", cc.DB],
+        subprocess.run(["mariadb", "--default-character-set=utf8mb4", DB],
                        input="START TRANSACTION;\n" + "\n".join(sql) + "\nCOMMIT;\n", text=True, check=True)
-    print(f"{'À faire' if args.dry_run else 'OK'} : {len(sql)} objets passés en jets parfaits sur {len(rows)} ({args.name}, {cc.DB})")
+    print(f"{'À faire' if args.dry_run else 'OK'} : {len(sql)} objets passés en jets parfaits sur {len(rows)} ({args.name}, {DB})")
 
 
 if __name__ == "__main__":

@@ -59,7 +59,8 @@ class DialogServiceConditionsTest extends GameBaseCase {
             new ActionFactory[0],
             container.get(ParametersResolver.class),
             LogManager.getLogger(),
-            enabled
+            enabled,
+            null
         );
     }
 

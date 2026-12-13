@@ -8,7 +8,7 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 CMD="${1:-}"; PORT="${2:-14444}"; GAME=$((PORT + 1111)); DIR="$ROOT/logs/test-$PORT"; PIDFILE="$DIR/pid"
-case "$DB_NAME" in araknemu_clean|araknemu_flotte|araknemu_temporix|araknemu) echo "REFUS : $DB_NAME est une base de jeu (définir DB_NAME=…_test)" >&2; exit 1;; esac
+[[ "$DB_NAME" == *_test* ]] || { echo "REFUS : $DB_NAME est une base de jeu (définir DB_NAME=…_test)" >&2; exit 1; }
 [[ "$PORT" != 4444 && "$PORT" != 5555 && "$GAME" != 5555 ]] || { echo "REFUS : ports du serveur de l'humain" >&2; exit 1; }
 case "$CMD" in
 start)
@@ -30,7 +30,10 @@ start)
     done
     echo "ÉCHEC : délai dépassé" >&2; exit 1 ;;
 stop)
-    [[ -f "$PIDFILE" ]] && kill "$(cat "$PIDFILE")" 2>/dev/null && echo "Arrêté" || echo "Aucune instance sur $PORT"
+    if [[ -f "$PIDFILE" ]] && kill "$(cat "$PIDFILE")" 2>/dev/null; then
+        while kill -0 "$(cat "$PIDFILE")" 2>/dev/null; do sleep 0.2; done   # port libéré : les scripts de personnages l'exigent
+        echo "Arrêté"
+    else echo "Aucune instance sur $PORT"; fi
     rm -f "$PIDFILE" ;;
 *) echo "usage : $0 start|stop [port realm]" >&2; exit 2 ;;
 esac

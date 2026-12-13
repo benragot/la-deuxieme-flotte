@@ -63,7 +63,7 @@ def http_get(url, ajax=False, referer=None, retries=3):
     raise RuntimeError(f"échec GET {url} : {last}")
 
 
-def parse_js_table(js, var, key_pattern):
+def parse_js_table(js, var):
     """Lit `e[12] = {d:"…",o:"+",e:"F"};` -> {12: {"d": "…", "o": "+", "e": "F"}}."""
     out = {}
     for m in re.finditer(var + r"\[(\d+)\]\s*=\s*\{(.*?)\};", js):
@@ -82,8 +82,8 @@ class Solomonk:
     def __init__(self, delay, referer):
         self.delay = delay
         self.referer = referer
-        self.effects = parse_js_table(http_get(BASE + "/assets/fr/effects.js"), "e", None)
-        self.states = parse_js_table(http_get(BASE + "/assets/fr/states.js"), "s", None)
+        self.effects = parse_js_table(http_get(BASE + "/assets/fr/effects.js"), "e")
+        self.states = parse_js_table(http_get(BASE + "/assets/fr/states.js"), "s")
         self.monsters = {}
 
     def ajax_json(self, script, **params):

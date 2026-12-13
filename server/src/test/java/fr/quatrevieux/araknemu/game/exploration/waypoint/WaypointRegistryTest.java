@@ -110,7 +110,6 @@ class WaypointRegistryTest {
 
             assertNotNull(waypoint, "object " + object);
             assertEquals(5, waypoint.map());
-            assertEquals(17, waypoint.objectCell());
             assertEquals(3, waypoint.superArea());
         }
     }

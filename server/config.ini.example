@@ -42,7 +42,7 @@ player.spell.downgrade = ${SPELL_DOWNGRADE:-false}
 economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}
 ; XP des récompenses de quête (action ADD_XP ; GameConfiguration#questXpRate)
 quest.rate.xp = ${RATE_QUEST_XP:-1.0}
-; --- Mod TemporiX (vanilla = désactivé ; valeurs dans flavors/temporix/flavor.env, plan : docs/temporix-plan.md) ---
+; --- Mod TemporiX (vanilla = désactivé ; valeurs dans flavors/temporix/flavor.env, plan : docs/flavors.md) ---
 ; Zaaps : clic, découverte en passant sur la carte, voyage gratuit, sauvegarde de position
 player.zaap.enabled = ${ZAAPS:-false}
 ; Dofus liés au compte : refusés dans un échange entre joueurs (banque autorisée)

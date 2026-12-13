@@ -27,9 +27,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 H = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
 HI = {ch: i for i, ch in enumerate(H)}
-# Pente du sol : 1 + coins relevés (bits O=1, N=2, E=4, S=8), déduit des hauteurs voisines sur toutes les
-# cartes (ex. 4 = O+N : rampe qui monte vers le haut-gauche). Le miroir échange les coins O et E.
-MIRROR_DIR = {0: 4, 1: 3, 2: 2, 3: 1, 4: 0, 5: 7, 6: 6, 7: 5}  # 0 est, 1 sud-est, 2 sud, 3 sud-ouest…
 
 
 def decode_cell(s: str) -> dict:
@@ -68,6 +65,8 @@ def mirror_cell(cell: int, width: int) -> int:
     return line * (2 * width - 1) + width + (width - 2 - (col - width))
 
 
+# Pente du sol : 1 + coins relevés (bits O=1, N=2, E=4, S=8), déduit des hauteurs voisines sur toutes les
+# cartes (ex. 4 = O+N : rampe qui monte vers le haut-gauche). Le miroir échange les coins O et E.
 def mirror_slope(slope: int) -> int:
     if slope < 1:
         return slope
@@ -288,18 +287,22 @@ def write_map_swf(src: Path, dst: Path, map_data: str) -> None:
     dst.write_bytes(out)
 
 
-MAP_LINE = re.compile(r"^UPDATE maps SET mapData = '([^']*)'.* WHERE id = (\d+);$")
+MAP_LINE = re.compile(r"^UPDATE maps SET mapData = '([^']*)'(?:.* MAP_X = (-?\d+), MAP_Y = (-?\d+))?.* WHERE id = (\d+);$")
 
 
-def flavor_maps(flavor: str) -> dict[int, str]:
-    """Cartes transformées par build_flavor.py : {id: mapData en clair} (lignes générées des calques SQL)."""
+def read_maps(sql_files) -> dict[int, tuple[str, tuple[int, int] | None]]:
+    """Cartes écrites par build_flavor.py : {id: (mapData en clair, (x, y))} ; salles de donjon : pas de coordonnées."""
     out = {}
-    for sql_file in sorted((ROOT / "flavors" / flavor / "sql").glob("100-*.sql")):
+    for sql_file in sql_files:
         for line in sql_file.read_text(encoding="utf-8").splitlines():
-            m = MAP_LINE.match(line)
-            if m:
-                out[int(m.group(2))] = m.group(1)
+            if m := MAP_LINE.match(line):
+                out[int(m[4])] = (m[1], (int(m[2]), int(m[3])) if m[2] else None)
     return out
+
+
+def flavor_maps(flavor: str) -> dict[int, tuple[str, tuple[int, int] | None]]:
+    """Cartes transformées d'un jeu (lignes générées de ses calques SQL)."""
+    return read_maps(sorted((ROOT / "flavors" / flavor / "sql").glob("100-*.sql")))
 
 
 def main() -> int:
@@ -316,7 +319,7 @@ def main() -> int:
     if (Path(args.client).resolve() == (ROOT / "client").resolve()):
         sys.exit("ÉCHEC : refus d'écrire dans client/ (client du jeu dofus)")
     written = stale = 0
-    for mid, data in sorted(maps.items()):
+    for mid, (data, _) in sorted(maps.items()):
         srcs = sorted(mdir.glob(f"{mid}_*X.swf"))
         if len(srcs) != 1:
             sys.exit(f"ÉCHEC : carte {mid} : fichier d'origine introuvable ou ambigu dans {mdir} ({len(srcs)})")

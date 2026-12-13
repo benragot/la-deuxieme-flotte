@@ -26,7 +26,7 @@ import struct
 import sys
 import urllib.parse
 import zlib
-from collections import Counter, OrderedDict, defaultdict
+from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -344,6 +344,12 @@ def swf_lang_globals(path: Path) -> dict:
     return env
 
 
+def client_lang(kind: str, lang_dir: Path = CLIENT_LANG) -> dict | None:
+    """Variables du fichier de langue `<kind>_fr_<version>.swf` le plus récent, ou None si le client est absent."""
+    files = sorted(lang_dir.glob(f"{kind}_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1]))
+    return swf_lang_globals(files[-1]) if files else None
+
+
 def load_client_spells() -> dict[int, dict] | None:
     """Sorts du client 1.29.1 (`spells_fr_*.swf`, version la plus récente), ou None si le client est absent.
 
@@ -351,20 +357,16 @@ def load_client_spells() -> dict[int, dict] | None:
     case libre, en ligne, PO modifiable, lancers/tour, lancers/cible, relance, ?, zones, états requis,
     états interdits, niveau requis, EC = fin de tour]}` : les mêmes 20 champs que les niveaux Araknemu.
     """
-    files = sorted(CLIENT_LANG.glob("spells_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1])) \
-        if CLIENT_LANG.is_dir() else []
-    if not files:
-        return None
-    return swf_lang_globals(files[-1]).get("S", {})
+    lang = client_lang("spells")
+    return None if lang is None else lang.get("S", {})
 
 
 def load_client_class_spells() -> dict[int, list[int]] | None:
     """Sorts de classe du client (`classes_fr_*.swf`, `G[classe].s`, ordre d'apprentissage), Dopeul (19xx) exclu."""
-    files = sorted(CLIENT_LANG.glob("classes_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1])) \
-        if CLIENT_LANG.is_dir() else []
-    if not files:
+    lang = client_lang("classes")
+    if lang is None:
         return None
-    g = swf_lang_globals(files[-1]).get("G", {})
+    g = lang.get("G", {})
     return {cid: [int(x) for x in g[cid]["s"] if int(x) < 1900] for cid in RACE_IDS if cid in g}
 
 
@@ -596,6 +598,16 @@ def sql_value(v) -> str:
     return f"'{s}'"
 
 
+def b32(n: int) -> str:
+    """Entier en base 32 (PLAYER_STATS, MONSTER_TEMPLATE.CHARACTERISTICS)."""
+    digits = "0123456789abcdefghijklmnopqrstuv"
+    neg, n, out = n < 0, abs(n), ""
+    while n:
+        out = digits[n % 32] + out
+        n //= 32
+    return ("-" if neg else "") + (out or "0")
+
+
 class SqlWriter:
     def __init__(self):
         self.parts: list[str] = [
@@ -798,6 +810,20 @@ def main() -> int:
     if client_spells is None:
         rep.notes.append("Client absent (`client/data/lang/swf`) : sorts StarLoco 1.39 NON remplacés par ceux du "
                          "client 1.29.1 (portées, PA et effets faux).")
+
+    def keep_target(r: tuple, levels: list, source: str) -> tuple:
+        """Cibles StarLoco (SPELL_TARGET) indexées par position d'effet : gardées si la suite d'effets est la même."""
+        def ids(lvl_: str) -> list[str]:
+            return [e.split(",")[0] for k in (0, 1) for e in lvl_.split("|")[k].split(";") if e]
+        try:
+            sl_lvl = convert_spell_level(r[4], fight_effects, Stats())
+        except ValueError:
+            sl_lvl = None
+        if str(r[10] or "").strip() not in ("", "0") and (sl_lvl is None or ids(sl_lvl) != ids(levels[0])):
+            s.fix(f"sort du {source} : SPELL_TARGET StarLoco retiré (effets différents)")
+            return (*r[:10], "")
+        return r
+
     for r in sorted(game["sorts"], key=lambda x: x[0]):
         s.source += 1
         sid, name, sprite, sprite_info = r[0], r[1], r[2], r[3]
@@ -819,17 +845,7 @@ def main() -> int:
                 if len(f[15]) != 2 * n_eff or any(f[15][i] not in "PCDLXTO" or f[15][i + 1] not in B64_INDEX
                                                    for i in range(0, len(f[15]), 2)):
                     raise ValueError(f"sort client {sid} : zones {f[15]!r} pour {n_eff} effets")
-            # cibles StarLoco indexées par position d'effet : gardées si la suite d'effets est la même
-            try:
-                sl_lvl = convert_spell_level(r[4], fight_effects, Stats())
-            except ValueError:
-                sl_lvl = None
-
-            def ids(lvl_: str) -> list[str]:
-                return [e.split(",")[0] for k in (0, 1) for e in lvl_.split("|")[k].split(";") if e]
-            if str(r[10] or "").strip() not in ("", "0") and (sl_lvl is None or ids(sl_lvl) != ids(levels[0])):
-                r = (*r[:10], "")
-                s.fix("sort du client : SPELL_TARGET StarLoco retiré (effets différents)")
+            r = keep_target(r, levels, "client")
             name = cs.get("n") or name
             from_client.add(sid)
             s.fix("sort remplacé par les données du client 1.29.1")
@@ -844,16 +860,8 @@ def main() -> int:
         site = site_spells.get(sid)
         if site is not None:
             # solomonk.fr fait foi : niveaux et nom remplacés ; cibles StarLoco gardées seulement si mêmes effets
-            def ids_(lvl_: str) -> list[str]:
-                return [e.split(",")[0] for k in (0, 1) for e in lvl_.split("|")[k].split(";") if e]
             levels = list(site["levels"])
-            try:
-                sl_lvl = convert_spell_level(r[4], fight_effects, Stats())
-            except ValueError:
-                sl_lvl = None
-            if str(r[10] or "").strip() not in ("", "0") and (sl_lvl is None or ids_(sl_lvl) != ids_(levels[0])):
-                r = (*r[:10], "")
-                s.fix("sort du site : SPELL_TARGET StarLoco retiré (effets différents)")
+            r = keep_target(r, levels, "site")
             name = site["name"]
             from_site.add(sid)
             s.fix("sort remplacé par les données de solomonk.fr")
@@ -1055,16 +1063,6 @@ def main() -> int:
     # ---------------- MONSTER_TEMPLATE / MONSTER_REWARD
     s = rep.t("MONSTER_TEMPLATE"); sr = rep.t("MONSTER_REWARD")
     monsters, rewards, grade_levels = [], [], {}
-
-    def b32(n: int) -> str:
-        digits = "0123456789abcdefghijklmnopqrstuv"
-        if n == 0:
-            return "0"
-        neg, n, out = n < 0, abs(n), ""
-        while n:
-            out = digits[n % 32] + out
-            n //= 32
-        return ("-" if neg else "") + out
 
     for r in sorted(game["monsters"], key=lambda x: x[0]):
         s.source += 1; sr.source += 1

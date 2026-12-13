@@ -8,18 +8,6 @@ CONF="${1:-$ROOT/server/config.ini}"
 EXAMPLE="${2:-$ROOT/server/config.ini.example}"
 [[ -f "$CONF" && -f "$EXAMPLE" ]] || exit 0
 
-# Migration (flavors, 29/11) : nom de base en dur -> base de la flavor active. Même valeur par défaut.
-if grep -qE '^(realm|game)\.dbname = araknemu_clean[[:space:]]*$' "$CONF"; then
-    sed -i '' -E 's/^(realm|game)\.dbname = araknemu_clean[[:space:]]*$/\1.dbname = ${DB_NAME:-araknemu_clean}/' "$CONF"
-    echo "config.ini : realm/game.dbname -> \${DB_NAME:-araknemu_clean} (base de la flavor active)"
-fi
-
-# Migration (temporix, 12/12) : réapparition en dur -> réglage du jeu actif. Même valeur par défaut.
-if grep -qE '^activity\.monsters\.respawnSpeedFactor = 1[[:space:]]*$' "$CONF"; then
-    sed -i '' -E 's/^(activity\.monsters\.respawnSpeedFactor) = 1[[:space:]]*$/\1 = ${RESPAWN_SPEED:-1}/' "$CONF"
-    echo "config.ini : activity.monsters.respawnSpeedFactor -> \${RESPAWN_SPEED:-1}"
-fi
-
 # Clés manquantes : insérées à la fin de LEUR section ([realm], [game]…) ; une clé ajoutée par une ancienne
 # version de ce script en fin de fichier (donc dans la mauvaise section, ignorée par Araknemu) y est déplacée.
 python3 -I - "$CONF" "$EXAMPLE" <<'PY'

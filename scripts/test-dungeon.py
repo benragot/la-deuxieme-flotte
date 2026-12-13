@@ -8,7 +8,7 @@ Pour chaque donjon de data/dungeons.json, un Crâ niveau 200 (compte « donjonNN
   4. combat enfin, un par un, les groupes des salles d'un autre embranchement (amené là par la commande `goto`).
 Le sort « Flèche Magique » de la base de test tue en un coup : on teste le parcours, pas la difficulté.
 
-Préparation (serveur de test ARRÊTÉ ; refuse une base qui ne finit pas par « _test ») :
+Préparation (serveur de test ARRÊTÉ ; refuse une base dont le nom ne contient pas « _test ») :
   FLAVOR=dofus DB_NAME=araknemu_dofus_test python3 -I scripts/test-dungeon.py --prepare
 Puis, serveur de test lancé (REALM_PORT=14444 GAME_PORT=15555 FLAVOR=… DB_NAME=…) :
   python3 -I scripts/test-dungeon.py --list
@@ -33,7 +33,7 @@ from dofusbot.world import ALL, GameMap, World  # noqa: E402
 
 DUNGEONS = json.loads((Path(__file__).resolve().parent.parent / "data" / "dungeons.json").read_text(encoding="utf-8"))
 # Effet 141 (tue la cible) : des boss sont invulnérables aux dégâts ou les renvoient. Le bot valide l'enchaînement des
-# salles, pas la difficulté : Kimbo (1045) et Kralamour (423) restent imbattables pour un vrai joueur (CLAUDE.md, Donjons).
+# salles, pas la difficulté : Kimbo (1045) et Kralamour (423) restent imbattables pour un vrai joueur (.claude/rules/conversion-donnees.md).
 DEADLY_SPELL = "141,1,,,0,0,|141,1,,,0,0,|1|1|63|0|100|false|false|false|false|0|0|0|0|PaPa||1;3;18;19;41|0|false"
 KEYS_EACH = 50
 
@@ -60,8 +60,7 @@ def dungeon_keys(dungeon: dict) -> set[int]:
 
 def prepare(with_keys: bool) -> None:
     """Comptes, personnages, clefs et sort mortel, dans la base de test."""
-    if not db.DB.endswith("_test"):
-        raise SystemExit(f"REFUS : {db.DB} n'est pas une base de test (DB_NAME=…_test)")
+    db.require_test()
     levels = ", ".join(f"SPELL_LVL_{n} = {db.sql_str(DEADLY_SPELL)}" for n in range(1, 7))
     db.query(f"UPDATE SPELL SET {levels} WHERE SPELL_ID = 161")
     world = World()
@@ -188,7 +187,7 @@ class Tester:
     def talk(self, template: int, path: list[int] | None = None) -> bool:
         """Parle au PNJ et suit `path` (ou toute réponse qui mène ailleurs). Vrai si la carte a changé."""
         bot = self.bot
-        sprite = next((s for s, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == str(template)), None)
+        sprite = bot.npc(template)
         if sprite is None:
             raise Failure(f"PNJ {template} absent de la carte {bot.map.id}")
         start, step = (bot.map.id, bot.cell), 0
@@ -444,8 +443,7 @@ def main() -> int:
     wanted = [w.strip().lower() for w in args.only.split(",") if w.strip()]
     chosen = [i for i, d in enumerate(DUNGEONS)
               if not wanted or str(i) in wanted or any(not w.isdigit() and w in d["name"].lower() for w in wanted)]
-    if not db.DB.endswith("_test"):
-        raise SystemExit(f"REFUS : {db.DB} n'est pas une base de test (DB_NAME=…_test)")
+    db.require_test()
     if not chosen:
         raise SystemExit("Aucun donjon ne correspond (--list)")
     world, ok = World(), 0

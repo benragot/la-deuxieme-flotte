@@ -10,22 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import convert_starloco as c  # noqa: E402
+from build_flavor import as2  # noqa: E402
 
 OUT = c.ROOT / "mods" / "client" / "as2" / "60-site-spells.as"
-
-
-def lit(v):
-    if v is None:
-        return "null"
-    if v is True:
-        return "true"
-    if v is False:
-        return "false"
-    if isinstance(v, (int, float)):
-        return str(v)
-    if isinstance(v, str):
-        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    return "[" + ", ".join(lit(x) for x in v) + "]"
 
 
 def main():
@@ -40,9 +27,9 @@ def main():
     lines.append("_global.LDDF.siteSpellTexts = new Object();")
     for sid in sorted(spells):
         levels = spells[sid]["levels"]
-        lines.append(f'_global.LDDF.siteSpells["{sid}"] = [' + ", ".join(lit(lv) for lv in levels) + "];")
+        lines.append(f'_global.LDDF.siteSpells["{sid}"] = [' + ", ".join(as2(lv) for lv in levels) + "];")
         # nom et description du site (ex. 164 « Flèche Chercheuse » 1.29.1 -> « Flèche Empoisonnée »)
-        lines.append(f'_global.LDDF.siteSpellTexts["{sid}"] = [{lit(spells[sid]["name"])}, {lit(spells[sid]["description"])}];')
+        lines.append(f'_global.LDDF.siteSpellTexts["{sid}"] = [{as2(spells[sid]["name"])}, {as2(spells[sid]["description"])}];')
     lines += [
         '_global.LDDF.register("site-spells", function(loader)',
         "{",

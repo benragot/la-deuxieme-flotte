@@ -161,7 +161,7 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
      *
      * @return The effect id to use for find the handler
      */
-    static int attackEffectId(Fighter caster, Castable action, int effectId) {
+    public static int attackEffectId(Fighter caster, Castable action, int effectId) {
         final boolean damage = effectId >= 96 && effectId <= 100;
         final boolean stealLife = effectId >= 91 && effectId <= 95;
 

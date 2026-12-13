@@ -35,7 +35,6 @@ import fr.quatrevieux.araknemu.game.world.creature.characteristics.MutableCharac
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -57,10 +56,6 @@ public final class FruitItem implements Item {
     private final List<CharacteristicEffect> characteristics;
     private final List<SpecialEffect> specials;
     private final @Nullable Element element;
-
-    public FruitItem(ItemTemplate template, ItemType type, List<CharacteristicEffect> characteristics) {
-        this(template, type, characteristics, Collections.emptyList());
-    }
 
     /**
      * @param specials Special effects of the fruit. Effects without handler (ex: 700) are ignored

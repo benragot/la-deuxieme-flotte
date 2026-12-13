@@ -13,43 +13,14 @@ Exemples :
 """
 import argparse
 import os
-import socket
 import subprocess
 import sys
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from dofusbot.flavor import active_db  # noqa: E402
+from dofusbot.db import DB, fixed_effects, query, server_running, sql_str  # noqa: E402
 
-DB = active_db()  # base du jeu actif (araknemu_clean pour « dofus »)
 INVENTORY_POSITION = -1
 MAX_QUANTITY = 32767  # PLAYER_ITEM.QUANTITY smallint
-
-
-def query(sql: str) -> list[list[str]]:
-    out = subprocess.run(["mariadb", "--default-character-set=utf8mb4", "-N", "-B", "--raw", DB, "-e", sql],
-                         check=True, capture_output=True, text=True).stdout
-    return [line.split("\t") for line in out.splitlines() if line]
-
-
-def sql_str(value) -> str:
-    return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
-
-
-def fixed_effects(effects: str) -> str:
-    """Effets d'un modèle (`id#min#max#0#dés`, hexadécimal) -> effets d'un objet : jet maximal, valeurs fixes."""
-    out = []
-    for e in filter(None, effects.split(",")):
-        f = e.split("#")
-        if len(f) >= 3 and f[2] not in ("", "0"):
-            f = [f[0], f[2], "0", "0", f"0d0+{int(f[2], 16)}"]
-        out.append("#".join(f))
-    return ",".join(out)
-
-
-def server_running() -> bool:
-    with socket.socket() as s:
-        s.settimeout(0.5)
-        return s.connect_ex(("127.0.0.1", int(os.environ.get("GAME_PORT", "5555")))) == 0  # instance de test : GAME_PORT=15555
 
 
 def main() -> int:

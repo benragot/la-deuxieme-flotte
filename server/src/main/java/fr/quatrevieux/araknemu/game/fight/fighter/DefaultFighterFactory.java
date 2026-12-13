@@ -49,19 +49,11 @@ public final class DefaultFighterFactory implements FighterFactory {
     private final int maxPlayerResistance;
 
     public DefaultFighterFactory(Dispatcher dispatcher) {
-        this(dispatcher, false, false);
-    }
-
-    public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife, boolean restoreDeadLife) {
-        this(dispatcher, MIN_ID, restoreLife, restoreDeadLife);
+        this(dispatcher, MIN_ID);
     }
 
     public DefaultFighterFactory(Dispatcher dispatcher, int minId) {
-        this(dispatcher, minId, false, false);
-    }
-
-    public DefaultFighterFactory(Dispatcher dispatcher, int minId, boolean restoreLife, boolean restoreDeadLife) {
-        this(dispatcher, minId, restoreLife, restoreDeadLife, 0);
+        this(dispatcher, minId, false, false, 0);
     }
 
     public DefaultFighterFactory(Dispatcher dispatcher, boolean restoreLife, boolean restoreDeadLife, int maxPlayerResistance) {

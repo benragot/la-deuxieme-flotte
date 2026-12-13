@@ -35,7 +35,7 @@ fi
 if [[ $KEEP_PLAYERS == 1 ]]; then
     mariadb -N "$DB_NAME" -e "SELECT 1 FROM PLAYER LIMIT 1" >/dev/null \
         || { echo "Base $DB_NAME absente : lancer sans --keep-players" >&2; exit 1; }
-    if grep -qE '^(DROP|CREATE|ALTER|TRUNCATE)|^DELETE FROM `(ACCOUNT|PLAYER|PLAYER_ITEM|PLAYER_SPELL|PLAYER_QUEST|BANK|BANK_ITEM)`' "$SEED"; then
+    if grep -qE '^(DROP|CREATE|ALTER|TRUNCATE)|^DELETE FROM `(ACCOUNT|PLAYER|PLAYER_ITEM|PLAYER_SPELL|PLAYER_QUEST|PLAYER_FRUIT|PLAYER_WAYPOINT|BANK|BANK_ITEM)`' "$SEED"; then
         echo "REFUS : le seed touche le schéma ou des données joueur" >&2; exit 1
     fi
 fi

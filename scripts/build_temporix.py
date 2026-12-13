@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Marchands et donjons sans clef de Dofus TemporiX (morceau E du plan docs/temporix-plan.md).
+"""Marchands et donjons sans clef de Dofus TemporiX (voir docs/flavors.md).
 
 Sorties (générées, versionnées, ne pas modifier à la main) :
   - flavors/temporix/sql/100-merchants.sql : prix serveur = prix affiché, effet des fées d'artifice, PNJ marchands
@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
 import unicodedata
 from collections import defaultdict, deque
@@ -30,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_flavor as bf  # noqa: E402
 import flavor_maps as fm  # noqa: E402
+from dofusbot.world import RESTRICTED, GameMap, Trigger  # noqa: E402
 
 ROOT = bf.ROOT
 FLAVOR_DIR = ROOT / "flavors" / "temporix"
@@ -46,9 +46,6 @@ CRUSHER_MAP, CRUSHER_CELL = 2051, 257  # concasseur (morceau F) : itinéraire à
 # --------------------------------------------------------------------------------------------------------------------
 # Super types d'objets (SuperType.java) que les fabriques du serveur savent créer (GameModule : DefaultItemFactory)
 # --------------------------------------------------------------------------------------------------------------------
-SUPER_FACTORY = {"AMULET": 1, "WEAPON": 2, "RING": 3, "BELT": 4, "BOOT": 5, "USABLE": 6, "SHIELD": 7, "RESOURCE": 9,
-                 "HELMET": 10, "MANTLE": 11, "PET": 12, "DOFUS": 13, "QUEST": 14}
-SUPER_WEAR = {1, 2, 3, 4, 5, 7, 10, 11, 12}   # équipements : prix plancher niveau² x 4
 SUPER_SOLD = {1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12}  # jamais Dofus (13) ni objets de quête (14)
 NEVER_SOLD_TYPES = {23, 24, 25, 80, 84, 78, 90, 26, 83, 85, 97, 91, 92, 113}  # Dofus, quête, documents, missions, clefs,
 # runes (rendues par le concasseur), fantômes de familier, potions de forgemagie, pierres d'âme, montures, objets vivants
@@ -75,9 +72,6 @@ FIREWORKS = {  # objet: (sprite de sort clips/spells/<n>.swf, taille) : StarLoco
     6635: (2904, 9), 6636: (2904, 10), 6637: (2904, 11), 6638: (2904, 12), 6639: (2904, 13), 6640: (2904, 14),
     6641: (2904, 15), 9380: (2914, 6),
 }
-
-# Super types de conditions « inutiles » : un objet n'est vendu que s'il a au moins un effet que le serveur applique.
-SPECIAL_HANDLED = {158, 159, 174, 175, 176, 177, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292}
 
 # --------------------------------------------------------------------------------------------------------------------
 # Marchands : un par catégorie. `types` = types d'objets du client ; `kind` = règle d'éligibilité.
@@ -124,7 +118,6 @@ RESOURCE_SUPER = 9
 
 # Morceau F : Gardien de l'Infini (carte du concasseur) et Bouclier de l'Infini (objet 50001, type 82).
 SHIELD_ID = 50001                  # = INFINITY_SHIELD_ITEM de flavor.env
-SHIELD_ICON_FROM = 9484            # « Bouclier Tigré » du client : l'icône est clips/items/82/<g>.swf
 GUARDIAN_ID, GUARDIAN_CELL = 9120, 300   # case libre à 3 cases du concasseur, silhouette 100 % visible (check_guardian)
 GUARDIAN_LOOK = 606                # NPC_TEMPLATE « Gardien » du client
 GUARDIAN_QUESTION = 99150          # réponses 99151 (donner), 99152 (nourrir), 99153 (au revoir)
@@ -168,15 +161,8 @@ ESCAPE = re.compile(r"\\(.)")
 
 
 def default_seed() -> str:
-    try:
-        common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                check=True, capture_output=True, text=True).stdout.strip()
-        main = Path(common).parent / "build" / "seed-araknemu.sql"
-        if main.is_file():
-            return str(main)
-    except (OSError, subprocess.CalledProcessError):
-        pass
-    return str(ROOT / "build" / "seed-araknemu.sql")
+    seed = bf.main_checkout() / "build" / "seed-araknemu.sql"
+    return str(seed if seed.is_file() else ROOT / "build" / "seed-araknemu.sql")
 
 
 def parse_tuple(line: str) -> list:
@@ -248,7 +234,6 @@ class Item:
         self.effects = [e.split("#") for e in (seed[4] or "").split(",") if e]
         self.weapon_info = seed[9] or ""
         self.seed_price = seed[7]
-        self.condition = seed[8] or ""
         self.firework: tuple[int, int] | None = None
         self.new_effects: str | None = None  # ITEM_EFFECTS réécrit (fées d'artifice)
 
@@ -269,22 +254,21 @@ def strip_accents(s: str) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFD", s) if unicodedata.category(ch) != "Mn")
 
 
-def load_items(seed_rows: list[list], client_items: dict, client_dir: Path, firework_table: dict[int, tuple[int, int]]) \
-        -> tuple[dict[int, Item], dict[int, int]]:
-    """Objets connus du client ET du seed, avec le super type de leur type."""
+def load_items(seed_rows: list[list], client_items: dict) -> dict[int, Item]:
+    """Objets connus du client ET du seed."""
     seed = {r[0]: r for r in seed_rows}
     items = {}
     for ident, c in client_items.items():
         if ident in seed and seed[ident][1] == c["t"]:
             items[ident] = Item(ident, c, seed[ident])
-    for ident, (sprite, size) in firework_table.items():
+    for ident, (sprite, size) in FIREWORKS.items():
         if ident in items:
             items[ident].firework = (sprite, size)
             items[ident].new_effects = FIREWORK_EFFECT.format(size=size, sprite=sprite)
-    return items, {}
+    return items
 
 
-def eligible(it: Item, super_of: dict[int, int], types_handled: set[int], effect_type: dict[int, str], client_dir: Path,
+def eligible(it: Item, super_of: dict[int, int], types_handled: set[int], effect_type: dict[int, str],
              kind: str) -> bool:
     """Règles du plan : connu du client, non éthéré, prix > 0, ni Dofus/quête/clef/document, effet appliqué par le serveur."""
     c = it.client
@@ -316,55 +300,27 @@ def market_slots() -> list[int]:
 # --------------------------------------------------------------------------------------------------------------------
 # Cartes et itinéraire
 # --------------------------------------------------------------------------------------------------------------------
-class MapInfo:
-    def __init__(self, ident: int, width: int, height: int, data: str):
-        self.id, self.width, self.height = ident, width, height
-        self.cells = [fm.decode_cell(data[i:i + 10]) for i in range(0, len(data), 10)]
-        self.walkable = {i for i, c in enumerate(self.cells) if c["active"] and c["mov"] > 1}
-        self.triggers: dict[int, tuple[int, int]] = {}
-
-    def coords(self, cell: int) -> tuple[int, int]:
-        w = self.width
-        line = cell // (2 * w - 1)
-        y = line - (cell - line * (2 * w - 1)) % w
-        return (cell - (w - 1) * y) // w, y
-
-    def distance(self, a: int, b: int) -> int:
-        (ax, ay), (bx, by) = self.coords(a), self.coords(b)
-        return abs(ax - bx) + abs(ay - by)
+class MapInfo(GameMap):
+    decor: list[dict]  # cases décodées (flavor_maps.decode_cell)
 
     def pixel(self, cell: int) -> tuple[float, float]:
         line, col = divmod(cell, 2 * self.width - 1)
         r, k = (line * 2, col) if col < self.width else (line * 2 + 1, col - self.width)
         return 53 * k + (26 if r % 2 else 0), 13.5 * r
 
-    def neighbors(self, cell: int):
-        w = self.width
-        for d in (w, w - 1, -w, -(w - 1)):  # 4 directions (déplacement le plus restreint : suffisant)
-            n = cell + d
-            if 0 <= n < len(self.cells) and self.distance(cell, n) == 1:
-                yield n
-
-    def reach(self, start: int, blocked=frozenset()) -> set[int]:
-        seen, todo = {start}, deque([start])
-        while todo:
-            cell = todo.popleft()
-            for n in self.neighbors(cell):
-                if n not in seen and n in self.walkable and n not in self.triggers and n not in blocked:
-                    seen.add(n)
-                    todo.append(n)
-        return seen
-
-    def touches(self, zone: set[int], cell: int) -> bool:
+    def touches(self, zone, cell: int) -> bool:
         """Le déclencheur/objet `cell` est atteignable depuis la zone (une case voisine y est, ou lui-même)."""
-        return cell in zone or any(n in zone for n in self.neighbors(cell))
+        return cell in zone or any(self.neighbor(cell, d) in zone for d in RESTRICTED)
 
 
 def load_world(seed: str, maps: set[int]) -> tuple[dict[int, MapInfo], dict[int, list[tuple[int, int, int, str]]], set[int]]:
     """(cartes demandées, déclencheurs {carte: [(case, carte d'arrivée, case d'arrivée, conditions)]}, cartes à groupes)."""
     pat = re.compile(r"^\((%s)," % "|".join(str(m) for m in sorted(maps)))
     rows = read_seed(seed, {"maps": lambda l: bool(pat.match(l)), "MAP_TRIGGER": None, "MONSTER_GROUP_POSITION": None})
-    infos = {r[0]: MapInfo(r[0], r[2], r[3], r[5]) for r in rows["maps"]}
+    infos = {}
+    for mid, _date, width, height, _key, data, *_ in rows["maps"]:
+        infos[mid] = MapInfo.parse(mid, width, height, data)
+        infos[mid].decor = [fm.decode_cell(data[i:i + 10]) for i in range(0, len(data), 10)]
     out: dict[int, list] = defaultdict(list)
     for m, cell, action, args, cond in rows["MAP_TRIGGER"]:
         if action == 0:
@@ -373,7 +329,7 @@ def load_world(seed: str, maps: set[int]) -> tuple[dict[int, MapInfo], dict[int,
     for m, cell, dest, dcell in CRUSHER_LINKS:
         out[m] = [t for t in out[m] if t[0] != cell] + [(cell, dest, dcell, "")]
     for m, info in infos.items():
-        info.triggers = {c: (t, tc) for c, t, tc, _ in out[m]}
+        info.triggers = {c: Trigger(c, t, tc) for c, t, tc, _ in out[m]}
     return infos, out, {r[0] for r in rows["MONSTER_GROUP_POSITION"]}
 
 
@@ -398,14 +354,7 @@ def find_route(triggers, src_map: int, dst_map: int) -> list[tuple[int, int, int
 
 def check_route(seed: str, errors: list[str]) -> list[tuple[int, int, int, int]]:
     """Itinéraire à pied du marché (et du zaap) jusqu'au concasseur : chaque étape vérifiée case par case."""
-    out: dict[int, list] = defaultdict(list)
-    rows = read_seed(seed, {"MAP_TRIGGER": None})
-    for m, cell, action, args, cond in rows["MAP_TRIGGER"]:
-        if action == 0:
-            t, tc = (int(x) for x in args.split(",")[:2])
-            out[m].append((cell, t, tc, cond or ""))
-    for m, cell, dest, dcell in CRUSHER_LINKS:
-        out[m] = [t for t in out[m] if t[0] != cell] + [(cell, dest, dcell, "")]
+    _, out, _ = load_world(seed, set())
     route = find_route(out, MARKET_MAP, CRUSHER_MAP)
     if not route:
         errors.append(f"aucun itinéraire de la carte {MARKET_MAP} à la carte {CRUSHER_MAP} dans MAP_TRIGGER")
@@ -416,12 +365,12 @@ def check_route(seed: str, errors: list[str]) -> list[tuple[int, int, int, int]]
     here = 204  # arrivée sur le marché depuis la carte du zaap (951:231 -> 952:204)
     for m, cell, dst, dcell in route:
         info = infos[m]
-        zone = info.reach(here)
+        zone = info.reachable(here)
         if not info.touches(zone, cell):
             errors.append(f"carte {m} : sortie {cell} inatteignable depuis la case {here}")
         here = dcell
     last = infos[CRUSHER_MAP]
-    if not last.touches(last.reach(here), CRUSHER_CELL):
+    if not last.touches(last.reachable(here), CRUSHER_CELL):
         errors.append(f"carte {CRUSHER_MAP} : la case {CRUSHER_CELL} du concasseur est inatteignable depuis {here}")
     return route
 
@@ -434,7 +383,7 @@ def check_layout(seed: str, slots: list[int], errors: list[str]) -> None:
     if len(set(slots)) != len(slots):
         errors.append("emplacements en double")
     for c in slots:
-        d = m.cells[c]
+        d = m.decor[c]
         if c not in m.walkable or c in m.triggers:
             errors.append(f"emplacement {c} : non praticable ou déclencheur")
         if d["o1"] or d["o2"]:
@@ -448,15 +397,15 @@ def check_layout(seed: str, slots: list[int], errors: list[str]) -> None:
                 errors.append(f"emplacements {a} et {b} : silhouettes qui se chevauchent")
             if m.distance(a, b) < 2:
                 errors.append(f"emplacements {a} et {b} : cases voisines")
-    free = m.reach(next(iter(sorted(m.walkable - set(m.triggers) - set(slots)))), set(slots))
+    free = m.reachable(next(iter(sorted(m.walkable - set(m.triggers) - set(slots)))), set(slots))
     for c in m.triggers:
         if not m.touches(free, c):
             errors.append(f"carte {MARKET_MAP} : la sortie {c} n'est plus atteignable une fois les PNJ posés")
     for c in slots:
-        if sum(1 for n in m.neighbors(c) if n in free) < 2:
+        if sum(m.neighbor(c, d) in free for d in RESTRICTED) < 2:
             errors.append(f"emplacement {c} : moins de 2 cases libres autour (PNJ inaccessible)")
     zaap = infos[ZAAP_MAP]
-    if not any(zaap.cells[c]["o2"] in ZAAP_GFX or zaap.cells[c]["o1"] in ZAAP_GFX for c in range(len(zaap.cells))):
+    if not any(d["o2"] in ZAAP_GFX or d["o1"] in ZAAP_GFX for d in zaap.decor):
         errors.append(f"carte {ZAAP_MAP} : zaap introuvable")
 
 
@@ -473,17 +422,16 @@ def sell_multiplier(sup: int | None) -> float:
     return 0.1
 
 
-def build_stores(items: dict[int, Item], super_of: dict[int, int], handled: set[int], effect_type: dict[int, str],
-                 errors: list[str]) -> list[dict]:
+def build_stores(items: dict[int, Item], super_of: dict[int, int], handled: set[int], effect_type: dict[int, str]) -> list[dict]:
     """Un dict par PNJ : clef, nom, apparence, accueil, articles triés."""
     stores = []
     for mer in MERCHANTS:
         lst = [it for it in items.values() if it.type in mer["types"]
-               and eligible(it, super_of, handled, effect_type, Path(), mer["kind"])]
+               and eligible(it, super_of, handled, effect_type, mer["kind"])]
         lst.sort(key=sort_key if mer["kind"] in ("wear", "weapon") else lambda it: (strip_accents(it.name).lower(), it.id))
         stores.append({**mer, "items": lst, "wear": mer["kind"] in ("wear", "weapon")})
     res = [it for it in items.values() if super_of.get(it.type) == RESOURCE_SUPER
-           and eligible(it, super_of, handled, effect_type, Path(), "resource")]
+           and eligible(it, super_of, handled, effect_type, "resource")]
     res.sort(key=lambda it: (strip_accents(it.name).lower(), it.id))
     size = -(-len(res) // len(RESOURCE_MERCHANTS))
     for i, mer in enumerate(RESOURCE_MERCHANTS):
@@ -609,24 +557,21 @@ def build_shield_sql() -> str:
 def check_guardian(seed: str, errors: list[str], client: Path, items: dict, stores: list[dict]) -> None:
     """Gardien : case praticable, hors déclencheur, silhouette visible, sans gêner l'accès au concasseur ni la sortie ;
     objet 50001 absent du seed, des boutiques et de la réserve de drops ; icône du bouclier présente dans le client."""
-    import flavor_maps
     import gfx_bounds
-    rows = read_seed(seed, {"maps": lambda l: l.startswith(f"({CRUSHER_MAP},")})["maps"]
     infos, out, _ = load_world(seed, {CRUSHER_MAP})
     info = infos[CRUSHER_MAP]
     arrival = 397
     for m, cell, dest, dcell in find_route(out, MARKET_MAP, CRUSHER_MAP):
         if dest == CRUSHER_MAP:
             arrival = dcell
-    cells = [flavor_maps.decode_cell(rows[0][5][i:i + 10]) for i in range(0, len(rows[0][5]), 10)]
-    ratio = bf.hidden_ratio(cells, info.width, GUARDIAN_CELL, gfx_bounds.object_bounds(str(client)))
-    if GUARDIAN_CELL not in info.reach(arrival):
+    ratio = bf.hidden_ratio(info.decor, info.width, GUARDIAN_CELL, gfx_bounds.object_bounds(str(client)))
+    if GUARDIAN_CELL not in info.reachable(arrival):
         errors.append(f"Gardien : case {GUARDIAN_CELL} non praticable ou inatteignable")
     if GUARDIAN_CELL in info.triggers or GUARDIAN_CELL == CRUSHER_CELL:
         errors.append(f"Gardien : case {GUARDIAN_CELL} est un déclencheur ou le concasseur")
     if ratio > bf.NPC_HIDDEN_MAX:
         errors.append(f"Gardien : caché à {ratio:.0%} par le décor")
-    zone = info.reach(arrival, blocked=frozenset({GUARDIAN_CELL}))
+    zone = info.reachable(arrival, blocked=frozenset({GUARDIAN_CELL}))
     if not info.touches(zone, CRUSHER_CELL):
         errors.append("Gardien : bouche l'accès au concasseur")
     for exit_cell in info.triggers:
@@ -640,7 +585,7 @@ def check_guardian(seed: str, errors: list[str], client: Path, items: dict, stor
         errors.append("icône du Bouclier de l'Infini absente du client")
 
 
-def key_actions(seed: str, items: dict[int, Item], super_of: dict[int, int]) -> tuple[list[tuple], list[int]]:
+def key_actions(seed: str) -> tuple[list[tuple], list[int]]:
     """Lignes REM_OBJECT consommant une clef (type 84) : [(réponse, objet, arguments)] ; les autres (197, 4614, 4615) restent."""
     rows = read_seed(seed, {"NPC_RESPONSE_ACTION": lambda l: "REM_OBJECT" in l, "ITEM_TEMPLATE": None,
                             "NPC_QUESTION": lambda l: "PO=" in l})
@@ -656,8 +601,8 @@ def key_actions(seed: str, items: dict[int, Item], super_of: dict[int, int]) -> 
     return sorted(keys), sorted(cond)
 
 
-def build_dungeons_sql(seed: str, items: dict[int, Item], super_of: dict[int, int]) -> tuple[str, list[tuple]]:
-    keys, cond_questions = key_actions(seed, items, super_of)
+def build_dungeons_sql(seed: str) -> tuple[str, list[tuple]]:
+    keys, cond_questions = key_actions(seed)
     rows = read_seed(seed, {"NPC_QUESTION": lambda l: any(f"({q}," in l for q in cond_questions)})["NPC_QUESTION"]
     out = ["-- GÉNÉRÉ par scripts/build_temporix.py : ne pas modifier à la main. Idempotent.",
            "-- Donjons sans clef : les réponses de PNJ restent visibles et téléportent, sans consommer la clef.",
@@ -735,10 +680,10 @@ def main() -> int:
     rows = read_seed(args.seed, {"ITEM_TEMPLATE": None, "ITEM_TYPE": None})
     super_of = {r[0]: r[2] for r in rows["ITEM_TYPE"]}
     client_items = bf.client_items(client / "data" / "lang" / "swf")
-    items, _ = load_items(rows["ITEM_TEMPLATE"], client_items, client, FIREWORKS)
+    items = load_items(rows["ITEM_TEMPLATE"], client_items)
     effect_type, handled = effect_tables()
     errors: list[str] = []
-    stores = build_stores(items, super_of, handled, effect_type, errors)
+    stores = build_stores(items, super_of, handled, effect_type)
     looks = seed_looks(args.seed)
     slots = market_slots()
     if len(slots) < len(stores):
@@ -752,7 +697,7 @@ def main() -> int:
             if not (client / "clips" / "items" / str(it.type) / f"{it.client['g']}.swf").exists():
                 errors.append(f"objet {it.id} : icône absente du client")
                 break
-    dungeons, keys = build_dungeons_sql(args.seed, items, super_of)
+    dungeons, keys = build_dungeons_sql(args.seed)
     if errors:
         sys.exit("ÉCHEC :\n  " + "\n  ".join(errors[:40]))
     outputs = {FLAVOR_DIR / "sql" / "100-merchants.sql": build_merchants_sql(stores, looks, slots),

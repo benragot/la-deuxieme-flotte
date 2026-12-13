@@ -25,9 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import SPRITE_NPC, Bot  # noqa: E402
-from dofusbot.world import World  # noqa: E402
+from dofusbot import db, net, testkit  # noqa: E402
 
 CONTENT = Path(__file__).resolve().parent.parent / "flavors" / os.environ.get("FLAVOR", "flotte") / "content"
 IDS = "BETWEEN 90000 AND 99999"  # questions et réponses des jeux
@@ -43,7 +41,7 @@ def quest_xp_rate() -> float:
 
 
 class Tester:
-    def __init__(self):
+    def __init__(self, args, log):
         self.failed = 0
         self.responses = {
             int(q): [int(x) for x in (r or "").replace(",", ";").split(";") if x.strip().isdigit()]
@@ -52,19 +50,11 @@ class Tester:
         for r, action, arg in db.query(
                 f"SELECT RESPONSE_ID, ACTION, ARGUMENTS FROM NPC_RESPONSE_ACTION WHERE RESPONSE_ID {IDS}"):
             self.actions[int(r)][action] = arg
-        conn = net.connect_game("bot", "bot")
-        player, ask = net.select_or_create(conn, "Bug-Testeur")
-        self.bot = Bot(conn, player, World(), log=lambda _: None)
-        self.bot.on_packet(ask)
-        self.bot.enter_game()
-        self.bot.drain(1.0)
+        self.bot = testkit.connect(args, log)
 
     def check(self, ok: bool, message: str) -> None:
         print(("  ok     " if ok else "  ÉCHEC  ") + message, flush=True)
         self.failed += not ok
-
-    def count(self, template: int) -> int:
-        return sum(i.quantity for i in self.bot.items.values() if i.template == template)
 
     def quest_state(self, quest: int) -> str | None:
         """« 0 » en cours, « 1 » finie, None absente de « Tes quêtes »."""
@@ -78,13 +68,7 @@ class Tester:
         mid = int(db.query(f"SELECT MAP_ID FROM NPC WHERE NPC_ID = {npc}")[0][0])
         if bot.map.id != mid and not bot.travel({mid}):
             raise SystemExit(f"ÉCHEC : carte {mid} inatteignable depuis {bot.map.id}")
-        sprite = next(s for s, (_, t, name) in bot.sprites.items() if t == SPRITE_NPC and name == str(npc))
-        goal = bot.sprites[sprite][0]
-        for cell in sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()),
-                           key=lambda c: bot.map.distance(c, goal))[:3]:
-            if bot.move_to(cell):
-                break
-        return sprite
+        return bot.go_npc(npc)
 
     def path_to(self, offered: list[int], action: str, arg: str) -> list[int] | None:
         """Plus court chemin de réponses vers l'action voulue (1er champ de l'argument = arg)."""
@@ -144,17 +128,17 @@ class Tester:
 
     def quest(self, q: dict) -> None:
         trail = self.talk(q["npc"], "QUEST_START", q["id"])
-        self.check(self.quest_state(q["id"]) == "0", f"quête {q['id']} acceptée : {trail}")
+        self.check(trail is not None and self.quest_state(q["id"]) == "0", f"quête {q['id']} acceptée : {trail}")
         expected = collections.Counter()
         for item, n, taken in q["require"]:
             expected[item] -= n if taken else 0
         for item, n in q["rewards"].get("items", []):
             expected[item] += n
-        before = {i: self.count(i) for i in expected}
+        before = {i: self.bot.count(i) for i in expected}
         xp, kamas = self.bot.xp, self.bot.kamas
         trail = self.talk(q["npc"], "QUEST_END", q["id"])
-        self.check(self.quest_state(q["id"]) == "1", f"quête {q['id']} rendue : {trail}")
-        got = {i: self.count(i) - before[i] for i in expected}
+        self.check(trail is not None and self.quest_state(q["id"]) == "1", f"quête {q['id']} rendue : {trail}")
+        got = {i: self.bot.count(i) - before[i] for i in expected}
         self.check(got == dict(expected), f"objets {got}")
         gains = (self.bot.xp - xp, self.bot.kamas - kamas)
         self.check(gains == (int(q["rewards"]["xp"] * quest_xp_rate()), q["rewards"]["kamas"]), f"XP +{gains[0]}, kamas +{gains[1]}")
@@ -172,13 +156,16 @@ def crossing_item(prev: dict, cur: dict) -> int | None:
 
 
 def main() -> int:
-    names = [a for a in sys.argv[1:] if not a.startswith("-")]
-    if "-h" in sys.argv or "--help" in sys.argv or len(names) not in (1, 2):
-        print(__doc__)
-        return 0 if ("-h" in sys.argv or "--help" in sys.argv) else 2
+    ap = testkit.parser(__doc__)
+    ap.add_argument("islands", nargs="+", help="[île précédente] île testée (fichiers de content/, sans .json)")
+    ap.add_argument("--needs", action="store_true", help="liste les objets à donner d'abord, puis quitte")
+    args = ap.parse_args()
+    names = args.islands
+    if len(names) > 2:
+        ap.error("une ou deux îles")
     islands = [json.loads((CONTENT / f"{n}.json").read_text()) for n in names]
     prev, cur = (islands[0] if len(islands) == 2 else None), islands[-1]
-    if "--needs" in sys.argv:
+    if args.needs:
         needed = {r[0] for q in cur["quests"] for r in q["require"]}
         if prev:
             item = crossing_item(prev, cur)
@@ -187,7 +174,8 @@ def main() -> int:
             needed.add(item)
         print(",".join(map(str, sorted(needed))))
         return 0
-    t = Tester()
+    db.require_test()
+    t = Tester(args, testkit.logger() if args.verbose else lambda _: None)
     if prev:
         here, there = ((d["island"].get("arrival") or d["island"]["start"])["map"] for d in (prev, cur))
         go, back = t.npc_leading_to(prev["island"]["maps"], there), t.npc_leading_to(cur["island"]["maps"], here)

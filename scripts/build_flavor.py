@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import convert_starloco as c  # noqa: E402
 import flavor_maps as fm  # noqa: E402
+from convert_starloco import b32, sql_value as sql  # noqa: E402
 
 ROOT = c.ROOT
 ELEMENT_DAMAGE = {"neutral": 100, "earth": 97, "fire": 99, "water": 96, "air": 98}
@@ -99,23 +100,21 @@ def fail(title: str, errors: list[str]) -> None:
     sys.exit(message)
 
 
-def default_client() -> str:
-    """Client de référence : $LDDF_CLIENT_DIR, sinon <dépôt>/client, sinon le client du checkout principal (worktree git :
-    `git rev-parse --git-common-dir` donne le .git du checkout principal). Jamais CLIENT_DIR de env.sh (client du jeu)."""
-    env = os.environ.get("LDDF_CLIENT_DIR")
-    if env:
-        return env
-    if (ROOT / "client").is_dir():
-        return str(ROOT / "client")
+def main_checkout() -> Path:
+    """Checkout principal : un worktree git n'a ni client ni seed. `git rev-parse --git-common-dir` donne son .git."""
     try:
         common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
                                 check=True, capture_output=True, text=True).stdout.strip()
-        main = Path(common).parent / "client"
-        if main.is_dir():
-            return str(main)
+        return Path(common).parent
     except (OSError, subprocess.CalledProcessError):
-        pass
-    return str(ROOT / "client")
+        return ROOT
+
+
+def default_client() -> str:
+    """Client de référence : $LDDF_CLIENT_DIR, sinon <dépôt>/client, sinon le client du checkout principal. Jamais
+    CLIENT_DIR de env.sh (client du jeu)."""
+    local = ROOT / "client"
+    return os.environ.get("LDDF_CLIENT_DIR") or str(local if local.is_dir() else main_checkout() / "client")
 
 
 def actions_of(action) -> list[list]:
@@ -136,28 +135,6 @@ def npc_store(n: dict) -> list[int]:
 def npc_opening(n: dict) -> list[int]:
     """Questions d'ouverture d'un PNJ (NPC.QUESTIONS) : la première dont la condition passe est posée."""
     return n.get("opening") or [n["questions"][0]["id"]]
-
-
-def b32(n: int) -> str:
-    digits = "0123456789abcdefghijklmnopqrstuv"
-    if n < 0:
-        return "-" + b32(-n)
-    out = ""
-    while True:
-        out = digits[n % 32] + out
-        n //= 32
-        if n == 0:
-            return out
-
-
-def sql(v) -> str:
-    if v is None:
-        return "NULL"
-    if isinstance(v, bool):
-        return "1" if v else "0"
-    if isinstance(v, int):
-        return str(v)
-    return "'" + str(v).replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
 def as2(v) -> str:
@@ -286,18 +263,16 @@ def set_bonus(st: dict) -> str:
     return ";".join(",".join(f"{ITEM_STAT[k]}:{v}" for k, v in st["bonus_by_count"][str(n)].items()) for n in counts)
 
 
+def client_lang(kind: str, lang_dir: Path) -> dict:
+    return c.client_lang(kind, lang_dir) or sys.exit(f"client absent : {lang_dir}/{kind}_fr_*.swf introuvable (installer le client)")
+
+
 def client_items(lang_dir: Path) -> dict:
-    files = sorted(lang_dir.glob("items_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1]))
-    if not files:
-        sys.exit(f"client absent : {lang_dir}/items_fr_*.swf introuvable (installer le client)")
-    return c.swf_lang_globals(files[-1]).get("I", {}).get("u", {})
+    return client_lang("items", lang_dir).get("I", {}).get("u", {})
 
 
 def client_monsters(lang_dir: Path) -> dict:
-    files = sorted(lang_dir.glob("monsters_fr_*.swf"), key=lambda p: int(re.findall(r"\d+", p.stem)[-1]))
-    if not files:
-        sys.exit(f"client absent : {lang_dir}/monsters_fr_*.swf introuvable (installer le client)")
-    return c.swf_lang_globals(files[-1]).get("M", {})
+    return client_lang("monsters", lang_dir).get("M", {})
 
 
 def check(content: dict) -> None:
@@ -322,7 +297,7 @@ def check(content: dict) -> None:
             errors.append(f"sort {s['id']} « {s['name']} » : soin de portée minimale {s['range'][0]} (le lanceur ne peut pas "
                           "se soigner ; mettre [0, n] ou \"no_self\": true si c'est voulu)")
     for m in content["monsters"]:
-        if len(m["ai"]) > AI_NAME_MAX or not (ROOT / "server" / "scripts" / "ai").glob("*.groovy"):
+        if len(m["ai"]) > AI_NAME_MAX:
             errors.append(f"monstre {m['id']} : IA {m['ai']!r}")
         ai_files = {p.stem.upper() for p in (ROOT / "server" / "scripts" / "ai").glob("*.groovy")}
         if m["ai"] not in ai_files | {"AGGRESSIVE", "RUNAWAY", "SUPPORT", "FIXED", "TACTICAL", "BLOCKING", "LUNATIC"}:
@@ -623,7 +598,6 @@ OPPOSITE = {"right": "left", "left": "right", "up": "down", "down": "up"}
 
 
 def db_query(database: str, query: str) -> list[list[str]]:
-    import subprocess
     out = subprocess.run(["mariadb", "--default-character-set=utf8mb4", "-N", "-B", "--raw", database, "-e", query],
                          check=True, capture_output=True, text=True).stdout
     return [line.split("\t") for line in out.splitlines() if line]
@@ -942,13 +916,18 @@ def drop_unreachable_triggers(isl: dict, rows: list[tuple], triggers) -> list[tu
     return [t for t in triggers if t not in dropped]
 
 
-def clear_arrivals(rows: list[tuple], triggers) -> list[tuple]:
-    """Recale les arrivées serrées entre des cases de passage (10704 -> 10790:28, île 3 : le moindre pas repartait en
-    arrière) sur la case la plus proche, à 6 pas au plus, qui donne sur la carte sans traverser de passage."""
+def maps_with_triggers(rows: list[tuple], triggers) -> dict:
     from dofusbot.world import GameMap, Trigger
     gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
     for m, cell, t, tc in triggers:
         gms[m].triggers[cell] = Trigger(cell, t, tc)
+    return gms
+
+
+def clear_arrivals(rows: list[tuple], triggers) -> list[tuple]:
+    """Recale les arrivées serrées entre des cases de passage (10704 -> 10790:28, île 3 : le moindre pas repartait en
+    arrière) sur la case la plus proche, à 6 pas au plus, qui donne sur la carte sans traverser de passage."""
+    gms = maps_with_triggers(rows, triggers)
 
     def settle(gm, start: int) -> int:
         for cross in (False, True):  # d'abord sans traverser de passage
@@ -987,15 +966,13 @@ def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
     """Au moins un soleil visible par carte voisine et par zone praticable de la carte (`sun_links`) : sinon un
     passage ajouté est introuvable en jeu. Zone = passages atteignables depuis les voisins du passage (3/12 : le seul
     soleil de 827 vers 814, case 86, est dans une poche qu'on n'atteint que depuis 814 ; 231 restait invisible)."""
-    from dofusbot.world import GameMap, Trigger, RESTRICTED
+    from dofusbot.world import RESTRICTED
+    gms = maps_with_triggers(rows, triggers)
     reach = reachable_exits(rows, triggers, (arrival_of(isl)["map"], arrival_of(isl)["cell"]))
     out = []
     for r in rows:
         data, suns = r[1], set(fm.suns_of(r[1]))
-        gm = GameMap.parse(r[0], r[5], r[6], r[1])
-        for m, cell, t, tc in triggers:
-            if m == r[0]:
-                gm.triggers[cell] = Trigger(cell, t, tc)
+        gm = gms[r[0]]
 
         def zone(cell: int) -> frozenset[int]:
             starts = [n for d in RESTRICTED if (n := gm.neighbor(cell, d)) in gm.walkable and n not in gm.triggers]
@@ -1020,10 +997,7 @@ def sun_links(isl: dict, rows: list[tuple], triggers) -> list[tuple]:
 
 def stranded_arrivals(rows: list[tuple], triggers, start: tuple[int, int]) -> list[str]:
     """Arrivées (carte:case) accessibles depuis `start` d'où l'on ne peut plus revenir à pied sur sa carte."""
-    from dofusbot.world import GameMap, Trigger
-    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
-    for m, cell, t, tc in triggers:
-        gms[m].triggers[cell] = Trigger(cell, t, tc)
+    gms = maps_with_triggers(rows, triggers)
     back, seen, todo = {}, {start}, [start]
     while todo:
         node = todo.pop()
@@ -1048,10 +1022,7 @@ def reachable_exits(rows: list[tuple], triggers, start: tuple[int, int]) -> set[
 
     Une case de passage ne se traverse pas (le serveur y arrête le personnage et le téléporte) : un passage caché
     derrière un autre n'est donc pas atteignable."""
-    from dofusbot.world import GameMap, Trigger
-    gms = {r[0]: GameMap.parse(r[0], r[5], r[6], r[1]) for r in rows}
-    for m, cell, t, tc in triggers:
-        gms[m].triggers[cell] = Trigger(cell, t, tc)
+    gms = maps_with_triggers(rows, triggers)
     seen, exits, todo = {start}, set(), [start]
     while todo:
         mid, cell = todo.pop()
@@ -1265,20 +1236,13 @@ def check_npcs_visible(content: dict, rows: list[tuple], client: str) -> None:
         cells = [fm.decode_cell(data[i:i + 10]) for i in range(0, len(data), 10)]
         ratio = hidden_ratio(cells, w, n["cell"], bounds)
         other = taken.setdefault((mid, n["cell"]), n["id"])
-        if other != n["id"]:
-            x, y = screen(n["cell"], w)
-            used = {c for (m, c) in taken if m == mid}
-            free = [c for c in GameMap.parse(mid, w, h, data).reachable(n["cell"])
-                    if hidden_ratio(cells, w, c, bounds) == 0 and c not in used]
-            free.sort(key=lambda c: abs(abs(screen(c, w)[0] - x) + abs(screen(c, w)[1] - y) - 4))
-            errors.append(f"PNJ {n['id']} ({n['name']}), carte {mid} case {n['cell']} : case déjà occupée par le PNJ "
-                          f"{other} ; cases dégagées proches : {free[:8]}")
-        elif ratio > NPC_HIDDEN_MAX:
+        if other != n["id"] or ratio > NPC_HIDDEN_MAX:
+            why, apart = (f"case déjà occupée par le PNJ {other}", 4) if other != n["id"] else (f"caché à {ratio:.0%} par le décor", 0)
             x, y = screen(n["cell"], w)
             free = [c for c in GameMap.parse(mid, w, h, data).reachable(n["cell"])
-                    if hidden_ratio(cells, w, c, bounds) == 0]
-            free.sort(key=lambda c: abs(screen(c, w)[0] - x) + abs(screen(c, w)[1] - y))
-            errors.append(f"PNJ {n['id']} ({n['name']}), carte {mid} case {n['cell']} : caché à {ratio:.0%} par le décor ; "
+                    if hidden_ratio(cells, w, c, bounds) == 0 and (mid, c) not in taken]
+            free.sort(key=lambda c: abs(abs(screen(c, w)[0] - x) + abs(screen(c, w)[1] - y) - apart))
+            errors.append(f"PNJ {n['id']} ({n['name']}), carte {mid} case {n['cell']} : {why} ; "
                           f"cases dégagées proches : {free[:8]}")
     fail("ÉCHEC du garde-fou de visibilité des PNJ", errors)
 
@@ -1589,6 +1553,12 @@ def as2_data_files(stem: str, lines: list[str]) -> dict[str, str]:
     return {f"71-{stem}-{i + 1}.as": head + "\n".join(c) + "\n" for i, c in enumerate(chunks)}
 
 
+def as2_override(function: str, key: str) -> list[str]:
+    """Surcharge AS2 : la réponse du jeu (ft.<key>) si l'identifiant est listé, sinon celle d'origine."""
+    return [f"   T.{function} = function(id)", "   {", f"      var d = _global.LDDF.ft.{key}[String(id)];",
+            f"      return d != undefined ? d : _global.LDDF.ftOrig.{key}.apply(this, arguments);", "   };"]
+
+
 def as2_file() -> str:
     lines = [
         "// @flag MOD_FLAVOR_TEXTS",
@@ -1612,21 +1582,7 @@ def as2_file() -> str:
         "   L.ftOrig.QS = T.getQuestStepText;",
         "   L.ftOrig.QO = T.getQuestObjectiveText;",
         "   // Quêtes : noms, étapes (description, récompenses) et objectifs de la fenêtre « Tes quêtes »",
-        "   T.getQuestText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.QQ[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.QQ.apply(this, arguments);",
-        "   };",
-        "   T.getQuestStepText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.QS[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.QS.apply(this, arguments);",
-        "   };",
-        "   T.getQuestObjectiveText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.QO[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.QO.apply(this, arguments);",
-        "   };",
+        *(line for f, k in (("getQuestText", "QQ"), ("getQuestStepText", "QS"), ("getQuestObjectiveText", "QO")) for line in as2_override(f, k)),
         "   // Coordonnées propres à l'île (copie : l'objet d'origine est celui du cache de langue)",
         "   T.getMapText = function(id)",
         "   {",
@@ -1674,21 +1630,7 @@ def as2_file() -> str:
         "      }",
         "      return r;",
         "   };",
-        "   T.getNonPlayableCharactersText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.N[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.N.apply(this, arguments);",
-        "   };",
-        "   T.getDialogQuestionText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.DQ[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.DQ.apply(this, arguments);",
-        "   };",
-        "   T.getDialogResponseText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.DR[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.DR.apply(this, arguments);",
-        "   };",
+        *(line for f, k in (("getNonPlayableCharactersText", "N"), ("getDialogQuestionText", "DQ"), ("getDialogResponseText", "DR")) for line in as2_override(f, k)),
         "   T.getItemUnicText = function(id)",
         "   {",
         "      var d = _global.LDDF.ft.I[String(id)];",
@@ -1702,21 +1644,7 @@ def as2_file() -> str:
         "      c.p = p;",
         "      return c;",
         "   };",
-        "   T.getItemSetText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.IS[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.IS.apply(this, arguments);",
-        "   };",
-        "   T.getMonstersText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.M[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.M.apply(this, arguments);",
-        "   };",
-        "   T.getSpellText = function(id)",
-        "   {",
-        "      var d = _global.LDDF.ft.S[String(id)];",
-        "      return d != undefined ? d : _global.LDDF.ftOrig.S.apply(this, arguments);",
-        "   };",
+        *(line for f, k in (("getItemSetText", "IS"), ("getMonstersText", "M"), ("getSpellText", "S")) for line in as2_override(f, k)),
         "   T.getMapSubAreaText = function(id)",
         "   {",
         "      var o = _global.LDDF.ftOrig.SA.apply(this, arguments);",
@@ -1898,6 +1826,8 @@ def main() -> int:
         sys.exit("--only exige --out")
     if args.content_dir and not args.out:
         sys.exit("--content-dir exige --out")
+    if args.lenient and not (args.out or args.check):
+        sys.exit("--lenient exige --out ou --check (sinon des fichiers refusés par un garde-fou seraient écrits dans le dépôt)")
     if args.out and args.check:
         sys.exit("--out et --check s'excluent")
     content_dir = Path(args.content_dir) if args.content_dir else fdir / "content"

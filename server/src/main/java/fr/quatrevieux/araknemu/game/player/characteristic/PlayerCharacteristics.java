@@ -100,27 +100,6 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
      * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
      *
      * @param characteristics The characteristics bonus
-     * @param element The attack element, or null to keep the element of each damage
-     */
-    public void setFruit(Characteristics characteristics, @Nullable Element element) {
-        setFruit(characteristics, element, true);
-    }
-
-    /**
-     * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
-     *
-     * @param characteristics The characteristics bonus
-     * @param element The attack element, or null to keep the element of each damage
-     * @param notify Dispatch {@link CharacteristicsChanged} (false while loading the player)
-     */
-    public void setFruit(Characteristics characteristics, @Nullable Element element, boolean notify) {
-        setFruit(characteristics, Collections.emptyList(), element, notify);
-    }
-
-    /**
-     * Set the bonus of the eaten fruit (mod La Deuxième Flotte), replacing the previous one
-     *
-     * @param characteristics The characteristics bonus
      * @param specials The special effects of the fruit (ex: initiative), applied like the ones of the stuff
      * @param element The attack element of the spells, or null to keep the element of each damage
      * @param notify Dispatch {@link CharacteristicsChanged} (false while loading the player)
@@ -220,10 +199,6 @@ public final class PlayerCharacteristics implements CharacterCharacteristics {
             + specials.get(SpecialEffects.Type.PODS)
             + get(Characteristic.STRENGTH) * 5
         ;
-
-        if (podsRate == 1.0) {
-            return pods;
-        }
 
         return (int) Math.min(Integer.MAX_VALUE, Math.floor(pods * podsRate));
     }

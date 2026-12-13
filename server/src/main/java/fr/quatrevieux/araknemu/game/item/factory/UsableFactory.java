@@ -47,19 +47,12 @@ public final class UsableFactory implements ItemFactory {
     private final IntSupplier fruitItemType;
 
     public UsableFactory(EffectMapper<UseEffect> useEffectEffectMapper, EffectMapper<SpecialEffect> specialEffectEffectMapper) {
-        this(useEffectEffectMapper, specialEffectEffectMapper, null, 0);
+        this(useEffectEffectMapper, specialEffectEffectMapper, null, () -> 0);
     }
 
     /**
      * @param characteristicEffectMapper Mapper of the characteristics of fruits
-     * @param fruitItemType Item type of the fruits (mod La Deuxième Flotte, {@link FruitItem}). 0 to disable
-     */
-    public UsableFactory(EffectMapper<UseEffect> useEffectEffectMapper, EffectMapper<SpecialEffect> specialEffectEffectMapper, @Nullable EffectMapper<CharacteristicEffect> characteristicEffectMapper, int fruitItemType) {
-        this(useEffectEffectMapper, specialEffectEffectMapper, characteristicEffectMapper, () -> fruitItemType);
-    }
-
-    /**
-     * @param fruitItemType Item type of the fruits, read at each item creation (configuration value)
+     * @param fruitItemType Item type of the fruits (mod La Deuxième Flotte, {@link FruitItem}), read at each item creation. 0 to disable
      */
     public UsableFactory(EffectMapper<UseEffect> useEffectEffectMapper, EffectMapper<SpecialEffect> specialEffectEffectMapper, @Nullable EffectMapper<CharacteristicEffect> characteristicEffectMapper, IntSupplier fruitItemType) {
         this.useEffectEffectMapper = useEffectEffectMapper;

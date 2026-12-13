@@ -11,16 +11,13 @@ Usage (serveur lancé ; instance de test : REALM_PORT=14444 DB_NAME=araknemu_flo
 """
 from __future__ import annotations
 
-import argparse
 import os
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import flavor_maps as fm  # noqa: E402
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import Bot  # noqa: E402
+from dofusbot import net, testkit  # noqa: E402
 from dofusbot.world import World  # noqa: E402
 
 TRIES = 4  # un groupe de monstres peut occuper le soleil un moment
@@ -44,29 +41,14 @@ def explore(world: World, start: tuple[int, int], max_maps: int) -> tuple[set[in
 
 
 def main() -> int:  # noqa: C901
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = testkit.parser(__doc__)
     ap.add_argument("--max-maps", type=int, default=100)
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bug-Testeur")
-    ap.add_argument("-v", "--verbose", action="store_true", help="affiche tous les paquets")
     args = ap.parse_args()
-    t0 = time.monotonic()
-
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):4d}s] {msg}", flush=True)
-
-    if db.ensure_account(args.user, args.password):
-        log(f"compte {args.user} créé")
+    log = testkit.logger()
     errors, tested, refused = [], 0, 0
     try:
-        conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-        player_id, ask = net.select_or_create(conn, args.name)
         world = World()
-        bot = Bot(conn, player_id, world, log=log)
-        bot.on_packet(ask)
-        bot.enter_game()
-        bot.drain(1.0)
+        bot = testkit.connect(args, log, world=world)
         maps, cells = explore(world, (bot.map.id, bot.cell), args.max_maps)
         todo: dict[int, dict[int, int]] = {}  # carte -> soleil -> essais
         for mid in sorted(maps):
@@ -115,11 +97,13 @@ def main() -> int:  # noqa: C901
         bot.c.close()
     except net.ProtocolError as e:
         errors.append(str(e))
+    if not tested:
+        errors.append("aucun soleil essayé")
     if errors:
         print(f"ÉCHEC : {len(errors)} problème(s), {tested} soleil(s) bons\n  " + "\n  ".join(errors))
         return 1
     print(f"OK : {tested} soleils essayés sur {len(maps)} cartes, tous font changer de carte")
-    return 0 if tested else 1
+    return 0
 
 
 def next_hop(world: World, start: tuple[int, int], todo: dict[int, dict[int, int]]):

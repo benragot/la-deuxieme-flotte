@@ -27,13 +27,11 @@ import org.checkerframework.checker.index.qual.NonNegative;
  */
 public final class Waypoint {
     private final @NonNegative int map;
-    private final @NonNegative int objectCell;
     private final @NonNegative int arrivalCell;
     private final int superArea;
 
-    public Waypoint(@NonNegative int map, @NonNegative int objectCell, @NonNegative int arrivalCell, int superArea) {
+    public Waypoint(@NonNegative int map, @NonNegative int arrivalCell, int superArea) {
         this.map = map;
-        this.objectCell = objectCell;
         this.arrivalCell = arrivalCell;
         this.superArea = superArea;
     }
@@ -43,13 +41,6 @@ public final class Waypoint {
      */
     public @NonNegative int map() {
         return map;
-    }
-
-    /**
-     * The cell of the zaap object
-     */
-    public @NonNegative int objectCell() {
-        return objectCell;
     }
 
     /**

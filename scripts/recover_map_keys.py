@@ -13,6 +13,8 @@ statistiquement plausible ; l'auto-vérification se fait aussi dans scripts/conv
 Usage :
   python3 scripts/recover_map_keys.py --benchmark N   # mesure sur N cartes à clé connue
   python3 scripts/recover_map_keys.py                 # écrit data/map-keys-recovered.csv
+  python3 scripts/recover_map_keys.py --only 1,2      # ces cartes seulement, les autres lignes du CSV sont gardées
+  python3 scripts/recover_map_keys.py --self-check    # contrôle de la fusion de --only
 Déterministe : aucune source d'aléa, cartes traitées par id croissant.
 """
 from __future__ import annotations
@@ -20,8 +22,6 @@ from __future__ import annotations
 import math
 import re
 import sys
-import urllib.parse
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -33,7 +33,6 @@ NEG = -1e9  # log-probabilité d'un caractère hors alphabet des cellules
 
 OUT = conv.ROOT / "data" / "map-keys-recovered.csv"
 KEY_MIN, KEY_MAX = 128, 256
-KEY_CHARS = range(32, 128)
 CELL = 10
 MIN_MARGIN = 20.0  # calibré par --benchmark : ~99 % des clés exactes au-dessus, la plupart des fausses en dessous
 B64 = conv.B64
@@ -227,7 +226,20 @@ def recover(cipher_hex: str, stats, bigrams) -> tuple[str, float] | None:
     return key, margin
 
 
+def merge_rows(lines: list[str], rows: list[tuple]) -> list[tuple]:
+    """Lignes du CSV (sans l'en-tête) mises à jour par `rows`, triées par carte ; une carte sans nouvelle clé garde la sienne."""
+    merged = {int(line.split(",")[0]): tuple(line.split(",")) for line in lines if line.strip()}
+    merged.update({row[0]: row for row in rows})
+    return [merged[mid] for mid in sorted(merged)]
+
+
 def main() -> int:
+    if "--self-check" in sys.argv:
+        new = (3, "d", "new", "9")
+        assert merge_rows(["10,d,a,1", "3,d,old,2", ""], [new]) == [new, ("10", "d", "a", "1")]
+        assert merge_rows(["3,d,old,2"], []) == [("3", "d", "old", "2")]
+        print("OK : fusion de --only")
+        return 0
     client = conv.load_client_maps()
     if client is None:
         print("ERREUR: client absent", file=sys.stderr)
@@ -254,7 +266,7 @@ def main() -> int:
         train, test = known[n:], known[:n]
         stats = build_stats([p for _, _, p in train])
         bigrams = [(1, build_bigrams([p for _, _, p in train], 1)), (CELL, build_bigrams([p for _, _, p in train], CELL))]
-        exact = good_plain = 0
+        exact = 0
         scores = []
         for mid, data, plain in test:
             res = recover(data, stats, bigrams)
@@ -298,12 +310,15 @@ def main() -> int:
         print(f"{mid}: L={len(key)} marge={sc:.2f} {'ACCEPTÉE' if valid else 'rejetée'}", flush=True)
         if valid:
             rows.append((mid, client[mid][0], encode_key(key), f"{sc:.4f}"))
+    print(f"{len(rows)}/{len(only or unknown)} clés trouvées")
+    if only and OUT.exists():
+        rows = merge_rows(OUT.read_text(encoding="utf-8").splitlines()[1:], rows)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write("map_id,client_date,key,score\n")
         for row in rows:
             fh.write(",".join(map(str, row)) + "\n")
-    print(f"{len(rows)}/{len(unknown)} clés écrites dans {OUT.relative_to(conv.ROOT)}")
+    print(f"{len(rows)} clés écrites dans {OUT.relative_to(conv.ROOT)}")
     return 0
 
 

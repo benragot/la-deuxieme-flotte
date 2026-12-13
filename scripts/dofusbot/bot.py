@@ -104,15 +104,14 @@ ZONES_BY_FLAVOR = {
     # La Deuxième Flotte : une zone par île (JSON du jeu) ; la dernière couvre jusqu'au niveau 200.
     "flotte": flavor_zones("flotte") or [Zone("Île de la Ferraille", {161}, 1, 200)],
 }
-if ZONES_BY_FLAVOR["flotte"]:
-    ZONES_BY_FLAVOR["flotte"][-1].max_level = 200
+ZONES_BY_FLAVOR["flotte"][-1].max_level = 200
 ZONES = ZONES_BY_FLAVOR.get(active_flavor(), ZONES_BY_FLAVOR["dofus"])
 
 
 class Bot:
     def __init__(self, conn: net.Connection, player_id: int, world: World, log=print, seed=None,
-                 bank_ratio: float = 0.9, use_level_rule: bool = True, max_group_ratio: float = 1.5,
-                 only_maps: set[int] | None = None, fight_timeout: float = 1800.0):
+                 bank_ratio: float = 0.9, max_group_ratio: float = 1.5, only_maps: set[int] | None = None,
+                 fight_timeout: float = 1800.0, capture: list[str] | None = None):
         self.c = conn
         self.player_id = player_id
         self.world = world
@@ -120,10 +119,11 @@ class Bot:
         self.log = log
         self.rng = random.Random(seed)
         self.bank_ratio = bank_ratio
-        self.use_level_rule = use_level_rule
         self.max_group_ratio = max_group_ratio
         self.fight_timeout = fight_timeout  # durée max d'un combat (s) avant abandon (FightTimeout)
         self.only_maps = only_maps  # zone imposée (tests : --maps), sinon zone selon le niveau
+        self.capture = capture  # si liste : tous les paquets reçus y sont ajoutés (testeurs)
+        self.as_packet = ""  # dernier paquet de stats
         # exploration
         self.map: GameMap | None = None
         self.cell: int | None = None
@@ -148,6 +148,8 @@ class Bot:
     # Paquets -> état
     # =========================================================================================
     def on_packet(self, p: str) -> None:
+        if self.capture is not None:
+            self.capture.append(p)
         if p.startswith("GJK"):
             self.fight = FightState()
             return
@@ -189,6 +191,7 @@ class Bot:
             weight, total = p[2:].split("|")[:2]
             self.pods = (int(weight), max(1, int(total)))
         elif p.startswith("As"):
+            self.as_packet = p
             f = p[2:].split("|")
             self.xp = int(f[0].split(",")[0])
             self.kamas = int(f[1])
@@ -225,6 +228,10 @@ class Bot:
             return
         iid = int(f[0], 16)
         self.items[iid] = Item(iid, int(f[1], 16), int(f[2], 16), int(f[3], 16) if f[3] else -1)
+
+    def count(self, template: int) -> int:
+        """Nombre d'exemplaires d'un objet dans l'inventaire."""
+        return sum(i.quantity for i in self.items.values() if i.template == template)
 
     def current_life(self) -> int:
         """Vie estimée : Araknemu régénère 1 PV/s hors combat (player.lifeRegeneration.base = 1000 ms)."""
@@ -288,6 +295,26 @@ class Bot:
         time.sleep(min(len(steps) * CELL_DURATION, 3.0))
         self.c.send(f"GKK{action_id}")
         return accepted == goal
+
+    def approach(self, target: int) -> None:
+        """Marche jusqu'à la case atteignable la plus proche de `target` (4 essais)."""
+        for cell in sorted(self.map.reachable(self.cell, blocked=self.occupied()),
+                           key=lambda c: self.map.distance(c, target))[:4]:
+            if self.move_to(cell):
+                break
+
+    def npc(self, *templates: int) -> int | None:
+        """Sprite d'un PNJ de la carte, selon son modèle."""
+        return next((sid for sid, (_, t, name) in self.sprites.items()
+                     if t == SPRITE_NPC and name.isdigit() and int(name) in templates), None)
+
+    def go_npc(self, *templates: int) -> int:
+        """Marche jusqu'à un PNJ de la carte ; renvoie son sprite."""
+        sprite = self.npc(*templates)
+        if sprite is None:
+            raise net.ProtocolError(f"PNJ {sorted(templates)} absent des sprites de la carte {self.map.id}")
+        self.approach(self.sprites[sprite][0])
+        return sprite
 
     def take_trigger(self, trig) -> bool:
         """Marche jusqu'à un déclencheur et attend la nouvelle carte (GDM) puis ses sprites."""
@@ -380,17 +407,10 @@ class Bot:
         self.log(f"  inventaire {self.pods[0]}/{self.pods[1]} pods -> banque ({len(route)} cartes)")
         if not self.travel(set(bankers)):
             return False
-        npc = next((sid for sid, (_, t, name) in self.sprites.items()
-                    if t == SPRITE_NPC and name.isdigit() and int(name) in bankers[self.map.id]), None)
-        if npc is None:
+        if self.npc(*bankers[self.map.id]) is None:
             self.log(f"  banquier absent des sprites de la carte {self.map.id}")
             return False
-        npc_cell = self.sprites[npc][0]
-        near = sorted(self.map.reachable(self.cell, blocked=self.occupied()),
-                      key=lambda c: self.map.distance(c, npc_cell))
-        for cell in near[:3]:
-            if self.move_to(cell):
-                break
+        npc = self.go_npc(*bankers[self.map.id])
         self.c.send(f"DC{npc}")
         q = self.wait("DQ", "DCE", "BN", timeout=5)
         if not q.startswith(f"DQ{BANK_QUESTION}"):
@@ -510,7 +530,7 @@ class Bot:
         sid = spells.FLECHE_ENFLAMMEE
         if sid in self.spells:
             lvl = self.spell_data[sid][self.spells[sid] - 1]
-            if lvl and (not self.use_level_rule or self.level >= self.spell_data[sid][0].min_player_level):
+            if lvl and self.level >= self.spell_data[sid][0].min_player_level:
                 out.append(sid)
         if spells.FLECHE_MAGIQUE in self.spells:
             out.append(spells.FLECHE_MAGIQUE)
@@ -648,20 +668,20 @@ class Bot:
     # =========================================================================================
     # Boucle principale
     # =========================================================================================
-    def attack_group(self) -> bool:
+    def attack_group(self) -> None:
+        """Marche sur un groupe à la portée du bot ; lève FightStarted si le combat démarre."""
         # Groupe « à la portée » du bot : somme des niveaux <= max_group_ratio x son niveau.
         groups = [(sid, cell) for sid, (cell, t, _) in self.sprites.items() if t == SPRITE_MONSTER_GROUP
                   and sum(self.group_levels.get(sid, [0])) <= self.max_group_ratio * self.level]
         if not groups:
-            return False
+            return
         reach = self.map.reachable(self.cell, blocked=self.occupied(except_ids=[g[0] for g in groups]))
         groups = [g for g in groups if g[1] in reach]
         if not groups:
-            return False
+            return
         _, cell = min(groups, key=lambda g: reach[g[1]])
         self.move_to(cell, allow_occupied_goal=True)
-        self.drain(1.5)  # lève FightStarted si le combat démarre
-        return False
+        self.drain(1.5)
 
     def step(self) -> None:
         """Une décision : sorts > banque > zone > repos > combat > carte suivante de la zone."""
@@ -684,8 +704,7 @@ class Bot:
             self.log(f"  repos {wait} s (vie {life}/{max_life})")
             self.drain(wait)
             return
-        if self.attack_group():
-            return
+        self.attack_group()
         # Pas de groupe atteignable ici : carte voisine dans la zone, au hasard.
         exits = [t for t in self.world.exits(self.map.id, self.cell) if t.map in zone_maps]
         if exits:

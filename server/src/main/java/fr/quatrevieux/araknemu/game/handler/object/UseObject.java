@@ -50,14 +50,7 @@ public final class UseObject extends AbstractExploringPacketHandler<ObjectUseReq
     private final boolean checkConditions;
 
     public UseObject() {
-        this(null);
-    }
-
-    /**
-     * @param fruitService Service for eat fruits (mod La Deuxième Flotte). Null if fruits are not handled
-     */
-    public UseObject(@Nullable FruitService fruitService) {
-        this(fruitService, false);
+        this(null, false);
     }
 
     /**

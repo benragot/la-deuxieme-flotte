@@ -127,7 +127,6 @@ def draw_world(contents: list[dict], maps: dict[int, str], coords: dict[int, tup
 
     # Terre : teinte par zone (rectangle de chaque carte, fondu), découpée par le masque
     groups: dict[int, str] = {}
-    default_of: dict[int, str | None] = {}
     for content in contents:
         own: dict[int, str] = {}
         for g in content["groups"]:
@@ -290,12 +289,6 @@ def lossless2(char_id: int, im: Image.Image) -> bytes:
     return struct.pack("<HBHH", char_id, 5, im.width, im.height) + zlib.compress(bytes(argb), 9)
 
 
-def tag(code: int, payload: bytes) -> bytes:
-    if len(payload) < 63:
-        return struct.pack("<H", (code << 6) | len(payload)) + payload
-    return struct.pack("<HI", (code << 6) | 63, len(payload)) + payload
-
-
 def build_swf(img: Image.Image) -> bytes:
     tags = b""
     cid = 1
@@ -309,11 +302,11 @@ def build_swf(img: Image.Image) -> bytes:
             shp[0:2] = struct.pack("<H", shape)
             shp[13:15] = struct.pack("<H", bmp)
             place = bytes([0x06]) + struct.pack("<HH", 1, shape) + b"\0"
-            sp = struct.pack("<HH", sprite, 1) + tag(26, place) + tag(1, b"") + tag(0, b"")
-            tags += tag(36, lossless2(bmp, part)) + tag(2, bytes(shp)) + tag(39, sp)
-            tags += tag(56, struct.pack("<HH", 1, sprite) + f"{i}_{j}".encode() + b"\0")
+            sp = struct.pack("<HH", sprite, 1) + fm._tag(26, place) + fm._tag(1, b"") + fm._tag(0, b"")
+            tags += fm._tag(36, lossless2(bmp, part)) + fm._tag(2, bytes(shp)) + fm._tag(39, sp)
+            tags += fm._tag(56, struct.pack("<HH", 1, sprite) + f"{i}_{j}".encode() + b"\0")
     rect = bytes.fromhex("78000" "5dc00000d7a00")  # même rectangle que le morceau (sans importance)
-    body = rect + struct.pack("<HH", 20 << 8, 1) + tag(9, b"\xff\xff\xff") + tags + tag(1, b"") + tag(0, b"")
+    body = rect + struct.pack("<HH", 20 << 8, 1) + fm._tag(9, b"\xff\xff\xff") + tags + fm._tag(1, b"") + fm._tag(0, b"")
     return b"CWS" + bytes([6]) + struct.pack("<I", 8 + len(body)) + zlib.compress(body, 9)
 
 
@@ -335,15 +328,9 @@ def main() -> int:
         print("pas de super-zone dans le contenu : rien à dessiner")
         return 0
     on_island = {m for c in contents for m in c["island"]["maps"]}  # sans les salles de donjon réécrites
-    maps = {m: d for m, d in fm.flavor_maps(args.flavor).items() if m in on_island}
-    sql_text = "\n".join(p.read_text(encoding="utf-8") for p in sorted((fdir / "sql").glob("100-*.sql")))
-    coords = {}
-    for line in sql_text.splitlines():
-        if line.startswith("UPDATE maps SET mapData") and "MAP_X" in line:
-            mid = int(line.rsplit("WHERE id = ", 1)[1].rstrip(";"))
-            x = int(line.split("MAP_X = ", 1)[1].split(",")[0])
-            y = int(line.split("MAP_Y = ", 1)[1].split(" ")[0])
-            coords[mid] = (x, y)
+    found = fm.flavor_maps(args.flavor)
+    maps = {m: data for m, (data, _) in found.items() if m in on_island}
+    coords = {m: xy for m, (_, xy) in found.items() if xy}
     if not coords or set(coords) != set(maps):
         sys.exit("ÉCHEC : cartes de l'île introuvables dans flavors/<jeu>/sql/100-*.sql (lancer build_flavor.py)")
     img = draw_world(contents, maps, coords)

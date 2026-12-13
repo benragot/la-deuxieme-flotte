@@ -81,7 +81,7 @@ final class WaypointRegistry {
 
         final int arrival = arrivalCell(template, zaapCell, triggerCells);
 
-        return new Waypoint(template.id(), zaapCell, arrival, superArea);
+        return new Waypoint(template.id(), arrival, superArea);
     }
 
     /**
@@ -160,10 +160,6 @@ final class WaypointRegistry {
                 best = cell;
                 bestDistance = distance;
             }
-        }
-
-        if (best == -1) {
-            throw new IllegalStateException("No walkable cell found around the zaap of map " + template.id());
         }
 
         return best;

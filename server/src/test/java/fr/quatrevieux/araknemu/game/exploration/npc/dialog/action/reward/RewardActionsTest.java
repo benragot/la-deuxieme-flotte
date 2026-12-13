@@ -58,8 +58,8 @@ class RewardActionsTest extends GameBaseCase {
         requestStack.clear();
         action.apply(player);
 
-        assertEquals(3, DialogCondition.count(player, 284));
-        assertEquals(1, DialogCondition.count(player, 2425));
+        assertEquals(3, DialogCondition.count(player.player(), 284));
+        assertEquals(1, DialogCondition.count(player.player(), 2425));
         requestStack.assertOne(new Information(21, 3, 284));
     }
 
@@ -78,8 +78,8 @@ class RewardActionsTest extends GameBaseCase {
 
         action.apply(player);
 
-        assertEquals(1, DialogCondition.count(player, 284));
-        assertEquals(0, DialogCondition.count(player, 2425));
+        assertEquals(1, DialogCondition.count(player.player(), 284));
+        assertEquals(0, DialogCondition.count(player.player(), 2425));
         assertEquals(0, amulet.quantity());
     }
 

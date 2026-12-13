@@ -143,11 +143,6 @@ def object_bounds(client: str) -> dict[int, tuple[float, float, float, float]]:
     return out
 
 
-def size(client: str, gfx: int) -> tuple[float, float]:
-    x0, x1, y0, y1 = object_bounds(client)[gfx]
-    return x1 - x0, y1 - y0
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--client", default=str(ROOT / "client"))

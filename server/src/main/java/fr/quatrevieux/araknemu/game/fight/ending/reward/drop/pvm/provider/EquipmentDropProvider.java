@@ -25,7 +25,6 @@ import fr.quatrevieux.araknemu.data.world.entity.item.ItemTemplate;
 import fr.quatrevieux.araknemu.data.world.repository.item.EquipmentDropRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
 import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
-import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
@@ -129,15 +128,19 @@ public final class EquipmentDropProvider implements DropRewardProvider {
             return DropRewardProvider.Scope.NOOP;
         }
 
-        final CollectPlayers players = results.applyToWinners(new CollectPlayers());
+        final List<PlayerFighter> winners = results.winners().stream()
+            .filter(PlayerFighter.class::isInstance)
+            .map(PlayerFighter.class::cast)
+            .collect(Collectors.toList())
+        ;
 
-        if (players.winners.isEmpty()) {
+        if (winners.isEmpty()) {
             return DropRewardProvider.Scope.NOOP;
         }
 
         final Map<Integer, List<Item>> won = new HashMap<>();
 
-        results.applyToLoosers(new MonsterDrops(PvmChallengesModule.bonus(results.fight()), players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList())));
+        results.applyToLoosers(new MonsterDrops(PvmChallengesModule.bonus(results.fight()), winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList())));
 
         return won.isEmpty() ? DropRewardProvider.Scope.NOOP : reward -> {
             final List<Item> items = won.get(reward.fighter().id());
@@ -220,52 +223,23 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         final List<ItemTemplate> items = equipmentsByMonster.getOrDefault(monsterId, equipments);
         final int level = Math.min(monsterLevel, equipments.get(equipments.size() - 1).level());
         final int high = level + LEVEL_ABOVE;
-        int low = level - LEVEL_BELOW;
 
-        while (true) {
-            final int from = firstIndexAtLeast(items, low);
-            final int to = firstIndexAtLeast(items, high + 1);
+        for (int low = level - LEVEL_BELOW;; low -= LEVEL_STEP) {
+            final int min = low;
+            final List<ItemTemplate> found = items.stream()
+                .filter(item -> item.level() >= min && item.level() <= high)
+                .collect(Collectors.toList())
+            ;
 
-            if (to > from) {
-                return items.subList(from, to);
-            }
-
-            if (from == 0) {
-                return Collections.emptyList(); // Nothing below the range : extending the bound is useless
-            }
-
-            low -= LEVEL_STEP;
-        }
-    }
-
-    private static int firstIndexAtLeast(List<ItemTemplate> items, int level) {
-        int lo = 0;
-        int hi = items.size();
-
-        while (lo < hi) {
-            final int mid = (lo + hi) >>> 1;
-
-            if (items.get(mid).level() < level) {
-                lo = mid + 1;
-            } else {
-                hi = mid;
+            // Nothing below level 0 : extending the bound is useless
+            if (!found.isEmpty() || low <= 0) {
+                return found;
             }
         }
-
-        return lo;
     }
 
     private boolean roll(double percent) {
         return percent > 0 && random.decimal(100) < percent;
-    }
-
-    private static final class CollectPlayers implements FighterOperation {
-        private final List<PlayerFighter> winners = new ArrayList<>();
-
-        @Override
-        public void onPlayer(PlayerFighter fighter) {
-            winners.add(fighter);
-        }
     }
 
     private final class MonsterDrops implements FighterOperation {

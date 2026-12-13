@@ -88,7 +88,7 @@ class FruitTest extends GameBaseCase {
     private void eat(int templateId) throws Exception {
         final InventoryEntry entry = player.inventory().add(itemService.create(templateId));
 
-        new UseObject(service).handle(session, new ObjectUseRequest(entry.id(), 0, 0, false));
+        new UseObject(service, false).handle(session, new ObjectUseRequest(entry.id(), 0, 0, false));
 
         assertEquals(0, entry.quantity());
     }
@@ -129,7 +129,7 @@ class FruitTest extends GameBaseCase {
             container.get(EffectToUseMapping.class),
             container.get(EffectToSpecialMapping.class),
             container.get(EffectToCharacteristicMapping.class),
-            42
+            () -> 42
         );
 
         assertInstanceOf(FruitItem.class, enabled.create(template, type, null, false));
@@ -215,7 +215,7 @@ class FruitTest extends GameBaseCase {
         eat(90001);
 
         // Simulate a new login : bonus not yet loaded, life clamped to the max without the fruit
-        player.player().properties().characteristics().setFruit(new DefaultCharacteristics(), null, false);
+        player.player().properties().characteristics().setFruit(new DefaultCharacteristics(), Collections.emptyList(), null, false);
         player.player().properties().life().reinit(true);
         final int maxWithoutFruit = player.player().properties().life().max();
 

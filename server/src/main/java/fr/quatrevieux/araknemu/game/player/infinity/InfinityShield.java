@@ -85,13 +85,7 @@ public final class InfinityShield {
      * Check if the item is an Infinity Shield (it carries the rank effect)
      */
     public static boolean isShield(Item item) {
-        for (SpecialEffect effect : item.specials()) {
-            if (effect.effect() == Effect.INFINITY_SHIELD_RANK) {
-                return true;
-            }
-        }
-
-        return false;
+        return item.specials().stream().anyMatch(effect -> effect.effect() == Effect.INFINITY_SHIELD_RANK);
     }
 
     /**

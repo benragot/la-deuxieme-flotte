@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -198,10 +197,7 @@ def main() -> int:
     from build_flavor import db_query
     finals = {}
     if a.sql:
-        for line in Path(a.sql).read_text(encoding="utf-8").splitlines():
-            m = re.match(r"^UPDATE maps SET mapData = '([^']*)'.*MAP_X = (-?\d+), MAP_Y = (-?\d+) WHERE id = (\d+);$", line)
-            if m:
-                finals[int(m.group(4))] = (m.group(1), int(m.group(2)), int(m.group(3)))
+        finals = {m: (data, *xy) for m, (data, xy) in fm.read_maps([Path(a.sql)]).items() if xy}
     ids = a.maps or sorted(finals)
     cond = f"SUBAREA_ID = {a.subarea}" if a.subarea is not None else f"id IN ({','.join(map(str, ids))})"
     rows = db_query(a.db, f"SELECT id, width, height, mapData, MAP_X, MAP_Y, date FROM maps WHERE {cond} ORDER BY MAP_Y, MAP_X, id")

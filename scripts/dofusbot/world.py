@@ -60,8 +60,6 @@ class GameMap:
     walkable: set[int]
     sight: set[int]  # cellules qui laissent passer la ligne de vue
     triggers: dict[int, Trigger] = field(default_factory=dict)
-    subarea: int = -1
-    area: int = -1
     # Directions d'un déplacement hors combat : Bot passe à ALL ; build_flavor.py garde les 4, plus prudentes.
     exploration: ClassVar[tuple[int, ...]] = RESTRICTED
 
@@ -217,12 +215,9 @@ class World:
     """Toutes les cartes (chargées une fois depuis la base du jeu actif) + graphe des téléports."""
 
     def __init__(self):
-        self.raw: dict[int, tuple[int, int, str, int, int]] = {}
-        for mid, w, h, data, sub, area in db.query(
-            "SELECT m.id, m.width, m.height, m.mapData, IFNULL(m.SUBAREA_ID, -1), IFNULL(s.AREA_ID, -1) "
-            "FROM maps m LEFT JOIN SUBAREA s ON s.SUBAREA_ID = m.SUBAREA_ID"
-        ):
-            self.raw[int(mid)] = (int(w), int(h), data, int(sub), int(area))
+        self.raw: dict[int, tuple[int, int, str, int]] = {}
+        for mid, w, h, data, sub in db.query("SELECT id, width, height, mapData, IFNULL(SUBAREA_ID, -1) FROM maps"):
+            self.raw[int(mid)] = (int(w), int(h), data, int(sub))
         self.triggers: dict[int, dict[int, Trigger]] = {}
         for mid, cell, args, cond in db.query(
             "SELECT MAP_ID, CELL_ID, ARGUMENTS, IFNULL(CONDITIONS, '') FROM MAP_TRIGGER WHERE ACTION = 0"
@@ -236,10 +231,9 @@ class World:
 
     def map(self, map_id: int) -> GameMap:
         if map_id not in self.cache:
-            w, h, data, sub, area = self.raw[map_id]
+            w, h, data, _ = self.raw[map_id]
             m = GameMap.parse(map_id, w, h, data)
             m.triggers = dict(self.triggers.get(map_id, {}))
-            m.subarea, m.area = sub, area
             self.cache[map_id] = m
         return self.cache[map_id]
 

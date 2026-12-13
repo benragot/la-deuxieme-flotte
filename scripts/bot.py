@@ -17,7 +17,6 @@ Usage :
                                 [--maps 812,838] [--max-group-ratio 1.5]
 Options communes : [--user bot] [--password bot] [--name Bot-Cra] [-v]
 """
-import argparse
 import os
 import random
 import sys
@@ -25,23 +24,14 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import Bot  # noqa: E402
+from dofusbot import net, testkit  # noqa: E402
+from dofusbot.bot import FightTimeout, ZoneUnreachable  # noqa: E402
 from dofusbot.world import World  # noqa: E402
-
-
-def session(args, world, log, **kw):
-    conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-    player_id, ask = net.select_or_create(conn, args.name)
-    bot = Bot(conn, player_id, world, log=log, seed=args.seed, **kw)
-    bot.on_packet(ask)
-    bot.enter_game()
-    return bot
 
 
 def walk(args, world) -> int:
     rng = random.Random(args.seed)
-    bot = session(args, world, print)
+    bot = testkit.connect(args, print, world=world)
     print(f"en jeu : {args.name} (id {bot.player_id}) carte {bot.map.id} case {bot.cell}, pods {bot.pods}")
     zone = sorted(set(bot.map.reachable(bot.cell)) - set(bot.map.triggers))
     ok = 0
@@ -55,7 +45,7 @@ def walk(args, world) -> int:
             print(f"  déplacement {i + 1}/{args.moves} : {start} -> {goal} refusé")
     final = bot.cell
     bot.c.close()
-    bot = session(args, world, print)  # reconnexion : la position vient du serveur (sprite GM)
+    bot = testkit.connect(args, print, world=world)  # reconnexion : la position vient du serveur (sprite GM)
     bot.c.close()
     if ok != args.moves:
         print(f"ÉCHEC : {args.moves - ok} déplacement(s) refusé(s) ou tronqué(s)")
@@ -68,18 +58,14 @@ def walk(args, world) -> int:
 
 
 def run(args, world) -> int:
-    t0 = time.monotonic()
-
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):5d}s] {msg}", flush=True)
-
+    log = testkit.logger()
     only = {int(x) for x in args.maps.split(",")} if args.maps else None
-    bot = session(args, world, log, bank_ratio=args.bank_ratio, max_group_ratio=args.max_group_ratio, only_maps=only,
-                  fight_timeout=args.fight_timeout)
+    bot = testkit.connect(args, log, world=world, seed=args.seed, bank_ratio=args.bank_ratio,
+                          max_group_ratio=args.max_group_ratio, only_maps=only, fight_timeout=args.fight_timeout)
     start_level = bot.level
     log(f"en jeu : {args.name} niveau {bot.level}, carte {bot.map.id} case {bot.cell}, "
         f"pods {bot.pods[0]}/{bot.pods[1]}, sorts {bot.spells.get(161)}/{bot.spells.get(165)} (Magique/Enflammée)")
-    deadline = t0 + args.minutes * 60
+    deadline = time.monotonic() + args.minutes * 60
     errors = 0
     problems_stop = None
     while bot.stats["fights"] < args.fights and time.monotonic() < deadline:
@@ -89,16 +75,15 @@ def run(args, world) -> int:
         except net.ProtocolError as e:
             errors += 1
             log(f"  erreur : {e}")
-            if isinstance(e, (FightTimeout, ZoneUnreachable)):
+            if isinstance(e, (FightTimeout, ZoneUnreachable)) or errors >= 5 or "fermée" in str(e):
                 problems_stop = str(e)  # inutile de réessayer : arrêt immédiat avec un message clair
-                break
-            if errors >= 5 or "fermée" in str(e):
                 break
             try:
                 bot.c.drain(2.0, on_packet=bot.on_packet)
                 if bot.fight is None:
                     bot.refresh_map()
-            except net.ProtocolError:
+            except net.ProtocolError as again:
+                problems_stop = str(again)
                 break
     s = bot.stats
     log(f"bilan : niveau {start_level} -> {bot.level}, {s['fights']} combats ({s['won']} gagnés, {s['lost']} perdus), "
@@ -114,21 +99,13 @@ def run(args, world) -> int:
         problems.append(f"niveau {bot.level} < {args.expect_level}")
     if args.expect_bank and s["banked"] == 0:
         problems.append("aucun dépôt en banque")
-    if problems:
-        print("ÉCHEC : " + ", ".join(problems))
-        return 1
-    print(f"OK : {s['won']}/{s['fights']} combats gagnés, niveau {bot.level}")
-    return 0
+    return testkit.finish(problems, f"{s['won']}/{s['fights']} combats gagnés, niveau {bot.level}")
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = testkit.parser(__doc__, name="Bot-Cra")
     ap.add_argument("mode", nargs="?", default="walk", choices=["walk", "run"])
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bot-Cra")
     ap.add_argument("--seed", type=int)
-    ap.add_argument("-v", "--verbose", action="store_true", help="affiche tous les paquets")
     ap.add_argument("--moves", type=int, default=5)
     ap.add_argument("--fights", type=int, default=10)
     ap.add_argument("--minutes", type=float, default=30)
@@ -142,8 +119,6 @@ def main() -> int:
     ap.add_argument("--expect-bank", action="store_true")
     args = ap.parse_args()
 
-    if db.ensure_account(args.user, args.password):
-        print(f"compte {args.user} créé")
     world = World()
     try:
         return walk(args, world) if args.mode == "walk" else run(args, world)

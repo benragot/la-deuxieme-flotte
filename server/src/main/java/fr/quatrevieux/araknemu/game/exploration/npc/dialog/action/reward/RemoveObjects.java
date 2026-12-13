@@ -24,13 +24,10 @@ import fr.quatrevieux.araknemu.data.world.entity.environment.npc.ResponseAction;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.Action;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.ActionFactory;
-import fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition;
-import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.object.RemoveObject;
 import fr.quatrevieux.araknemu.network.game.out.info.Information;
 
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Take several items from the player (quest objectives)
@@ -47,38 +44,22 @@ public final class RemoveObjects implements Action {
 
     @Override
     public boolean check(ExplorationPlayer player) {
-        return items.entrySet().stream().allMatch(entry -> DialogCondition.count(player, entry.getKey()) >= entry.getValue());
+        return items.entrySet().stream().allMatch(item -> action(item).check(player));
     }
 
     @Override
     public void apply(ExplorationPlayer player) {
         for (Map.Entry<Integer, Integer> item : items.entrySet()) {
-            final List<InventoryEntry> entries = player.inventory()
-                .stream()
-                .filter(entry -> entry.item().template().id() == item.getKey())
-                .collect(Collectors.toList())
-            ;
-
-            int remaining = item.getValue();
-
-            for (InventoryEntry entry : entries) {
-                final int toRemove = Math.min(entry.quantity(), remaining);
-
-                if (toRemove <= 0) {
-                    continue;
-                }
-
-                entry.remove(toRemove);
-                remaining -= toRemove;
-
-                if (remaining <= 0) {
-                    break;
-                }
-            }
+            action(item).apply(player);
 
             // Im022 : "Tu as perdu %1 '%2'."
-            player.send(new Information(22, item.getValue() - Math.max(remaining, 0), item.getKey()));
+            player.send(new Information(22, item.getValue(), item.getKey()));
         }
+    }
+
+    @SuppressWarnings("argument") // quantities are > 0, see ItemList
+    private static RemoveObject action(Map.Entry<Integer, Integer> item) {
+        return new RemoveObject(item.getKey(), item.getValue(), true);
     }
 
     public static final class Factory implements ActionFactory {

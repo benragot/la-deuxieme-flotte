@@ -10,10 +10,11 @@ if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:4444 -sTCP
 fi
 "$ROOT/scripts/start-server.sh" > "$LOG" 2>&1 &
 PID=$!
+ready=0
 for i in $(seq 1 300); do
     if lsof -nP -iTCP:4444 -sTCP:LISTEN >/dev/null 2>&1 && lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 \
        && grep -q "Game server .* started\|Araknemu started\|started in" "$LOG"; then
-        break
+        ready=1; break
     fi
     kill -0 $PID 2>/dev/null || { echo "ÉCHEC : le serveur s'est arrêté"; grep -v "^\s*at " "$LOG" | tail -20; exit 1; }
     if grep -qE "Exception in thread|FATAL" "$LOG"; then
@@ -21,6 +22,7 @@ for i in $(seq 1 300); do
     fi
     sleep 1
 done
+[[ $ready == 1 ]] || { echo "ÉCHEC : serveur pas prêt après 300 s"; grep -v "^\s*at " "$LOG" | tail -20; kill $PID; exit 1; }
 sleep 8  # laisse le temps aux spawns de groupes (listeners post-boot)
 echo "Boot en ${i}s"
 grep -E "INFO .*(loaded|load |started|Starting)" "$LOG" | sed 's/^[0-9-]* [0-9:,]* //'

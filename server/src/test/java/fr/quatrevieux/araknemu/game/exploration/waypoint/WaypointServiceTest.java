@@ -122,7 +122,6 @@ class WaypointServiceTest extends GameBaseCase {
 
         final Waypoint waypoint = service.waypoint(10340);
         assertNotNull(waypoint);
-        assertEquals(ZAAP_CELL, waypoint.objectCell());
         assertNotEquals(ZAAP_CELL, waypoint.arrivalCell());
         assertTrue(map(10340).get(waypoint.arrivalCell()).walkable());
         assertEquals(3, waypoint.superArea());

@@ -18,16 +18,14 @@ Les cartes A, B, C sont des paramètres (--a --b --c) : les 33 zaaps sont listé
 """
 from __future__ import annotations
 
-import argparse
 import os
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dofusbot import db, net  # noqa: E402
-from dofusbot.bot import Bot  # noqa: E402
-from dofusbot.world import B64_INDEX, World  # noqa: E402
+from dofusbot import db, net, testkit  # noqa: E402
+from dofusbot.world import B64_INDEX  # noqa: E402
 
 ZAAP_OBJECTS = {7000, 7026, 7029, 4287}
 
@@ -55,21 +53,14 @@ def all_zaaps() -> dict[int, tuple[int, int]]:
 
 
 def main() -> int:  # noqa: C901
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = testkit.parser(__doc__)
     ap.add_argument("--a", type=int, default=7411, help="carte du 1er zaap (marche jusque-là)")
     ap.add_argument("--b", type=int, default=4263, help="autre zaap de la même super-zone que A")
     ap.add_argument("--c", type=int, default=10297, help="zaap d'une autre super-zone")
     ap.add_argument("--nozaap", type=int, default=7412, help="carte sans zaap (refus attendu)")
     ap.add_argument("--list", action="store_true", help="liste les zaaps de la base et quitte")
-    ap.add_argument("--user", default="bot")
-    ap.add_argument("--password", default="bot")
-    ap.add_argument("--name", default="Bug-Testeur")
-    ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
-    t0 = time.monotonic()
-
-    def log(msg):
-        print(f"[{int(time.monotonic() - t0):4d}s] {msg}", flush=True)
+    log = testkit.logger()
 
     zaaps = all_zaaps()
     if args.list:
@@ -77,6 +68,7 @@ def main() -> int:  # noqa: C901
             print(f"carte {m} case {cell} super-zone {sa}")
         print(f"{len(zaaps)} zaaps")
         return 0
+    db.require_test()
     for name in ("a", "b", "c"):
         if getattr(args, name) not in zaaps:
             raise SystemExit(f"--{name} {getattr(args, name)} n'est pas une carte à zaap (voir --list)")
@@ -85,32 +77,13 @@ def main() -> int:  # noqa: C901
     if args.nozaap in zaaps:
         raise SystemExit(f"--nozaap {args.nozaap} a un zaap")
 
-    problems: list[str] = []
+    problems, check = testkit.checker(log)
 
-    def check(ok: bool, msg: str) -> None:
-        log(("ok   " if ok else "ÉCHEC ") + msg)
-        if not ok:
-            problems.append(msg)
-
-    if db.ensure_account(args.user, args.password):
-        log(f"compte {args.user} créé")
+    pid = testkit.prepare_character(args, log)
+    db.query(f"DELETE FROM PLAYER_WAYPOINT WHERE PLAYER_ID = {pid}")
+    seen: list[str] = []
     try:
-        conn = net.connect_game(args.user, args.password, log=log if args.verbose else None)
-        player_id, ask = net.select_or_create(conn, args.name)
-        bot = Bot(conn, player_id, World(), log=log)
-        seen: list[str] = []
-        base_on_packet = bot.on_packet
-
-        def on_packet(p: str) -> None:
-            seen.append(p)
-            base_on_packet(p)
-
-        bot.on_packet = on_packet
-        pid = int(player_id)
-        db.query(f"DELETE FROM PLAYER_WAYPOINT WHERE PLAYER_ID = {pid}")
-        bot.on_packet(ask)
-        bot.enter_game()
-        bot.drain(1.0)
+        bot = testkit.connect(args, log, capture=seen)
 
         def waypoints() -> set[int]:
             return {int(r[0]) for r in db.query(f"SELECT MAP_ID FROM PLAYER_WAYPOINT WHERE PLAYER_ID = {pid}")}
@@ -121,11 +94,7 @@ def main() -> int:  # noqa: C901
                 log(f"trajet carte {bot.map.id} -> {map_id}")
                 if not bot.travel({map_id}):
                     raise net.ProtocolError(f"carte {map_id} inatteignable depuis {bot.map.id}")
-            cell = zaaps[map_id][0]
-            near = sorted(bot.map.reachable(bot.cell, blocked=bot.occupied()), key=lambda c: bot.map.distance(c, cell))
-            for c in near[:4]:
-                if bot.move_to(c):
-                    break
+            bot.approach(zaaps[map_id][0])
 
         def send_wait(packet: str, *prefixes: str, timeout: float = 5.0) -> str:
             bot.c.send(packet)
@@ -194,14 +163,8 @@ def main() -> int:  # noqa: C901
         check(row[0] == str(args.b), f"SAVED_MAP_ID = {row[0]} en base (attendu {args.b})")
         check(row[1] == str(arrival_b), f"SAVED_CELL_ID = {row[1]} en base (case d'arrivée {arrival_b})")
     except net.ProtocolError as e:
-        print(f"ÉCHEC : {e}")
-        return 1
-
-    if problems:
-        print("ÉCHEC : " + " ; ".join(problems))
-        return 1
-    print(f"OK : zaaps {args.a} -> {args.b} -> {args.a} (liste, découverte, refus, sauvegarde)")
-    return 0
+        problems.append(str(e))
+    return testkit.finish(problems, f"zaaps {args.a} -> {args.b} -> {args.a} (liste, découverte, refus, sauvegarde)")
 
 
 if __name__ == "__main__":

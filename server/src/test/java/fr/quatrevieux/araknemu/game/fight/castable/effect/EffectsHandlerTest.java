@@ -132,7 +132,7 @@ class EffectsHandlerTest extends FightBaseCase {
         Mockito.when(spell.constraints()).thenReturn(constraints);
         Mockito.when(constraints.freeCell()).thenReturn(false);
 
-        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.FIRE, false);
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Collections.emptyList(), Element.FIRE, false);
 
         handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
 
@@ -148,7 +148,7 @@ class EffectsHandlerTest extends FightBaseCase {
         assertEquals(96, EffectsHandler.attackEffectId(player.fighter(), spell, 96));
         assertEquals(91, EffectsHandler.attackEffectId(player.fighter(), spell, 91));
 
-        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.FIRE, false);
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Collections.emptyList(), Element.FIRE, false);
 
         assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), spell, 96));
         assertEquals(99, EffectsHandler.attackEffectId(player.fighter(), spell, 100));
@@ -156,7 +156,7 @@ class EffectsHandlerTest extends FightBaseCase {
         assertEquals(108, EffectsHandler.attackEffectId(player.fighter(), spell, 108)); // heal unchanged
         assertEquals(96, EffectsHandler.attackEffectId(other.fighter(), spell, 96)); // only the eater
 
-        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Element.NEUTRAL, false);
+        player.properties().characteristics().setFruit(new DefaultCharacteristics(), Collections.emptyList(), Element.NEUTRAL, false);
         assertEquals(100, EffectsHandler.attackEffectId(player.fighter(), spell, 97));
         assertEquals(95, EffectsHandler.attackEffectId(player.fighter(), spell, 92));
 

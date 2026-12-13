@@ -18,7 +18,7 @@ Bouftous, Larves, Blops...), choisie parmi celles qui ont des monstres à ±10 n
     depuis Astrub : jamais à Moon, aux Wabbits ou à Nowel (pas de passage).
   * Un monstre qui aurait moins de MIN_ITEMS objets à son niveau (boss, île isolée) en partage avec d'autres familles.
 Sorties : tables EQUIPMENT_DROP_MONSTER (monstre -> famille) et EQUIPMENT_DROP_FAMILY (famille -> objets), et le guide
-lisible docs/temporix-drops.md. Les Dofus restent communs à tous les monstres.
+lisible docs/temporix-drops.md. Les Dofus ne tombent que sur les boss de donjon (DUNGEON_BOSS).
 
 Usage : python3 -I scripts/build_temporix_drops.py [--db araknemu_temporix] [--client DIR] [--check] [--stats]
 """
@@ -33,7 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import convert_starloco as cs  # noqa: E402
+import build_flavor as bf  # noqa: E402
 
 OUT = ROOT / "flavors/temporix/sql/020-equipment-drop.sql"
 GUIDE = ROOT / "docs/temporix-drops.md"
@@ -47,7 +47,6 @@ JAVA = ROOT / "server/src/main/java/fr/quatrevieux/araknemu"
 TYPES = {*range(1, 12), 16, 17, 18, 19, 20, 21, 22, 23, 81, 82}
 DOFUS = 23
 WEAPON_TYPES = {2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22}
-DEFAULT_CLIENT = Path("/Users/benjaminragot/la-deuxieme-flotte/client")
 
 
 def effect_types() -> dict[int, tuple[str, str]]:
@@ -57,13 +56,6 @@ def effect_types() -> dict[int, tuple[str, str]]:
 
 def mapped(file: str, pattern: str) -> set[str]:
     return set(re.findall(pattern, (JAVA / file).read_text()))
-
-
-def load_client_items(client: Path) -> dict:
-    files = sorted((client / "data/lang/swf").glob("items_fr_*.swf"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
-    if not files:
-        sys.exit(f"items_fr_*.swf introuvable dans {client}/data/lang/swf")
-    return cs.swf_lang_globals(files[-1])["I"]["u"]
 
 
 def load_db_items(db: str) -> list[list[str]]:
@@ -175,8 +167,7 @@ class Family:
 
 
 def load_families(client: Path, db: str, top: int) -> dict[int, Family]:
-    files = sorted((client / "data/lang/swf").glob("monsters_fr_*.swf"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
-    lang = cs.swf_lang_globals(files[-1])
+    lang = bf.client_lang("monsters", client / "data/lang/swf")
     race = {mid: m.get("b") for mid, m in lang["M"].items()}
     grades = {int(i): [int(g.split("@")[0]) for g in c.split("|") if "@" in g]
               for i, c in query(db, "SELECT MONSTER_ID, CHARACTERISTICS FROM MONSTER_TEMPLATE")}
@@ -295,7 +286,7 @@ def render_guide(families: dict[int, Family], names: dict[int, str]) -> str:
 def render(kept: list[tuple[int, int, int]]) -> str:
     lines = [
         "-- GÉNÉRÉ par scripts/build_temporix_drops.py : ne pas modifier à la main.",
-        "-- Réserve des drops d'équipements, familiers et Dofus de TemporiX (voir docs/temporix-plan.md, morceau B).",
+        "-- Réserve des drops d'équipements, familiers et Dofus de TemporiX (voir docs/flavors.md).",
         "CREATE TABLE IF NOT EXISTS EQUIPMENT_DROP (ITEM_TEMPLATE_ID INT NOT NULL PRIMARY KEY);",
         "DELETE FROM EQUIPMENT_DROP;",
     ]
@@ -308,12 +299,12 @@ def render(kept: list[tuple[int, int, int]]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default="araknemu_temporix")
-    ap.add_argument("--client", type=Path, default=DEFAULT_CLIENT)
+    ap.add_argument("--client", type=Path, default=bf.default_client())
     ap.add_argument("--check", action="store_true", help="échoue si le fichier versionné diffère")
     ap.add_argument("--stats", action="store_true")
     a = ap.parse_args()
     rows = load_db_items(a.db)
-    kept, why = select(load_client_items(a.client), rows)
+    kept, why = select(bf.client_items(a.client / "data/lang/swf"), rows)
     equipments = [k for k in kept if k[1] != DOFUS]
     families = load_families(a.client, a.db, max(k[2] for k in equipments))
     share(equipments, families)

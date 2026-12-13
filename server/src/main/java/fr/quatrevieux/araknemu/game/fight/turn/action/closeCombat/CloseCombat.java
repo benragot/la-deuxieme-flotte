@@ -93,10 +93,6 @@ public final class CloseCombat implements FightAction {
         return Duration.ofMillis(500);
     }
 
-    public FightCell target() {
-        return target;
-    }
-
     @Override
     public String toString() {
         return "CloseCombat{target=" + target.id() + '}';
