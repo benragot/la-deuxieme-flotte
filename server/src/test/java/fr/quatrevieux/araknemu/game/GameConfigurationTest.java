@@ -208,6 +208,13 @@ class GameConfigurationTest extends GameBaseCase {
     }
 
     @Test
+    void challenges() {
+        assertFalse(configuration.fight().challenges());
+        setConfigValue("fight.challenges.enabled", "true");
+        assertTrue(configuration.fight().challenges());
+    }
+
+    @Test
     void npcDialogConditions() {
         assertFalse(configuration.npcDialogConditions());
 

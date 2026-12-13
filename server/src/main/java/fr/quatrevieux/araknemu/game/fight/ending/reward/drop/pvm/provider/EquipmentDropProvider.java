@@ -29,6 +29,7 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.fight.module.PvmChallengesModule;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
@@ -136,7 +137,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         final Map<Integer, List<Item>> won = new HashMap<>();
 
-        results.applyToLoosers(new MonsterDrops(players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList())));
+        results.applyToLoosers(new MonsterDrops(PvmChallengesModule.bonus(results.fight()), players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList())));
 
         return won.isEmpty() ? DropRewardProvider.Scope.NOOP : reward -> {
             final List<Item> items = won.get(reward.fighter().id());
@@ -268,11 +269,13 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     }
 
     private final class MonsterDrops implements FighterOperation {
+        private final double bonus;
         private final List<PlayerFighter> winners;
         private final Map<Integer, List<Item>> won;
         private final Collection<Integer> bosses;
 
-        private MonsterDrops(List<PlayerFighter> winners, Map<Integer, List<Item>> won, Collection<Integer> bosses) {
+        private MonsterDrops(double bonus, List<PlayerFighter> winners, Map<Integer, List<Item>> won, Collection<Integer> bosses) {
+            this.bonus = bonus;
             this.winners = winners;
             this.won = won;
             this.bosses = bosses;
@@ -283,14 +286,14 @@ public final class EquipmentDropProvider implements DropRewardProvider {
             if (!equipments.isEmpty()) {
                 for (ItemTemplate template : candidates(fighter.monster().id(), fighter.level())) {
                     for (PlayerFighter winner : winners) {
-                        if (roll(equipmentChance * winner.characteristics().discernment() / 100)) {
+                        if (roll(bonus * equipmentChance * winner.characteristics().discernment() / 100)) {
                             give(template, winner, roll(radiantChance));
                         }
                     }
                 }
             }
 
-            if (!dofus.isEmpty() && bosses.contains(fighter.monster().id()) && fighter.level() >= dofusMinLevel && roll(dofusChance)) {
+            if (!dofus.isEmpty() && bosses.contains(fighter.monster().id()) && fighter.level() >= dofusMinLevel && roll(bonus * dofusChance)) {
                 give(random.of(dofus), pickWinner(), roll(100 * dofusRadiantChance / dofusChance));
             }
         }

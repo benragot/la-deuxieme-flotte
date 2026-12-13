@@ -69,6 +69,9 @@ fight.criticalFailure.enabled = ${CRITICAL_FAILURE:-true}
 fight.restoreLife.enabled = ${RESTORE_LIFE:-false}
 ; Vie restaurée aussi pour un joueur mort au combat, donc à la défaite (vanilla = false). mods/server/mods.env met RESTORE_LIFE_DEAD=true
 fight.restoreLife.dead = ${RESTORE_LIFE_DEAD:-false}
+; 1 ou 2 défis (challenges) par combat contre des monstres : bonus d'XP et de butin si réussis (vanilla = false).
+; mods/server/mods.env met CHALLENGES=true
+fight.challenges.enabled = ${CHALLENGES:-false}
 ; Attente (ms) que les clients aient fini d'afficher le tour terminé (GTR/GT, comme l'officiel) avant le tour suivant.
 ; Vanilla = 0 (tour suivant immédiat : lignes de dégâts perdues et déplacement qui glisse si on passe vite son tour).
 ; mods/server/mods.env met TURN_READY_TIMEOUT=4000

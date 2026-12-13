@@ -406,5 +406,10 @@ Note config : le parseur INI d'Araknemu garde les guillemets littéralement → 
   hors lanceur). Option `fight.weapon.areaAttenuation` (défaut `true` = vanilla ; `WEAPON_AREA_ATTENUATION=false` dans
   `mods/server/mods.env`, tous les jeux) : une `CastableWeapon` frappe à distance 0 partout ; sorts inchangés. Passée
   par `CommonEffectsModule(fight, bool)`. Tests : `WeaponAreaAttenuationTest`, `GameConfigurationTest`.
+- **Défis de combat (13/12, mod)** : 1 ou 2 par combat contre des monstres, bonus d'XP et de butin (StarLoco) si réussis,
+  dans tous les jeux (`fight.challenges.enabled`, `CHALLENGES=true` dans `mods/server/mods.env`). Liste, bonus, faisabilité
+  et boss exclus : enum `PvmChallenge` ; faits du combat : `PvmChallengeFacts` ; suivi : `PvmChallengesModule` (les classes
+  `Challenge*` d'Araknemu = duels entre joueurs). Paquets `Gd…`, `GdOK`/`GdKO`, `Gdi` (clic sur l'icône). Un défi de fin de
+  tour est ignoré pour un tour où il est irréalisable (position, PM ou PA perdus). Détails : `docs/confort.md`.
 - **Banque (correctif serveur)** : la réponse PNJ `BANK` (question 318, réponse 259) échouait toujours (« Player is busy ») car
   le dialogue restait ouvert ; `OpenBank#apply` ferme d'abord l'interaction en cours (`DV` puis `ECK5`). Test : `OpenBankTest`.

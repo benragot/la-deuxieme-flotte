@@ -52,6 +52,7 @@ import fr.quatrevieux.araknemu.network.game.in.exchange.movement.KamasMovement;
 import fr.quatrevieux.araknemu.network.game.in.exchange.store.BuyRequest;
 import fr.quatrevieux.araknemu.network.game.in.exchange.store.SellRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.AskFightDetails;
+import fr.quatrevieux.araknemu.network.game.in.fight.ChallengeTargetRequest;
 import fr.quatrevieux.araknemu.network.game.in.fight.FighterChangePlace;
 import fr.quatrevieux.araknemu.network.game.in.fight.FighterReady;
 import fr.quatrevieux.araknemu.network.game.in.fight.KickOrLeaveRequestParser;
@@ -143,7 +144,8 @@ public final class GameParserLoader implements ParserLoader {
             new BlockSpectatorRequest.Parser(),
             new LockTeamRequest.Parser(),
             new NeedHelpRequest.Parser(),
-            new ShowCellRequest.Parser()
+            new ShowCellRequest.Parser(),
+            new ChallengeTargetRequest.Parser()
         );
     }
 }

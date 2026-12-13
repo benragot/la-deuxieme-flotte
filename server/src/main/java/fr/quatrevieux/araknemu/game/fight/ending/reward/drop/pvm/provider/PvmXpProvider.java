@@ -26,6 +26,7 @@ import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
+import fr.quatrevieux.araknemu.game.fight.module.PvmChallengesModule;
 import org.checkerframework.checker.index.qual.NonNegative;
 
 import java.util.Collection;
@@ -58,7 +59,7 @@ public final class PvmXpProvider implements DropRewardProvider {
     }
 
     private long totalXp(EndFightResults results) {
-        return (long) (results.applyToLoosers(new ExtractXp()).get() * rate);
+        return (long) (results.applyToLoosers(new ExtractXp()).get() * rate * PvmChallengesModule.bonus(results.fight()));
     }
 
     private double teamLevelDeviationBonus(EndFightResults results) {

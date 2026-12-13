@@ -548,6 +548,14 @@ public final class GameConfiguration {
         }
 
         /**
+         * Give one or two challenges on each PvM fight, which increase the experience and the drops if completed ?
+         * Default value : false (vanilla)
+         */
+        public boolean challenges() {
+            return pool.bool("fight.challenges.enabled", false);
+        }
+
+        /**
          * Apply the area distance attenuation (-10 % per cell from the center) to weapons ?
          * Set to false so that every cell of a weapon area (staff, hammer...) takes 100 % of the damage / heal.
          * Spells are never affected by this option.

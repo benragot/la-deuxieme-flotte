@@ -491,6 +491,8 @@ class Bot:
                     ft = f.fighters[int(tid)]
                     ft.life += int(delta)
             return False
+        if p.startswith("Gd"):  # défis : Gd<id>;… = donné, GdOK<id> = réussi, GdKO<id> = raté
+            self.log(f"  défi {p[2:]}")
         if p.startswith("GE"):
             f.ended = p
         return False

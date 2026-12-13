@@ -224,6 +224,7 @@ import fr.quatrevieux.araknemu.game.fight.module.FighterInitializationModule;
 import fr.quatrevieux.araknemu.game.fight.module.IndirectSpellApplyEffectsModule;
 import fr.quatrevieux.araknemu.game.fight.module.LaunchedSpellsModule;
 import fr.quatrevieux.araknemu.game.fight.module.MonsterInvocationModule;
+import fr.quatrevieux.araknemu.game.fight.module.PvmChallengesModule;
 import fr.quatrevieux.araknemu.game.fight.module.RaulebaqueModule;
 import fr.quatrevieux.araknemu.game.fight.module.SpiritualLeashModule;
 import fr.quatrevieux.araknemu.game.fight.module.StatesModule;
@@ -743,7 +744,8 @@ public final class GameModule implements ContainerModule {
                     SpiritualLeashModule::new,
                     CarryingModule::new,
                     fight -> new FighterInitializationModule(container.get(GameConfiguration.class).fight()),
-                    fight -> new ClientTurnReadyModule(fight, container.get(GameConfiguration.class).fight().clientTurnReadyTimeout())
+                    fight -> new ClientTurnReadyModule(fight, container.get(GameConfiguration.class).fight().clientTurnReadyTimeout()),
+                    fight -> new PvmChallengesModule(fight, container.get(GameConfiguration.class).fight().challenges())
                 ),
                 container.get(FightService.FightFactory.class),
                 container.get(GameConfiguration.class).fight()

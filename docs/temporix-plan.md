@@ -4,7 +4,7 @@ Jeu `flavors/temporix/` : Dofus 1.29 (données communes) + règles du Temporis d
 l'humain le 12/12/2026. Chaque mécanique = option moteur au **défaut neutre**, activée dans `flavors/temporix/flavor.env`.
 `dofus` et `flotte` ne doivent changer en rien.
 
-Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, défis, arènes, cartes blanches, gâteau,
+Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, arènes, cartes blanches, gâteau,
 quête des 6 Dofus, Île de l'Ascension, panoplies Gélatineux/Ankarton, récompenses de fin.
 
 ## Fondations (faites par Opus)
@@ -52,6 +52,9 @@ Code du client décompilé (lecture seule) : `/private/tmp/claude-501/s/34686664
 - Script `scripts/test-zaap.py` (modèle : `test-dialog.py`) : marche au zaap, clique, voyage, revient, sauvegarde.
 
 ## B. Équipements, Dofus et objets rayonnants (port 16444, base `_b`)
+> Règles de butin actuelles (chance par objet, boss, rayonnants) : `docs/flavors.md`. Le texte ci-dessous est le plan d'origine ;
+> `EQUIPMENT_DROP=100` donne maintenant **tous** les objets possibles d'un coup.
+
 - `EquipmentDropProvider` (nouveau `DropRewardProvider`, après `PvmItemDropProvider`), actif si une chance > 0.
   Pour **chaque monstre battu** : tirage `equipmentDropChance` → un équipement au hasard dont le niveau est dans
   [niveau monstre − 10, niveau monstre + 10] (élargir de 5 en 5 vers le bas si la tranche est vide) ; tirage `dofusDropChance`

@@ -25,6 +25,7 @@ import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
+import fr.quatrevieux.araknemu.game.fight.module.PvmChallengesModule;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -89,17 +90,20 @@ public final class PvmItemDropProvider implements DropRewardProvider {
 
         return new Scope(
             random.shuffle(operation.dropsAndQuantity),
-            (int) Math.ceil((double) operation.dropsAndQuantity.size() / (double) results.winners().size())
+            (int) Math.ceil((double) operation.dropsAndQuantity.size() / (double) results.winners().size()),
+            rate * PvmChallengesModule.bonus(results.fight())
         );
     }
 
     private class Scope implements DropRewardProvider.Scope {
         private final List<Pair<MonsterRewardItem, Integer>> dropsAndQuantity;
         private final int maxPerFighter;
+        private final double rate;
 
-        public Scope(List<Pair<MonsterRewardItem, Integer>> dropsAndQuantity, int maxPerFighter) {
+        public Scope(List<Pair<MonsterRewardItem, Integer>> dropsAndQuantity, int maxPerFighter, double rate) {
             this.dropsAndQuantity = dropsAndQuantity;
             this.maxPerFighter = maxPerFighter;
+            this.rate = rate;
         }
 
         @Override

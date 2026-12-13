@@ -26,6 +26,7 @@ import fr.quatrevieux.araknemu.game.handler.fight.ChangeFighterStartPlace;
 import fr.quatrevieux.araknemu.game.handler.fight.EndFighterTurn;
 import fr.quatrevieux.araknemu.game.handler.fight.KickFighter;
 import fr.quatrevieux.araknemu.game.handler.fight.ShowCell;
+import fr.quatrevieux.araknemu.game.handler.fight.ShowChallengeTarget;
 import fr.quatrevieux.araknemu.game.handler.fight.option.ToggleBlockSpectator;
 import fr.quatrevieux.araknemu.game.handler.fight.option.ToggleLockTeam;
 import fr.quatrevieux.araknemu.game.handler.fight.option.ToggleNeedHelp;
@@ -43,6 +44,7 @@ public final class FightingLoader implements Loader {
             new ChangeFighterReadyState(),
             new EndFighterTurn(),
             new ShowCell(),
+            new ShowChallengeTarget(),
             new KickFighter(),
 
             new ToggleBlockSpectator(),

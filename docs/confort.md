@@ -13,8 +13,23 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Parchemin d'une autre classe refusé au lieu d'être gâché | `ITEM_USE_CONDITIONS` |
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
+| 1 ou 2 défis par combat, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
 
 Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
+
+## Défis de combat (13/12)
+Nombre tiré au hasard (1 ou 2) parmi les défis **réalisables** avec les combattants présents (`PvmChallenge`) :
+- ordre croissant ou décroissant : niveaux de monstres différents ; cible désignée : au moins 2 monstres ;
+- garçons ou filles qui achèvent : les deux sexes dans l'équipe ; petits d'abord, mules : niveaux différents ;
+- un monstre par joueur : au moins autant de monstres que de joueurs ; défis d'équipe : jamais en solo ;
+- Barbare : chaque joueur a une vraie arme ; Élémentaire : un élément que tous possèdent et auquel aucun monstre n'est immunisé ;
+- Pétulant : les coûts des sorts permettent de tomber à 0 PA ; Jardinier, Fossoyeur, Casino, Araknophile : un joueur a le sort ;
+- boss exclus défi par défi (liste de StarLoco) ; deux défis d'une même catégorie (placement, action, cible, vie) jamais ensemble.
+
+Pendant le combat, un défi de fin de tour n'est pas raté si le joueur ne pouvait pas le respecter (encerclé, ennemi
+hors de portée pour Hardi, plus de PM, combinaison de PA impossible). Le coup qui finit le combat ne fait rien rater.
+Non repris, car leur faisabilité ne peut pas être garantie : Économe, Mains propres, Blitzkrieg, Deux pour le prix d'un,
+Contamination ; et Le cheat des devs (blague). Bonus réussis : additionnés, puis multiplient l'XP et les chances de butin.
 
 ## Client : `mods/client/mods.env`
 Correctifs `FIX_*`, 60 FPS, écran large, mode tactique, raccourcis (Espace, X, Entrée), animations plafonnées, fin de
