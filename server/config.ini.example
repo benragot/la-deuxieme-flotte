@@ -76,7 +76,7 @@ fight.turn.clientReadyTimeout = ${TURN_READY_TIMEOUT:-0}
 ; Dégâts/soins d'une arme réduits de 10 % par case d'éloignement du centre de sa zone (vanilla = true).
 ; mods/server/mods.env met WEAPON_AREA_ATTENUATION=false : 100 % sur toute la zone (bâton, marteau...). Sorts inchangés.
 fight.weapon.areaAttenuation = ${WEAPON_AREA_ATTENUATION:-true}
-; Mod TemporiX : chances en % par monstre battu (équipement proche de son niveau, Dofus), puis chance qu'un de ces
+; Mod TemporiX : chances en % par monstre battu (équipement proche de son niveau) ou par boss de donjon (Dofus), puis chance qu'un de ces
 ; objets soit rayonnant (jets parfaits x1,5) ; non multipliées par fight.rate.drop. Vanilla = 0.
 fight.drop.equipment.chance = ${EQUIPMENT_DROP:-0}
 ; Équipements en plus par combat gagné, en moyenne, pour 100 de prospection (1.5 : 100 -> 1,5 ; 200 -> 3 ; 300 -> 4,5). Vanilla = 0.

@@ -82,4 +82,20 @@ class SqlEquipmentDropRepositoryTest extends GameBaseCase {
 
         repository.destroy();
     }
+
+    @Test
+    void bossesByMap() {
+        assertTrue(repository.bossesByMap().isEmpty()); // missing table
+
+        repository.initialize();
+        repository.addBoss(2083, 147);
+        repository.addBoss(6836, 58);
+        repository.addBoss(6836, 430);
+
+        assertEquals(2, repository.bossesByMap().size());
+        assertEquals(Arrays.asList(147), repository.bossesByMap().get(2083));
+        assertEquals(Arrays.asList(58, 430), repository.bossesByMap().get(6836).stream().sorted().collect(Collectors.toList()));
+
+        repository.destroy();
+    }
 }

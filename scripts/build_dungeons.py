@@ -5,11 +5,13 @@ StarLoco fait avancer un joueur dans un donjon par des règles de fin de combat 
 `dungeons/*.lua`) que le convertisseur ne reprend pas. Araknemu sait le faire par groupe de monstres
 (`MONSTER_GROUP.WIN_FIGHT_TELEPORT_*`). Ce script écrit :
   - mods/sql/020-dungeons.sql : salle suivante après victoire, groupes absents, entrées et sorties, passages ;
-  - flavors/temporix/sql/111-dungeons-free.sql : les mêmes entrées, sans clef (règle du jeu TemporiX).
+  - flavors/temporix/sql/111-dungeons-free.sql : les mêmes entrées, sans clef, et la table DUNGEON_BOSS (seuls monstres
+    qui donnent des Dofus) : règles du jeu TemporiX.
 
 Format de data/dungeons.json, un objet par donjon :
   entry      {map, npc, path} réponses à donner au PNJ d'entrée ; {map, trigger} = on entre à pied ; null = aucune
   rooms      [{map, win: [carte, case]}] ; wins {case du groupe: [carte, case]} si la salle a plusieurs issues ;
+             boss [monstres] = le ou les boss, dans la salle où ils se combattent ;
              spawn [[case, monstres]] = groupes de la salle (remplacent ceux du dump)
   responses  {réponse: {carte du PNJ: [carte, case]}} ; keys {réponse: objet(s) donnés} ; rewards {réponse: objets}
   questions  {question: [réponses]} ; next {réponse: question} ; leave [réponses qui ferment le dialogue]
@@ -161,10 +163,15 @@ def key_action(items: list[int]) -> tuple[str, str]:
 
 def free_sql(dungeons: list[dict]) -> str:
     _, keys, _ = merge_responses(dungeons)
+    bosses = [f"({r['map']},{b})" for d in dungeons for r in d["rooms"] for b in r.get("boss", [])]
     return ("-- GÉNÉRÉ par scripts/build_dungeons.py depuis data/dungeons.json : ne pas modifier à la main. Idempotent.\n"
             "-- TemporiX : les donjons s'ouvrent sans clef.\n"
             f"DELETE FROM NPC_RESPONSE_ACTION WHERE ACTION IN ('REM_OBJECT', 'REM_OBJECTS') AND RESPONSE_ID IN "
-            f"({','.join(map(str, sorted(keys)))});\n")
+            f"({','.join(map(str, sorted(keys)))});\n"
+            "-- TemporiX : seuls ces boss, dans leur salle, donnent des Dofus (EquipmentDropProvider).\n"
+            "CREATE TABLE IF NOT EXISTS DUNGEON_BOSS (MAP_ID INT NOT NULL, MONSTER_ID INT NOT NULL, PRIMARY KEY (MAP_ID, MONSTER_ID));\n"
+            "DELETE FROM DUNGEON_BOSS;\n"
+            f"INSERT INTO DUNGEON_BOSS (MAP_ID, MONSTER_ID) VALUES {','.join(bosses)};\n")
 
 
 def main() -> int:

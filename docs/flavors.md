@@ -345,7 +345,7 @@ Plan et décisions : `docs/temporix-plan.md`. Tout est activé par `flavors/temp
 | 33 zaaps gratuits, découverts en passant sur leur carte, même super-zone | `ZAAPS` | `game/exploration/waypoint`, table `PLAYER_WAYPOINT` |
 | 1,5 équipement en moyenne par combat gagné pour 100 de prospection (200 -> 3, 300 -> 4,5), plus 5 % par monstre battu, à ± 10 niveaux, parmi ceux de leur famille (guide : `docs/temporix-drops.md`) | `EQUIPMENT_DROP_PER_FIGHT` (nombre moyen pour 100 de prospection), `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
 | Aucun butin ne demande plus de 100 de prospection (12/12) | aucune (données) | `flavors/temporix/sql/030-drop-discernment.sql` |
-| Dofus : 0,2 % par monstre de niveau 30+ (x5 en donjon) | `DOFUS_DROP`, `DOFUS_DROP_MIN_LEVEL` | idem |
+| Dofus : seulement sur les boss de donjon (niveau 30+), 1 % par boss (13/12) | `DOFUS_DROP`, `DOFUS_DROP_MIN_LEVEL` | idem ; table `DUNGEON_BOSS`, champ `boss` de `data/dungeons.json` (`build_dungeons.py`) |
 | 1 objet tombé sur 10 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |

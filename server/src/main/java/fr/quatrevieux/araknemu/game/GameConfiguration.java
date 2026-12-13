@@ -606,7 +606,7 @@ public final class GameConfiguration {
         }
 
         /**
-         * Chance, in percent, for each defeated monster to drop a Dofus (mod TemporiX)
+         * Chance, in percent, for each defeated dungeon boss to drop a Dofus (mod TemporiX)
          * Not modified by {@link #dropRate()}.
          * Default value : 0 (disabled)
          */

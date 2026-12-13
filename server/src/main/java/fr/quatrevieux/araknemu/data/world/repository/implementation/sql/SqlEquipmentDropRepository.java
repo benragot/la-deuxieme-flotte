@@ -50,6 +50,7 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
             executor.query("CREATE TABLE EQUIPMENT_DROP (ITEM_TEMPLATE_ID INTEGER PRIMARY KEY)");
             executor.query("CREATE TABLE EQUIPMENT_DROP_MONSTER (MONSTER_ID INTEGER PRIMARY KEY, FAMILY_ID INTEGER)");
             executor.query("CREATE TABLE EQUIPMENT_DROP_FAMILY (FAMILY_ID INTEGER, ITEM_TEMPLATE_ID INTEGER, PRIMARY KEY (FAMILY_ID, ITEM_TEMPLATE_ID))");
+            executor.query("CREATE TABLE DUNGEON_BOSS (MAP_ID INTEGER, MONSTER_ID INTEGER, PRIMARY KEY (MAP_ID, MONSTER_ID))");
         } catch (SQLException e) {
             throw new RepositoryException(e);
         }
@@ -61,6 +62,7 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
             executor.query("DROP TABLE EQUIPMENT_DROP");
             executor.query("DROP TABLE EQUIPMENT_DROP_MONSTER");
             executor.query("DROP TABLE EQUIPMENT_DROP_FAMILY");
+            executor.query("DROP TABLE DUNGEON_BOSS");
         } catch (SQLException e) {
             throw new RepositoryException(e);
         }
@@ -99,24 +101,44 @@ final class SqlEquipmentDropRepository implements EquipmentDropRepository {
 
     @Override
     public Map<Integer, Collection<Integer>> byMonster() {
-        final Map<Integer, Collection<Integer>> items = new HashMap<>();
+        // Missing tables : no restriction by family
+        return group("SELECT M.MONSTER_ID, F.ITEM_TEMPLATE_ID FROM EQUIPMENT_DROP_MONSTER M JOIN EQUIPMENT_DROP_FAMILY F ON F.FAMILY_ID = M.FAMILY_ID");
+    }
+
+    @Override
+    public void addBoss(int mapId, int monsterId) {
+        utils.update("INSERT INTO DUNGEON_BOSS (MAP_ID, MONSTER_ID) VALUES (?, ?)", stmt -> {
+            stmt.setInt(1, mapId);
+            stmt.setInt(2, monsterId);
+        });
+    }
+
+    @Override
+    public Map<Integer, Collection<Integer>> bossesByMap() {
+        return group("SELECT MAP_ID, MONSTER_ID FROM DUNGEON_BOSS");
+    }
+
+    /**
+     * Group the second column by the first one. A missing table gives an empty map.
+     */
+    private Map<Integer, Collection<Integer>> group(String query) {
+        final Map<Integer, Collection<Integer>> values = new HashMap<>();
 
         try {
-            executor.prepare("SELECT M.MONSTER_ID, F.ITEM_TEMPLATE_ID FROM EQUIPMENT_DROP_MONSTER M JOIN EQUIPMENT_DROP_FAMILY F ON F.FAMILY_ID = M.FAMILY_ID", stmt -> {
+            executor.prepare(query, stmt -> {
                 try (ResultSet rs = stmt.executeQuery()) {
                     while (rs.next()) {
-                        items.computeIfAbsent(rs.getInt("MONSTER_ID"), id -> new ArrayList<>()).add(rs.getInt("ITEM_TEMPLATE_ID"));
+                        values.computeIfAbsent(rs.getInt(1), id -> new ArrayList<>()).add(rs.getInt(2));
                     }
                 }
 
                 return null;
             });
         } catch (SQLException e) {
-            // Missing tables : no restriction by family
             return new HashMap<>();
         }
 
-        return items;
+        return values;
     }
 
     private static class Loader implements RepositoryUtils.Loader<Integer> {

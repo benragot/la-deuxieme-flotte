@@ -29,7 +29,6 @@ import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.operation.FighterOperation;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
-import fr.quatrevieux.araknemu.game.fight.team.MonsterGroupTeam;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
@@ -38,6 +37,8 @@ import org.apache.logging.log4j.Logger;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,7 +54,7 @@ import java.util.stream.Collectors;
  * - With the equipment chance, an equipment of the family of the monster whose level is in [monster level - 10, monster level + 10]
  *   (the lower bound is extended by steps of 5 when there is no item in this range). The level of the monster is limited to
  *   the highest item level. A monster without family can drop any equipment of the pool.
- * - With the Dofus chance (x5 for a boss), if the monster level is high enough, a Dofus of the pool
+ * - If it is a dungeon boss, in its room, whose level is high enough : with the Dofus chance, a Dofus of the pool
  *
  * Each winner also gets, per won fight, an average number of equipments proportional to its prospection,
  * picked from the families of the defeated monsters.
@@ -66,7 +67,6 @@ import java.util.stream.Collectors;
  * including its radiant version. A broken template is removed from the pool (and logged), so it cannot break the end of a fight.
  */
 public final class EquipmentDropProvider implements DropRewardProvider {
-    private static final int BOSS_MULTIPLIER = 5;
     private static final int LEVEL_BELOW = 10;
     private static final int LEVEL_ABOVE = 10;
     private static final int LEVEL_STEP = 5;
@@ -84,6 +84,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     private final List<ItemTemplate> equipments = new ArrayList<>(); // sorted by level
     private final List<ItemTemplate> dofus = new ArrayList<>();
     private final Map<Integer, List<ItemTemplate>> equipmentsByMonster = new HashMap<>(); // each one sorted by level
+    private final Map<Integer, Collection<Integer>> bossesByMap;
 
     public EquipmentDropProvider(
         ItemService service,
@@ -105,6 +106,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
         this.dofusMinLevel = dofusMinLevel;
         this.radiantChance = radiantChance;
         this.logger = logger;
+        this.bossesByMap = dropRepository.bossesByMap();
 
         loadPool(templateRepository, dropRepository);
     }
@@ -137,7 +139,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
         final Map<Integer, List<Item>> won = new HashMap<>();
 
-        results.applyToLoosers(new MonsterDrops(players.winners, won)).giveFightEquipments();
+        results.applyToLoosers(new MonsterDrops(players.winners, won, bossesByMap.getOrDefault(results.fight().map().id(), Collections.emptyList()))).giveFightEquipments();
 
         return won.isEmpty() ? DropRewardProvider.Scope.NOOP : reward -> {
             final List<Item> items = won.get(reward.fighter().id());
@@ -176,6 +178,10 @@ public final class EquipmentDropProvider implements DropRewardProvider {
 
             equipmentsByMonster.put(monster, equipments.stream().filter(item -> allowed.contains(item.id())).collect(Collectors.toList()));
         });
+
+        if (dofusChance > 0 && bossesByMap.isEmpty()) {
+            logger.warn("Dofus drop is enabled but the table DUNGEON_BOSS is missing or empty : no Dofus will be dropped");
+        }
 
         if (equipments.isEmpty() && dofus.isEmpty()) {
             if (equipmentChance > 0 || equipmentPerFight > 0 || dofusChance > 0) {
@@ -271,11 +277,13 @@ public final class EquipmentDropProvider implements DropRewardProvider {
     private final class MonsterDrops implements FighterOperation {
         private final List<PlayerFighter> winners;
         private final Map<Integer, List<Item>> won;
+        private final Collection<Integer> bosses;
         private final List<MonsterFighter> defeated = new ArrayList<>();
 
-        private MonsterDrops(List<PlayerFighter> winners, Map<Integer, List<Item>> won) {
+        private MonsterDrops(List<PlayerFighter> winners, Map<Integer, List<Item>> won, Collection<Integer> bosses) {
             this.winners = winners;
             this.won = won;
+            this.bosses = bosses;
         }
 
         @Override
@@ -286,7 +294,7 @@ public final class EquipmentDropProvider implements DropRewardProvider {
                 give(pickEquipment(fighter.monster().id(), fighter.level()), pickWinner());
             }
 
-            if (!dofus.isEmpty() && fighter.level() >= dofusMinLevel && roll(Math.min(dofusChance * (boss(fighter) ? BOSS_MULTIPLIER : 1), 100))) {
+            if (!dofus.isEmpty() && bosses.contains(fighter.monster().id()) && fighter.level() >= dofusMinLevel && roll(dofusChance)) {
                 give(random.of(dofus), pickWinner());
             }
         }
@@ -347,15 +355,6 @@ public final class EquipmentDropProvider implements DropRewardProvider {
             }
 
             return winners.get(winners.size() - 1);
-        }
-
-        /**
-         * A boss is a monster of a group which teleports the winners after the fight : the dungeon groups
-         */
-        private boolean boss(MonsterFighter fighter) {
-            return fighter.team() instanceof MonsterGroupTeam
-                && !((MonsterGroupTeam) fighter.team()).group().winFightTeleportPosition().isNull()
-            ;
         }
     }
 }

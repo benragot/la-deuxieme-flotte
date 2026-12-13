@@ -19,47 +19,33 @@
 
 package fr.quatrevieux.araknemu.game.fight.ending.reward.drop.pvm.provider;
 
-import fr.arakne.utils.value.Interval;
 import fr.quatrevieux.araknemu.data.constant.Effect;
 import fr.quatrevieux.araknemu.data.value.ItemTemplateEffectEntry;
-import fr.quatrevieux.araknemu.data.value.Position;
 import fr.quatrevieux.araknemu.data.world.entity.item.ItemTemplate;
-import fr.quatrevieux.araknemu.data.world.entity.monster.MonsterGroupData;
 import fr.quatrevieux.araknemu.data.world.repository.item.EquipmentDropRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
 import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
-import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
-import fr.quatrevieux.araknemu.game.fight.FightService;
 import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.RewardType;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.drop.DropReward;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
-import fr.quatrevieux.araknemu.game.fight.fighter.FighterFactory;
 import fr.quatrevieux.araknemu.game.fight.fighter.invocation.DoubleFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.monster.MonsterFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.fight.team.FightTeam;
-import fr.quatrevieux.araknemu.game.fight.team.MonsterGroupTeam;
 import fr.quatrevieux.araknemu.game.item.Item;
 import fr.quatrevieux.araknemu.game.item.ItemService;
 import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.data.world.entity.monster.MonsterTemplate;
 import fr.quatrevieux.araknemu.game.monster.Monster;
 import fr.quatrevieux.araknemu.game.monster.MonsterService;
-import fr.quatrevieux.araknemu.game.monster.environment.LivingMonsterGroupPosition;
-import fr.quatrevieux.araknemu.game.monster.environment.MonsterEnvironmentService;
-import fr.quatrevieux.araknemu.game.monster.group.MonsterGroup;
-import fr.quatrevieux.araknemu.game.monster.group.MonsterGroupFactory;
-import fr.arakne.utils.maps.constant.Direction;
-import fr.quatrevieux.araknemu.game.monster.environment.RandomCellSelector;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -265,6 +251,7 @@ class EquipmentDropProviderTest extends FightBaseCase {
     @Test
     void dofus() throws Exception {
         pool(dofus(9101, 6), dofus(9102, 6));
+        dropRepository.addBoss(fight.map().id(), 9999);
 
         final EquipmentDropProvider provider = provider(0, 100, 1, 0);
 
@@ -281,30 +268,32 @@ class EquipmentDropProviderTest extends FightBaseCase {
     @Test
     void dofusMinLevel() throws Exception {
         pool(dofus(9101, 6));
+        dropRepository.addBoss(fight.map().id(), 9999);
 
         assertEquals(0, dropAll(provider(0, 100, level + 1, 0), 50).size());
         assertEquals(50, dropAll(provider(0, 100, level, 0), 50).size());
     }
 
     @Test
-    void dofusChanceAndBossMultiplier() throws Exception {
+    void dofusChance() throws Exception {
         pool(dofus(9101, 6));
+        dropRepository.addBoss(fight.map().id(), 9999);
 
-        final EquipmentDropProvider provider = provider(0, 4, 1, 0);
-
-        assertBetween(20, 65, dropAll(provider, 1000, monsters).size()); // 1000 x 4% = 40
-
-        final List<MonsterFighter> bosses = bossMonsters();
-
-        assertTrue(bosses.get(0).team() instanceof MonsterGroupTeam);
-        assertBetween(150, 250, dropAll(provider, 1000, bosses).size()); // 1000 x 20% = 200
+        assertBetween(150, 250, dropAll(provider(0, 20, 1, 0), 1000).size());
     }
 
     @Test
-    void bossChanceIsCapped() throws Exception {
+    void onlyDungeonBossInItsRoomGivesDofus() throws Exception {
         pool(dofus(9101, 6));
 
-        assertEquals(1000, dropAll(provider(0, 50, 1, 0), 1000, bossMonsters()).size());
+        assertEquals(0, dropAll(provider(0, 100, 1, 0), 50).size());
+
+        dropRepository.addBoss(fight.map().id(), 31); // another monster
+        dropRepository.addBoss(fight.map().id() + 1, 9999); // another map
+        assertEquals(0, dropAll(provider(0, 100, 1, 0), 50).size());
+
+        dropRepository.addBoss(fight.map().id(), 9999);
+        assertEquals(50, dropAll(provider(0, 100, 1, 0), 50).size());
     }
 
     @Test
@@ -451,30 +440,5 @@ class EquipmentDropProviderTest extends FightBaseCase {
         });
 
         return new MonsterFighter(-77, new Monster(template, base.spells(), base.reward(), 0), team);
-    }
-
-    private List<MonsterFighter> bossMonsters() throws Exception {
-        final MonsterService service = container.get(MonsterService.class);
-        final MonsterGroupTeam team = new MonsterGroupTeam(
-            new MonsterGroup(
-                new LivingMonsterGroupPosition(
-                    container.get(MonsterGroupFactory.class),
-                    container.get(MonsterEnvironmentService.class),
-                    container.get(FightService.class),
-                    new MonsterGroupData(3, Duration.ofMillis(60000), 4, 3, Arrays.asList(new MonsterGroupData.Monster(31, new Interval(1, 100), 1)), "", new Position(0, 0), false),
-                    new RandomCellSelector(), false
-                ),
-                6,
-                Arrays.asList(service.load(31).all().get(2), service.load(34).all().get(3)),
-                Direction.WEST,
-                container.get(ExplorationMapService.class).load(10340).get(123),
-                new Position(10340, 123)
-            ),
-            Arrays.asList(fight.map().get(125), fight.map().get(126)),
-            1,
-            container.get(FighterFactory.class)
-        );
-
-        return Collections.singletonList(level60Monster(team));
     }
 }
