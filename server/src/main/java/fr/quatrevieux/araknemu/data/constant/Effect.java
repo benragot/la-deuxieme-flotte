@@ -171,7 +171,7 @@ public enum Effect {
     SPELL_SUB_RANGE(294,            Type.SPECIAL),
 
     RETURN_TO_SAVE_POINT(600,     Type.USE),
-    TELEPORT_TO_MAP(601,          Type.USE), // min = map id, max = cell id. The client knows this effect and hides it
+    TELEPORT_TO_MAP(601,          Type.USE), // max = map id, special = cell id. The client knows this effect and hides it
     LEARN_JOB(603,                Type.USE),
     LEARN_SPELL(604,              Type.USE),
     ADD_XP(605,                   Type.USE),

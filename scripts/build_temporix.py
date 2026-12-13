@@ -502,7 +502,7 @@ def build_merchants_sql(stores: list[dict], looks: dict[int, list], slots: list[
     out.append(f"DELETE FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID = {POTION_ID};")
     out.append("INSERT INTO ITEM_TEMPLATE (ITEM_TEMPLATE_ID, ITEM_TYPE, ITEM_NAME, ITEM_LEVEL, ITEM_EFFECTS, WEIGHT, ITEM_SET_ID, "
                f"PRICE, CONDITIONS, WEAPON_INFO) VALUES ({POTION_ID}, 12, {sql(POTION_NAME)}, 1, "
-               f"'259#{MARKET_MAP:x}#{ARRIVAL_CELL:x}#0#0d0+0', 1, 0, 0, '', '');")
+               f"'259#0#{MARKET_MAP:x}#{ARRIVAL_CELL:x}#0d0+0', 1, 0, 0, '', '');")
     for n in EXTRA_NPCS:  # PNJ hors boutique
         if "template" not in n:
             out.append(f"-- {n['name']}")

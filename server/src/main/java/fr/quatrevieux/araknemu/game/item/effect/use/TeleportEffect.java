@@ -30,7 +30,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Teleport the player to a fixed map : min = map id, max = cell id
+ * Teleport the player to a fixed map : max = map id, special = cell id (format of the native boss potions)
  */
 public final class TeleportEffect implements UseEffectHandler {
     private final Supplier<ExplorationMapService> service;
@@ -45,7 +45,7 @@ public final class TeleportEffect implements UseEffectHandler {
 
         caster.interactions().push(new Teleportation(
             caster,
-            new TeleportationTarget(service.get().load(arguments[0]), arguments[1])
+            new TeleportationTarget(service.get().load(arguments[1]), arguments[2])
         ));
     }
 

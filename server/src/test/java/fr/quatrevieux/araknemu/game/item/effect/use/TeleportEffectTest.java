@@ -45,7 +45,7 @@ class TeleportEffectTest extends GameBaseCase {
         dataSet.pushMaps().pushSubAreas().pushAreas();
         player = explorationPlayer();
         handler = new TeleportEffect(() -> container.get(ExplorationMapService.class));
-        effect = new UseEffect(handler, Effect.TELEPORT_TO_MAP, new int[] {10340, 123, 0});
+        effect = new UseEffect(handler, Effect.TELEPORT_TO_MAP, new int[] {0, 10340, 123});
     }
 
     @Test
