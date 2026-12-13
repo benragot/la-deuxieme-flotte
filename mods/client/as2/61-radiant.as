@@ -11,6 +11,8 @@
 //     or foncé 0x9A6B00 pour l'étiquette posée sur fond clair (listes, comme ItemSetLeftSmallLabel).
 //  3. getEffectText(2000) = « Objet rayonnant », getEffectText(2001) = « Rang #1 / 1000 » ; l'original
 //     (éventuellement déjà enveloppé par MOD_FRUITS) est chaîné pour tous les autres effets.
+//  4. ank.gapi.controls.Container#contentData (toutes les cases d'objets : inventaire, équipement porté, coffre,
+//     échange, concasseur) : étoile dorée dessinée en haut à droite de l'icône, la quantité étant en haut à gauche.
 // Non dorés : écran de fin de combat (le paquet GE ne porte que « modèle~quantité », donc l'objet créé n'a
 // aucun effet), liens d'objet dans le chat, infobulles de l'atelier (Craft/SecureCraft/CraftViewer) et de la
 // barre des bonbons (Buff), qui n'utilisent pas style.
@@ -61,4 +63,30 @@ _global.LDDF.register("radiant", function(loader)
       }
       return _global.LDDF.radOrigET.apply(this, arguments);
    };
+   var C = _global.ank.gapi.controls.Container.prototype;
+   L.radOrigSetContent = C.__set__contentData;
+   L.radSetContent = function(item)
+   {
+      _global.LDDF.radOrigSetContent.call(this, item);
+      // Les cases sont réutilisées (défilement, tri, filtre) : l'étoile est refaite à chaque contenu.
+      this._mcLddfStar.removeMovieClip();
+      if (!_global.LDDF.radIsRadiant(item))
+      {
+         return undefined;
+      }
+      var star = this.createEmptyMovieClip("_mcLddfStar", 40); // entre l'icône (20) et la surbrillance (100)
+      var r = this.__width * 0.2;
+      star._x = this.__width - r - 1;
+      star._y = r + 1;
+      star.lineStyle(1, 0x4A2F00, 100);
+      star.beginFill(0xFFC400, 100);
+      star.moveTo(0, -r);
+      for (var i = 1; i <= 10; i++)
+      {
+         var d = i % 2 ? r * 0.45 : r;
+         star.lineTo(d * Math.sin(i * Math.PI / 5), -d * Math.cos(i * Math.PI / 5));
+      }
+      star.endFill();
+   };
+   C.addProperty("contentData", C.__get__contentData, L.radSetContent);
 });
