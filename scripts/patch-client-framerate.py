@@ -11,8 +11,8 @@
      * hold: the k-1 extra frames repeat the image (same 20 distinct images per second);
      * interpolation (--interpolate 10,11,...,120,121 = sprite file names; patch-client.sh passes the 12 classes): the extra frames are NEW images
        for every part that is only moved/rotated/scaled/recoloured between two frames (PlaceObject2
-       move tags): translation, axis lengths and angles, colour transform are interpolated, by default
-       on a Catmull-Rom curve through the neighbouring frames (--mode linear: straight lines). Parts that
+       move tags): translation, axis lengths and angles, colour transform are interpolated
+       on a Catmull-Rom curve through the neighbouring frames. Parts that
        are swapped, added or removed, or mirrored, stay discrete. The last frame of a looping clip
        (no script on it) is interpolated towards the first one.
    Frame scripts stay on the first copy of their frame; frame labels stay valid; ActionGotoFrame
@@ -41,8 +41,10 @@ import shutil
 import struct
 import sys
 import time
-import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
 
 ORIGINAL_FPS = 20.0
 TARGET_FILES = ("loader.swf", "modules/core.swf", "modules/soma.swf")
@@ -55,97 +57,16 @@ SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay
 # --------------------------------------------------------------------------------------------- SWF
 
 
-def read_swf(raw):
-    """Return (signature, version, uncompressed body after the 8-byte header)."""
-    sig = raw[:3]
-    if sig == b"CWS":
-        return sig, raw[3], zlib.decompress(raw[8:])
-    if sig == b"FWS":
-        return sig, raw[3], raw[8:]
-    raise ValueError(f"unsupported SWF signature {sig!r}")
-
-
-def write_swf(sig, version, body):
-    size = struct.pack("<I", len(body) + 8)
-    if sig == b"CWS":
-        return b"CWS" + bytes([version]) + size + zlib.compress(body, 9)
-    return b"FWS" + bytes([version]) + size + body
-
-
-def rate_offset(body):
-    nbits = body[0] >> 3
-    return (5 + 4 * nbits + 7) // 8  # RECT size in bytes; frame rate (u16 8.8) then frame count follow
-
-
 def get_fps(raw):
-    _, _, body = read_swf(raw)
-    off = rate_offset(body)
+    _, _, body = swf.read_swf(raw)
+    off = swf.rate_offset(body)
     return struct.unpack("<H", body[off:off + 2])[0] / 256
 
 
 def set_fps(raw, fps):
-    sig, version, body = read_swf(raw)
-    off = rate_offset(body)
-    return write_swf(sig, version, body[:off] + struct.pack("<H", round(fps * 256)) + body[off + 2:])
-
-
-def iter_tags(d, p, end):
-    """Yield (code, header_start, body_start, body_length)."""
-    while p < end:
-        h = struct.unpack("<H", d[p:p + 2])[0]
-        code, ln, b = h >> 6, h & 63, p + 2
-        if ln == 63:
-            ln = struct.unpack("<I", d[b:b + 4])[0]
-            b += 4
-        yield code, p, b, ln
-        p = b + ln
-
-
-def tag(code, body, force_long=False):
-    if len(body) < 63 and not force_long:
-        return struct.pack("<H", (code << 6) | len(body)) + body
-    return struct.pack("<HI", (code << 6) | 63, len(body)) + body
-
-
-# ------------------------------------------------------------------------------------ bit fields
-
-
-class BitReader:
-    def __init__(self, data, pos):
-        self.data, self.bit = data, pos * 8
-
-    def u(self, n):
-        v = 0
-        for _ in range(n):
-            v = (v << 1) | ((self.data[self.bit >> 3] >> (7 - (self.bit & 7))) & 1)
-            self.bit += 1
-        return v
-
-    def s(self, n):
-        v = self.u(n)
-        return v - (1 << n) if n and v >> (n - 1) else v
-
-    def end(self):
-        return (self.bit + 7) // 8
-
-
-class BitWriter:
-    def __init__(self):
-        self.bits = []
-
-    def u(self, v, n):
-        self.bits += [(v >> (n - 1 - i)) & 1 for i in range(n)]
-
-    def s(self, v, n):
-        self.u(v & ((1 << n) - 1), n)
-
-    def bytes(self):
-        bits = self.bits + [0] * (-len(self.bits) % 8)
-        return bytes(int("".join(map(str, bits[i:i + 8])), 2) for i in range(0, len(bits), 8))
-
-
-def sbits(*values):
-    return max([1] + [(v.bit_length() if v >= 0 else (~v).bit_length()) + 1 for v in values])
+    sig, version, body = swf.read_swf(raw)
+    off = swf.rate_offset(body)
+    return swf.write_swf(sig, version, body[:off] + struct.pack("<H", round(fps * 256)) + body[off + 2:])
 
 
 def read_matrix(r):
@@ -163,14 +84,14 @@ def read_matrix(r):
 def write_matrix(w, m):
     a, b, c, d, tx, ty = m
     if (a, d) != (1 << 16, 1 << 16):
-        n = sbits(a, d); w.u(1, 1); w.u(n, 5); w.s(a, n); w.s(d, n)
+        n = swf.sbits(a, d); w.u(1, 1); w.u(n, 5); w.s(a, n); w.s(d, n)
     else:
         w.u(0, 1)
     if (b, c) != (0, 0):
-        n = sbits(b, c); w.u(1, 1); w.u(n, 5); w.s(b, n); w.s(c, n)
+        n = swf.sbits(b, c); w.u(1, 1); w.u(n, 5); w.s(b, n); w.s(c, n)
     else:
         w.u(0, 1)
-    n = sbits(tx, ty) if (tx, ty) != (0, 0) else 0
+    n = swf.sbits(tx, ty) if (tx, ty) != (0, 0) else 0
     w.u(n, 5); w.s(tx, n) if n else None; w.s(ty, n) if n else None
 
 
@@ -188,7 +109,7 @@ def write_cxform_alpha(w, cx):
     mult, add = cx[:4], cx[4:]
     has_mult, has_add = mult != (256, 256, 256, 256), add != (0, 0, 0, 0)
     vals = (mult if has_mult else ()) + (add if has_add else ())
-    n = sbits(*vals) if vals else 1
+    n = swf.sbits(*vals) if vals else 1
     w.u(has_add, 1); w.u(has_mult, 1); w.u(n, 4)
     for v in vals:
         w.s(v, n)
@@ -201,9 +122,9 @@ def parse_place2(body):
     if flags & 0x02:
         char = struct.unpack("<H", body[p:p + 2])[0]; p += 2
     if flags & 0x04:
-        r = BitReader(body, p); matrix = read_matrix(r); p = r.end()
+        r = swf.BitReader(body, p); matrix = read_matrix(r); p = r.end()
     if flags & 0x08:
-        r = BitReader(body, p); cx = read_cxform_alpha(r); p = r.end()
+        r = swf.BitReader(body, p); cx = read_cxform_alpha(r); p = r.end()
     return flags, depth, char, matrix, cx
 
 
@@ -212,36 +133,14 @@ def place2_move(depth, matrix, cx):
     payload = b""
     if matrix is not None:
         flags |= 0x04
-        w = BitWriter(); write_matrix(w, matrix); payload += w.bytes()
+        w = swf.BitWriter(); write_matrix(w, matrix); payload += w.bytes()
     if cx is not None:
         flags |= 0x08
-        w = BitWriter(); write_cxform_alpha(w, cx); payload += w.bytes()
-    return tag(26, bytes([flags]) + struct.pack("<H", depth) + payload)
+        w = swf.BitWriter(); write_cxform_alpha(w, cx); payload += w.bytes()
+    return swf.tag(26, bytes([flags]) + struct.pack("<H", depth) + payload)
 
 
 # -------------------------------------------------------------------------------- interpolation
-
-
-def lerp_angle(a0, a1, t):
-    da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-    return a0 + da * t
-
-
-def lerp_matrix(m0, m1, t):
-    """Interpolate axis lengths/angles (no shrink on rotation) and translation; None if mirrored."""
-    a0, b0, c0, d0 = (v / 65536 for v in m0[:4])
-    a1, b1, c1, d1 = (v / 65536 for v in m1[:4])
-    det0, det1 = a0 * d0 - b0 * c0, a1 * d1 - b1 * c1
-    if det0 * det1 <= 0:
-        return None
-    sx = math.hypot(a0, b0) * (1 - t) + math.hypot(a1, b1) * t
-    sy = math.hypot(c0, d0) * (1 - t) + math.hypot(c1, d1) * t
-    rx = lerp_angle(math.atan2(b0, a0), math.atan2(b1, a1), t)
-    ry = lerp_angle(math.atan2(d0, c0), math.atan2(d1, c1), t)
-    a, b, c, d = sx * math.cos(rx), sx * math.sin(rx), sy * math.cos(ry), sy * math.sin(ry)
-    tx = round(m0[4] + (m1[4] - m0[4]) * t)
-    ty = round(m0[5] + (m1[5] - m0[5]) * t)
-    return (round(a * 65536), round(b * 65536), round(c * 65536), round(d * 65536), tx, ty)
 
 
 def lerp_cx(c0, c1, t):
@@ -288,30 +187,8 @@ def curve_matrix(mp, m0, m1, mn, t):
 # ---------------------------------------------------------------------------- frame scripts
 
 
-def parse_actions(code):
-    """-> list of (offset, opcode, payload); stops after ActionEnd."""
-    out, i = [], 0
-    while i < len(code):
-        op = code[i]
-        if op == 0:
-            out.append((i, 0, b""))
-            break
-        if op >= 0x80:
-            ln = struct.unpack("<H", code[i + 1:i + 3])[0]
-            out.append((i, op, code[i + 3:i + 3 + ln]))
-            i += 3 + ln
-        else:
-            out.append((i, op, b""))
-            i += 1
-    return out
-
-
-def encode_action(op, payload):
-    return bytes([op]) + (struct.pack("<H", len(payload)) + payload if op >= 0x80 else b"")
-
-
 def push_number(v):
-    return encode_action(0x96, b"\x07" + struct.pack("<i", v))  # Push integer
+    return swf.encode_action(0x96, b"\x07" + struct.pack("<i", v))  # Push integer
 
 
 def frame_start(i, k):
@@ -322,7 +199,7 @@ def frame_start(i, k):
 
 def remap_actions(code, k):
     """Remap frame numbers in a frame script; None if it can't be done safely."""
-    acts = parse_actions(code)
+    acts = swf.parse_actions(code)
     if not any(op in (0x81, 0x9F, 0x8A) for _, op, _ in acts):
         return code
     if any(op in (0x9B, 0x8E, 0x94, 0x8F) for _, op, _ in acts):
@@ -331,11 +208,11 @@ def remap_actions(code, k):
     if isinstance(k, int):
         skip = push_number(k) + b"\x0c" + push_number(k - 1) + b"\x0b"
     else:  # top = int((top - 1) * k + 0.5) + 1   (same rounding as frame_start)
-        skip = (push_number(1) + b"\x0b" + encode_action(0x96, b"\x06" + struct.pack("<d", k)[4:]
-                + struct.pack("<d", k)[:4]) + b"\x0c" + encode_action(0x96, b"\x06" + struct.pack("<d", 0.5)[4:]
+        skip = (push_number(1) + b"\x0b" + swf.encode_action(0x96, b"\x06" + struct.pack("<d", k)[4:]
+                + struct.pack("<d", k)[:4]) + b"\x0c" + swf.encode_action(0x96, b"\x06" + struct.pack("<d", 0.5)[4:]
                 + struct.pack("<d", 0.5)[:4]) + b"\x0a\x18" + push_number(1) + b"\x0a")
-    prologue = (b"\x4c\x44" + encode_action(0x96, b"\x00number\x00") + b"\x66\x12"
-                + encode_action(0x9D, struct.pack("<h", len(skip))) + skip)
+    prologue = (b"\x4c\x44" + swf.encode_action(0x96, b"\x00number\x00") + b"\x66\x12"
+                + swf.encode_action(0x9D, struct.pack("<h", len(skip))) + skip)
     pieces, new_off = [], {}
     pos = 0
     for off, op, payload in acts:
@@ -348,10 +225,10 @@ def remap_actions(code, k):
             payload = struct.pack("<H", frame_start(struct.unpack("<H", payload[:2])[0], k))
         elif op == 0x8A:
             payload = struct.pack("<H", frame_start(struct.unpack("<H", payload[:2])[0], k)) + payload[2:]
-        enc = encode_action(op, payload)
+        enc = swf.encode_action(op, payload)
         pieces.append((off, enc)); pos += len(enc)
     new_off[len(code)] = pos
-    ends = {off: off + len(encode_action(op, p)) for off, op, p in acts}
+    ends = {off: off + len(swf.encode_action(op, p)) for off, op, p in acts}
     out = bytearray()
     for off, enc in pieces:
         if off is not None:
@@ -379,7 +256,7 @@ def retime_sprite(body, k, interpolate, stats):
     frame_start), or None if unsafe."""
     sid, count = struct.unpack("<HH", body[:4])
     frames, cur = [], []
-    for code, hs, bs, ln in iter_tags(body, 4, len(body)):
+    for code, hs, bs, ln in swf.iter_tags(body, 4, len(body)):
         if code == 0:
             break
         if code in (18, 19, 45):
@@ -434,11 +311,9 @@ def retime_sprite(body, k, interpolate, stats):
                         continue
                     if m0 == m1:
                         m = None
-                    elif interpolate == "curve":
+                    else:
                         m = curve_matrix(neighbour(sp, rep0, depth, c0), m0, m1,
                                          neighbour(sn, rep2, depth, c0), t)
-                    else:
-                        m = lerp_matrix(m0, m1, t)
                     if m0 != m1 and m is None:
                         continue  # mirrored: stays discrete
                     cx = lerp_cx(x0, x1, t) if x0 != x1 else None
@@ -447,7 +322,7 @@ def retime_sprite(body, k, interpolate, stats):
                     tags += place2_move(depth, m, cx)
                     if j == 1:
                         stats.interpolated_parts += 1
-            out.append(tags + tag(1, b""))
+            out.append(tags + swf.tag(1, b""))
         return b"".join(out)
 
     out = bytearray(body[:2] + struct.pack("<H", frame_start(len(frames), k)))
@@ -460,9 +335,9 @@ def retime_sprite(body, k, interpolate, stats):
                 new = remap_actions(tb, k)
                 if new is None:
                     return None
-                raw = tag(12, new)
+                raw = swf.tag(12, new)
             out += raw
-        out += tag(1, b"")
+        out += swf.tag(1, b"")
         if i < last:
             # previous keyframe (wraps to the last one for a looping clip: same character is enough)
             if i > 0:
@@ -482,28 +357,28 @@ def retime_sprite(body, k, interpolate, stats):
                 out += extra_frames(n, states[i], states[0], set(), sp, rep0, sn, rep2)
             else:
                 out += extra_frames(n, states[i], states[i], set())
-    out += tag(0, b"")
+    out += swf.tag(0, b"")
     stats.sprites += 1
     stats.frames += len(frames)
     return bytes(out)
 
 
 def retime_swf(raw, k, interpolate, stats, name, root=False):
-    sig, version, body = read_swf(raw)
+    sig, version, body = swf.read_swf(raw)
     if any(m in body for m in SKIP_MARKERS):
         stats.skipped.append(f"{name}: frame numbers used by scripts")
         return None
-    start = rate_offset(body) + 4
+    start = swf.rate_offset(body) + 4
     out = bytearray(body[:start])
     changed = False
-    for code, hs, bs, ln in iter_tags(body, start, len(body)):
+    for code, hs, bs, ln in swf.iter_tags(body):
         if code == 39:
             new = retime_sprite(body[bs:bs + ln], k, interpolate, stats)
             if new is not None:
-                out += tag(39, new, force_long=True)
+                out += swf.tag(39, new, force_long=True)
                 changed = True
                 continue
-            if root and sum(1 for c, *_ in iter_tags(body, bs + 4, bs + ln) if c == 1) > 1:
+            if root and sum(1 for c, *_ in swf.iter_tags(body, bs + 4, bs + ln) if c == 1) > 1:
                 # all or nothing (spells): a part left at the old speed would end out of step
                 stats.skipped.append(f"{name}: an animation can't be re-timed (script)")
                 return None
@@ -519,15 +394,15 @@ def retime_swf(raw, k, interpolate, stats, name, root=False):
             else:
                 out = bytearray(out[:start - 2] + new[2:4] + new[4:])
                 changed = True
-    return write_swf(sig, version, bytes(out)) if changed else None
+    return swf.write_swf(sig, version, bytes(out)) if changed else None
 
 
 def frame_counts(raw):
-    _, _, body = read_swf(raw)
+    _, _, body = swf.read_swf(raw)
     res = []
-    for code, hs, bs, ln in iter_tags(body, rate_offset(body) + 4, len(body)):
+    for code, hs, bs, ln in swf.iter_tags(body):
         if code == 39:
-            shows = sum(1 for c, *_ in iter_tags(body, bs + 4, bs + ln) if c == 1)
+            shows = sum(1 for c, *_ in swf.iter_tags(body, bs + 4, bs + ln) if c == 1)
             res.append((struct.unpack("<H", body[bs + 2:bs + 4])[0], shows))
     return res
 
@@ -535,14 +410,14 @@ def frame_counts(raw):
 # ------------------------------------------------------------------------------------------ main
 
 
-def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_DIR, recursive=True,
+def retime_all(client, k, interpolate_names, check, folder=RETIME_DIR, recursive=True,
                root=False):
     """Re-time folder/**.swf (k frames per original frame). interpolate_names: file stems to interpolate
     (files directly in folder), or "*" for all of them."""
     backup_root = client / BACKUP_DIR
     stats = Stats()
     files = sorted((client / folder).rglob("*.swf") if recursive else (client / folder).glob("*.swf"))
-    settings = repr((k, "*" if interpolate_names == "*" else sorted(interpolate_names), mode, folder, recursive, root))
+    settings = repr((k, "*" if interpolate_names == "*" else sorted(interpolate_names), folder, recursive, root))
     stamp = stamp_path(client, folder)
     if not check and stamp.exists() and stamp.read_text() == stamp_text(settings, files):
         print(f"{folder}: already re-timed with these settings, skipped "
@@ -560,8 +435,8 @@ def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_
         rel = path.relative_to(client)
         backup = backup_root / rel
         source = backup.read_bytes() if backup.exists() else path.read_bytes()
-        interp = (mode if (interpolate_names == "*" or path.stem in interpolate_names)
-                  and path.parent == client / folder else None)
+        interp = ((interpolate_names == "*" or path.stem in interpolate_names)
+                  and path.parent == client / folder)
         if check:
             if not backup.exists() or path.read_bytes() == source:
                 continue  # never re-timed, or left untouched on purpose (reported when patching)
@@ -586,7 +461,7 @@ def retime_all(client, k, interpolate_names, check, mode="curve", folder=RETIME_
         return bad
     print(f"{folder}: {done} files re-timed x{k:g}, {stats.sprites} animations, "
           f"{stats.interpolated_parts} interpolated part moves "
-          f"({mode}: {'all' if interpolate_names == '*' else ', '.join(sorted(interpolate_names)) or 'none'})")
+          f"({'all' if interpolate_names == '*' else ', '.join(sorted(interpolate_names)) or 'none'})")
     for s in stats.skipped:
         print(f"  left untouched: {s}")
     stamp.parent.mkdir(parents=True, exist_ok=True)
@@ -600,9 +475,9 @@ def stamp_path(client, folder):
 
 
 def stamp_text(settings, files):
-    """Le re-timing (plusieurs minutes) n'est refait que si ce texte change : code de ce script, réglages, ou
+    """Le re-timing (plusieurs minutes) n'est refait que si ce texte change : code (ce script, swf.py), réglages, ou
     fichiers du dossier (nom + taille ; un fichier remis à l'original ou un client recloné change les tailles)."""
-    h = hashlib.sha256(Path(__file__).read_bytes())
+    h = hashlib.sha256(Path(__file__).read_bytes() + Path(swf.__file__).read_bytes())
     h.update(settings.encode())
     for path in files:
         h.update(f"{path.name}:{path.stat().st_size}\n".encode())
@@ -637,18 +512,13 @@ POINTS_CLASS = b"__Packages.ank.battlefield.mc.Points\x00"
 CONSTANTS_CLASS = b"__Packages.ank.battlefield.Constants\x00"
 
 
-def as2_double(v):
-    b = struct.pack("<d", v)
-    return b"\x06" + b[4:] + b[:4]
-
-
 def points_sites(body):
     """Offsets (of the push type byte) of 1.2, 0.85, 0.7, -20 in Points and of 18 in Constants."""
     m = body.find(POINTS_CLASS)
     sites = []
     p = m
     for v in (1.2, 0.85, 0.7):
-        p = body.find(as2_double(v), p + 1)
+        p = body.find(swf.as2_double(v), p + 1)
         if p < 0 or p - m > 8000:
             raise ValueError(f"literal {v} not found in Points")
         sites.append(p)
@@ -673,7 +543,7 @@ def points_values(k, slowdown, size):
     n = k * slowdown
     r = 0.7 ** (1 / n)
     v0 = -(20 * 0.7 / 0.3) * (1 - r) / r
-    return [as2_double(1.2 / n), as2_double(0.85 ** (1 / n)), as2_double(r),
+    return [swf.as2_double(1.2 / n), swf.as2_double(0.85 ** (1 / n)), swf.as2_double(r),
             b"\x01" + struct.pack("<f", v0), b"\x07" + struct.pack("<i", round(size))]
 
 
@@ -683,14 +553,14 @@ def patch_points(client, k, slowdown, size, check=False, restore=False):
         path = client / rel
         backup = path.with_name(path.name + ".points.orig")
         raw = path.read_bytes()
-        body = read_swf(raw)[2]
+        body = swf.read_swf(raw)[2]
         if not backup.exists():
             if restore or check:
                 print(f"{path}: damage numbers not patched")
                 wrong += check
                 continue
             shutil.copy2(path, backup)
-        orig = read_swf(backup.read_bytes())[2]
+        orig = swf.read_swf(backup.read_bytes())[2]
         osites = points_sites(orig)
         originals = [orig[p:p + len(v)] for p, v in zip(osites, points_values(1, 1, 18))]
         values = originals if restore else points_values(k, slowdown, size)
@@ -708,8 +578,9 @@ def patch_points(client, k, slowdown, size, check=False, restore=False):
             continue
         for p, v in zip(sites, values):
             body = body[:p] + v + body[p + len(v):]
-        sig, version, _ = read_swf(raw)
-        path.write_bytes(write_swf(sig, version, body))
+        sig, version, before = swf.read_swf(raw)
+        if body != before:  # --restore sur un fichier déjà d'origine : laissé octet pour octet
+            path.write_bytes(swf.write_swf(sig, version, body))
         print(f"{path}: damage numbers " + ("restored" if restore else
               f"x{k * slowdown:g} frames per step ({slowdown:g}x slower than original), size {size:g}"))
     return wrong
@@ -726,8 +597,6 @@ def main():
     ap.add_argument("--spell-speed", type=float, default=1.0,
                     help=f"spell animations ({SPELL_DIR}/*.swf, played at --fps, i.e. fps/20 times faster than "
                          "original): 0.85 = 15 %% slower; frames interpolated (1.0 = untouched)")
-    ap.add_argument("--mode", choices=("curve", "linear"), default="curve",
-                    help="interpolation: curve (Catmull-Rom through neighbouring frames, default) or linear")
     ap.add_argument("--points", action="store_true", help="re-time the damage numbers (ank.battlefield.mc.Points)")
     ap.add_argument("--points-slowdown", type=float, default=1.5, help="damage numbers: x slower than original (1.5)")
     ap.add_argument("--points-size", type=float, default=22, help="damage numbers font size (original 18)")
@@ -766,7 +635,7 @@ def main():
                               check=args.check)
     if args.retime:
         names = {n.strip() for n in args.interpolate.split(",") if n.strip()}
-        wrong += retime_all(client, int(k), names, args.check, args.mode)
+        wrong += retime_all(client, int(k), names, args.check)
     if args.spell_speed == 1.0 and not args.check:
         spell_backup = client / BACKUP_DIR / SPELL_DIR
         stamp_path(client, SPELL_DIR).unlink(missing_ok=True)
@@ -780,7 +649,7 @@ def main():
     if args.spell_speed != 1.0:
         if not 0.3 <= args.spell_speed < 1.0:
             ap.error("--spell-speed must be between 0.3 and 1 (slower only)")
-        wrong += retime_all(client, 1 / args.spell_speed, "*", args.check, args.mode,
+        wrong += retime_all(client, 1 / args.spell_speed, "*", args.check,
                             folder=SPELL_DIR, recursive=False, root=True)
     return 1 if wrong else 0
 

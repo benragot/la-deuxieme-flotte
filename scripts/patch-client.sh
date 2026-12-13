@@ -31,29 +31,19 @@ else python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_
 CLASS_SPRITES=10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100,101,110,111,120,121
 if flag MOD_FPS60; then
     step "Animations à 60 images/s (3 à 5 minutes la 1re fois, puis sautée tant que rien n'a changé)"
-    SPELL_SPEED="$(sed -n -E 's/^SPELL_ANIM_SPEED=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
     python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$CLASS_SPRITES" \
-        --points --points-slowdown 1.5 --points-size 22 --spell-speed "${SPELL_ANIM_SPEED:-${SPELL_SPEED:-1}}"
-fi
+        --points --points-slowdown 1.5 --points-size 22 --spell-speed "$(value SPELL_ANIM_SPEED)"
+else python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --restore; fi
 if flag MOD_FIGHT_SLOW_MOVE; then
-    if flag MOD_FIGHT_FAST_MOVE; then
-        echo "ERREUR : MOD_FIGHT_SLOW_MOVE et MOD_FIGHT_FAST_MOVE sont incompatibles (vitesse des déplacements en combat)." >&2
-        exit 1
-    fi
-    FACTOR="$(sed -n -E 's/^FIGHT_MOVE_FACTOR=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
-    python3 -I "$ROOT/scripts/patch-client-fight-move-speed.py" --client "$CLIENT_DIR" --factor "${FIGHT_MOVE_FACTOR:-${FACTOR:-0.75}}"
+    python3 -I "$ROOT/scripts/patch-client-fight-move-speed.py" --client "$CLIENT_DIR" --factor "$(value FIGHT_MOVE_FACTOR)"
 fi
 if flag MOD_DEBUG_CONSOLE; then python3 -I "$ROOT/scripts/patch-client-debug-console.py" --client "$CLIENT_DIR"; fi
 if flag MOD_WIDESCREEN; then
-    LEFT="$(sed -n -E 's/^WIDESCREEN_LEFT=([^#[:space:]]*).*/\1/p' "$MODS_ENV" | tail -1)"
-    python3 -I "$ROOT/scripts/patch-client-stage.py" --client "$CLIENT_DIR" --left "${WIDESCREEN_LEFT:-${LEFT:-246}}"
+    python3 -I "$ROOT/scripts/patch-client-stage.py" --client "$CLIENT_DIR" --left "$(value WIDESCREEN_LEFT)"
 fi
 # Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
 step "Mods du client (compilation, environ 30 s)"
-ENV_EXTRA=()
-[[ -f "$FLAVOR_DIR/client.env" ]] && ENV_EXTRA=(--env-extra "$FLAVOR_DIR/client.env")
-python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" \
-    ${ENV_EXTRA[@]+"${ENV_EXTRA[@]}"} --as2-extra "$FLAVOR_DIR/client/as2"
+python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" --as2-extra "$FLAVOR_DIR/client/as2"
 # Fichiers de la flavor, seulement dans un client qui lui est propre (jamais client/ de Dofus) :
 #   - cartes transformées (miroir, décor) lues dans flavors/<jeu>/sql/100-*.sql -> data/maps/<id>_<date>.swf ;
 #   - fichiers fournis tels quels (flavors/<jeu>/client/files/, ex. carte du monde clips/maps/<super-zone>.swf).

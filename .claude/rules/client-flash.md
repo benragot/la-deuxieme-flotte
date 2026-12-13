@@ -3,9 +3,18 @@ paths:
   - "scripts/configure-client.sh"
   - "scripts/start-client.sh"
   - "scripts/install-flash.sh"
+  - "scripts/patch-client.sh"
+  - "scripts/unpatch-client.sh"
   - "scripts/patch-client-*.py"
+  - "scripts/client-files.sh"
+  - "scripts/make-flavor-client.sh"
+  - "scripts/gen-*-as.py"
   - "scripts/as2-dis.py"
+  - "scripts/swf.py"
   - "client/**"
+  - "mods/client/**"
+  - "flavors/*/client/**"
+  - "flavors/*/client.env"
 ---
 
 # Client Dofus 1.29.1.2 et Flash Projector
@@ -22,15 +31,17 @@ paths:
 
 ## Bugs du client 1.29.1 corrigés par patch (29/11/2026, validés en jeu par l'humain)
 
-Tous appliqués par `scripts/configure-client.sh` (idempotents, sauvegarde `*.orig` à côté du fichier) et par
-`make patch-client` (flags `FIX_*` de `mods/client/mods.env`, à partir des originaux de `build/client-orig/`).
+Noms et chat : appliqués par `scripts/configure-client.sh` (idempotent, sauvegarde `*.orig` à côté du fichier). Tous :
+`make patch-client` (flags de `mods/client/mods.env`, à partir des originaux de `build/client-orig/`).
 Après une réinstallation du client : relancer `./scripts/configure-client.sh`. Contrôle : `--check`.
 
 | Symptôme | Cause (code client) | Patch |
 |---|---|---|
 | Noms de monstres « undefined » | `DofusLoader#updateNextXtra` : `if (!(_aXtraList.length > 0 && cur[2])) continue;` saute toujours le **dernier** fichier. En local la liste = `for (k in VERSIONS.fr)` de `data/lang/versions.swf` (ordre inverse d'insertion) → `monsters` jamais chargé | `patch-client-lang-versions.py` : entrée factice `zzLastSkipped` énumérée en dernier |
 | Chat qui remonte tout en haut à chaque message | `ank.gapi.controls.ChatArea#setTextFieldProperties` réécrit tout l'historique ; Flash Player 32 remet `scroll` à 1 avant le test « lecteur près du bas » d'`addScrollBar` | `patch-client-chat-scroll.py` : sauve/restaure `scroll` autour de la réécriture, dans `loader.swf` **et** `modules/core.swf` |
-| ASNaN / mauvais personnage à la sélection | Code « DCS » de `ChooseCharacterSprite` : id envoyé = `id + parseInt(reverse(ticket),16) % (2*serverId+1)` | Côté **serveur** : `TokenService` (ticket finissant par `[g-z]0`) |
+| Monstre affiché en plusieurs exemplaires (copies figées à 260-540 px) | 6 sprites d'origine (1089 Marmiton, 1460, 1507, 1632 Tentacules, 9001, 9077) ont des instances oubliées sur leur scène principale ; le serveur n'y est pour rien | `patch-client-sprite-ghosts.py` (`FIX_SPRITE_GHOSTS`), aussi dans `clips.fps-orig/`, **avant** le 60 FPS |
+| « Chargement de la carte… » bloqué ~40 s | Araknemu envoie `GDM` **puis** `GA;2` (`ChangeMap#start`, l'officiel fait l'inverse) : sur une carte construite en moins de 50 ms, le message (`CenterTextMap`, timer 40 s) s'ouvre après `DofusBattlefield#onMapLoaded`, seul à le retirer | `MOD_MAP_LOADING_FIX` (`15-map-loading.as`) : pas de message si `gfx.isMapBuild` |
+| ASNaN / mauvais personnage à la sélection | Code « DCS » de `ChooseCharacterSprite` : id envoyé = `id + parseInt(reverse(ticket),16) % (2*serverId+1)` | Côté **serveur** : `TokenService` (ticket = 30 lettres + `[g-z]0`, `TokenServiceTest`). Les scripts protocole ne font pas cette transformation : ils ne voient pas ce bug |
 
 Leçons :
 - **Vider le cache Flash ne corrige aucun de ces bugs** (on l'a cru pour les noms « undefined » : faux).
@@ -38,18 +49,24 @@ Leçons :
   un fichier absent des VERSIONS = jamais chargé (bug de chargement), pas un cache périmé.
 - Cache de langue Flash : `#SharedObjects/*/localhost/ANKLANGSO.sol` et `ANKXTRASO*.sol` (un SO par clé de
   données : `M`, `MR`, `MSR` pour les monstres…). `scripts/start-client.sh` les vide à chaque lancement
-  (client fermé ; `KEEP_FLASH_CACHE=1` pour garder) : inoffensif, mais pas un correctif.
+  (client fermé ; `KEEP_FLASH_CACHE=1` pour garder) : inoffensif, mais pas un correctif. Un cache vide (ex.
+  `ANKXTRASO_M.sol` de 45 octets) avec des VERSIONS à jour n'est jamais rechargé : le vider (geste de l'humain, client fermé,
+  puis accepter le stockage local illimité si demandé). Le cache est commun à tous les jeux : il faut le vider en changeant de jeu.
+- Raccourcis perso du client : SO `undefinedSHARED_OBJECT_SHORTCUTS` (login inconnu à l'init du KeyManager) ; l'humain a
+  `NEXTTURN` = Espace et `SH0..SH4` = ` 1 2 3 4.
 - Un écran du client qui affiche un sort/objet ne prouve pas que le serveur le connaît : le grimoire montre tous
-  les sorts de la classe (ex. Dopeul Sacrieur 1911 → `Im1169` « vous ne le possédez pas » au lancement).
+  les sorts de la classe (« Invocation de Dopeul <classe> » = sort `1900 + id de classe`, ex. Sacrieur 1911, à donner explicitement →
+  sinon `Im1169` « vous ne le possédez pas » au lancement).
 
 ## Méthode pour un bug côté client (sans lancer Flash)
 
 1. Prouver que le serveur est correct (`network-debug.log`, scripts protocole). Sinon ce n'est pas le client.
 2. Trouver la classe : `python3 -I scripts/as2-dis.py client/loader.swf --find <nom>` (chercher aussi dans
    `client/modules/core.swf` ; une classe définie dans les deux → celle de `loader.swf` gagne, patcher les deux).
+   Le nom de la classe est dans ExportAssets, son code est le DoInitAction suivant.
 3. Lister/désassembler : `as2-dis.py <swf> <Classe>` puis `as2-dis.py <swf> <Classe> <méthode>`.
 4. Patch = script versionné idempotent `scripts/patch-client-*.py` (marqueur, sauvegarde `.orig`), appelé par
-   `configure-client.sh`. Insertion de bytecode : réutiliser `insert_code()` de `patch-client-chat-scroll.py`
+   `configure-client.sh`. Insertion de bytecode : réutiliser `insert_code()` de `scripts/swf.py`
    (recalcule If/Jump, tailles DefineFunction2, longueur du tag et de l'en-tête SWF). Vérifier sur une **copie**
    que chaque saut/fin de fonction pointe la même instruction qu'avant, puis demander le test en jeu.
 5. Les fichiers SWF peuvent être patchés pendant que Flash tourne : pris en compte au prochain lancement.
@@ -61,9 +78,38 @@ Leçons :
 - Un mod doit être neutre quand son flag est à 0 et ne jamais casser le client s'il lève (try/catch du noyau).
 - Combat : le `GKK<id>` part du `sequencer` du joueur (`aks.GameActions.onActionsFinish` → `actionAck`)
   une fois les actions précédentes terminées : tout raccourci d'animation doit appeler le callback de fin.
-- Ne jamais modifier le FPS du header SWF (la largeur du RECT est modifiée par `MOD_WIDESCREEN`, rien d'autre).
+- En-tête des SWF : deux scripts seulement y touchent, `patch-client-framerate.py` (cadence, `MOD_FPS60`) et
+  `patch-client-stage.py` (largeur du RECT, `MOD_WIDESCREEN`). Un mod AS2 n'y touche jamais.
+- `patch-client.sh` repart toujours de `build/client-orig/` : remplie depuis `*.orig` ou le fichier en place seulement si le
+  SHA-256 = `mods/client/originals.sha256`, jamais écrasée. Tous les `MOD_*` à 0 → client « correctifs seuls ».
+- `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure) sur des
+  variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
+- GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ; écourter une
+  attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action au GKK ou à sa durée.
+- Le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de dégâts perdues et
+  déplacement qui glisse au-delà de sa case si le tour s'enchaîne trop vite. Protégé des deux côtés : `MOD_FIGHT_TURN_SAFE`
+  (`22-fight-turn-safe.as`, tampon du chat vidé à chaque `GTF/GTM/GTS`) et attente serveur (`serveur-java.md`, « Tours de combat »).
+- Prix, sorts, plages de jets, textes d'objets : le client affiche **ses** données de langue, pas celles du serveur. Toute valeur
+  changée côté serveur a son pendant client (`MOD_SITE_SPELLS`, `MOD_ITEM_RANGES`, `MOD_RESOURCE_SELL_PRICE`, `ft.IP`).
+- Fichiers générés : `60-site-spells.as` (`gen-site-spells-as.py`), `58-item-ranges-data-NN.as` (`gen-item-ranges-as.py`, depuis le seed).
 - Écran large (`MOD_WIDESCREEN`) : scène `noScale`, `_root` mis à l'échelle (hauteur remplie) et décalé de la largeur
   de colonne restante (variable selon la fenêtre) ; tout code natif qui place un clip dans `_root` avec `localToGlobal`
   sans `globalToLocal` est décalé (corrigé : ComboBox ; restent : `Gapi#showFixedTooltip`, `TipsManager#point*`) ; un élément ajouté
   dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
   sort de 0-742 : le mod masque sa partie gauche.
+
+## 60 FPS (`MOD_FPS60`, `scripts/patch-client-framerate.py`)
+
+- La cadence est celle de l'en-tête de `loader.swf` (20 d'origine). Les déplacements sont au temps réel (`Sprite#basicMove`,
+  pas `min(dt, 50 ms)` : à 20 FPS les images de combat de plus de 50 ms les ralentissaient, d'où `MOD_FIGHT_SLOW_MOVE` ×0,75),
+  mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`, option
+  `--points`) vont ×3 : d'où le re-timing. Gfx de carte et interface sont laissés tels quels (plus rapides).
+- `--interpolate` : les 24 sprites des 12 classes, gfx = classe×10 + sexe. Gain modeste : ~15 % des changements sont des
+  remplacements de dessin, non interpolables. ~35 sprites et 32 sorts à scripts de frames ne sont pas re-timés.
+- Originaux dans `clips.fps-orig/`. Re-timing (~4 min) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code
+  du script et de `swf.py` + réglages + nom/taille des fichiers) ; supprimer le tampon pour forcer, `--restore` l'efface.
+  `make unpatch-client` restaure aussi les animations.
+- Mesurer les vrais FPS : `/console` puis `/fps` en jeu (`MOD_DEBUG_CONSOLE`).
+
+## Téléportation par la carte (native, compte maître de jeu)
+`MapExplorer` envoie `BaMx,y`, Araknemu `GoToGeolocation`, si `PERMISSIONS` est non nul (`reset-db.sh` le met à 1 pour `test`, sinon `make gm`).

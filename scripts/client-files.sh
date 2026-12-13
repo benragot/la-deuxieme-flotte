@@ -12,11 +12,14 @@ sha256() { shasum -a 256 "$1" | awk '{print $1}'; }
 # Liste "hash chemin" des originaux.
 originals() { grep -E '^[0-9a-f]{64}  ' "$ORIGINALS"; }
 
-# Valeur d'un flag : variable d'environnement, sinon mods.env, sinon 0.
+# Valeur d'un réglage : variable d'environnement, sinon mods.env.
+value() {
+    if [[ -n "${!1+x}" ]]; then echo "${!1}"
+    else sed -n -E "s/^$1=([^#[:space:]]*).*/\1/p" "$MODS_ENV" | tail -1; fi
+}
+
 flag() {
-    local name="$1" value
-    if [[ -n "${!name+x}" ]]; then value="${!name}"
-    else value="$(sed -n -E "s/^${name}=([^#[:space:]]*).*/\1/p" "$MODS_ENV" | tail -1)"; fi
+    local value; value="$(value "$1")"
     [[ -n "$value" && "$value" != "0" && "$value" != "false" && "$value" != "no" && "$value" != "off" ]]
 }
 

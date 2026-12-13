@@ -12,10 +12,11 @@ the target width is absolute, a second run changes nothing).
     python3 -I scripts/patch-client-stage.py [--client client] [--left 246] [--check]
 """
 import argparse
-import struct
 import sys
-import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_WIDTH = 742
@@ -23,31 +24,17 @@ HEIGHT = 556
 
 
 def read_rect(body):
-    nbits = body[0] >> 3
-    bits = "".join(f"{b:08b}" for b in body[:(5 + 4 * nbits + 7) // 8 + 1])
-    vals = []
-    for i in range(4):
-        raw = int(bits[5 + i * nbits:5 + (i + 1) * nbits], 2)
-        if raw >> (nbits - 1):
-            raw -= 1 << nbits
-        vals.append(raw)
-    return vals, (5 + 4 * nbits + 7) // 8
+    r = swf.BitReader(body, 0)
+    nbits = r.u(5)
+    return [r.s(nbits) for _ in range(4)]
 
 
 def write_rect(vals):
-    nbits = max(max(abs(v) for v in vals).bit_length() + 1, 1)
-    bits = f"{nbits:05b}" + "".join(format(v & ((1 << nbits) - 1), f"0{nbits}b") for v in vals)
-    bits += "0" * (-len(bits) % 8)
-    return bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits), 8))
-
-
-def load(path):
-    raw = path.read_bytes()
-    if raw[:3] == b"CWS":
-        return raw[:4], zlib.decompress(raw[8:])
-    if raw[:3] == b"FWS":
-        return raw[:4], raw[8:]
-    sys.exit(f"{path}: not a SWF file")
+    w, nbits = swf.BitWriter(), swf.sbits(*vals)
+    w.u(nbits, 5)
+    for v in vals:
+        w.s(v, nbits)
+    return w.bytes()
 
 
 def main():
@@ -59,8 +46,8 @@ def main():
     if not 0 <= args.left <= 600:
         sys.exit("--left must be between 0 and 600")
     path = Path(args.client) / "loader.swf"
-    head, body = load(path)
-    vals, size = read_rect(body)
+    sig, version, body = swf.read_swf(path.read_bytes())
+    vals = read_rect(body)
     width, height = (vals[1] - vals[0]) / 20, (vals[3] - vals[2]) / 20
     if args.check:
         print(f"{path}: stage {width:g}x{height:g}")
@@ -71,9 +58,8 @@ def main():
     if vals[1] == target:
         print(f"{path}: stage already {target // 20}x{HEIGHT}")
         return
-    body = write_rect([0, target, 0, HEIGHT * 20]) + body[size:]
-    out = head + struct.pack("<I", 8 + len(body)) + (zlib.compress(body, 9) if head[:1] == b"C" else body)
-    path.write_bytes(out)
+    body = write_rect([0, target, 0, HEIGHT * 20]) + body[swf.rate_offset(body):]
+    path.write_bytes(swf.write_swf(sig, version, body))
     print(f"{path}: stage {width:g}x{height:g} -> {target // 20}x{HEIGHT}")
 
 

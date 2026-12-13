@@ -13,7 +13,10 @@ import argparse
 import re
 import struct
 import sys
-import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
 
 OPS = {0x0A: "Add", 0x0B: "Sub", 0x0C: "Mul", 0x0D: "Div", 0x0E: "Eq", 0x0F: "Less", 0x10: "And", 0x11: "Or",
        0x12: "Not", 0x13: "StrEq", 0x17: "Pop", 0x18: "ToInt", 0x1C: "GetVar", 0x1D: "SetVar", 0x21: "StrAdd",
@@ -27,64 +30,15 @@ OPS = {0x0A: "Add", 0x0B: "Sub", 0x0C: "Mul", 0x0D: "Div", 0x0E: "Eq", 0x0F: "Le
        0x8F: "Try", 0x94: "With", 0x96: "Push", 0x99: "Jump", 0x9B: "DefFunc", 0x9D: "If"}
 
 
-def load(path):
-    raw = open(path, "rb").read()
-    return zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
-
-
-def class_code(d, cls):
-    m = d.find(b"__Packages." + cls.encode() + b"\x00")
-    if m < 0:
-        sys.exit(f"class {cls} not found")
-    cp = d.find(b"\x88", m)
-    ln, n = struct.unpack("<HH", d[cp + 1:cp + 5])
-    pool = [s.decode("latin1") for s in d[cp + 5:cp + 3 + ln].split(b"\x00")[:n]]
-    return cp, pool
-
-
-def push_args(a, pool):
-    out, i = [], 0
-    while i < len(a):
-        t = a[i]; i += 1
-        if t == 0:
-            k = a.index(b"\0", i); out.append(repr(a[i:k].decode("latin1"))); i = k + 1
-        elif t == 1:
-            out.append(str(struct.unpack("<f", a[i:i + 4])[0])); i += 4
-        elif t in (2, 3):
-            out.append("null" if t == 2 else "undef")
-        elif t == 4:
-            out.append(f"r{a[i]}"); i += 1
-        elif t == 5:
-            out.append(str(bool(a[i]))); i += 1
-        elif t == 6:
-            hi, lo = struct.unpack("<II", a[i:i + 8]); out.append(str(struct.unpack("<d", struct.pack("<II", lo, hi))[0])); i += 8
-        elif t == 7:
-            out.append(str(struct.unpack("<i", a[i:i + 4])[0])); i += 4
-        elif t == 8:
-            out.append("C:" + pool[a[i]]); i += 1
-        elif t == 9:
-            out.append("C:" + pool[struct.unpack("<H", a[i:i + 2])[0]]); i += 2
-        else:
-            out.append(f"?{t}"); break
-    return out
-
-
-def actions(d, start, stop):
-    i = start
-    while i < stop:
-        op = d[i]
-        if op == 0:
-            return
-        if op < 0x80:
-            yield i, op, b""; i += 1
-        else:
-            ln, = struct.unpack("<H", d[i + 1:i + 3]); yield i, op, d[i + 3:i + 3 + ln]; i += 3 + ln
+def push_args(payload, pool):
+    names = {"str": "{!r}", "reg": "r{}", "const": "C:{}", "null": "null", "undef": "undef"}
+    return [names.get(kind, "{}").format(value) for kind, value in swf.decode_push(payload, pool)]
 
 
 def methods(d, cp, pool):
     """Yield (name, body_start, body_end) for each `Push ..., "name"; DefFunc2` of the class."""
     prev = None
-    for off, op, a in actions(d, cp, len(d)):  # stops at the ActionEnd of the class tag
+    for off, op, a in swf.parse_actions(d, cp):  # stops at the ActionEnd of the class tag
         if op == 0x8E and prev is not None:
             args = push_args(prev, pool)
             size, = struct.unpack("<H", a[-2:])
@@ -95,7 +49,7 @@ def methods(d, cp, pool):
 
 
 def disassemble(d, pool, start, stop):
-    for off, op, a in actions(d, start, stop):
+    for off, op, a in swf.parse_actions(d[:stop], start):
         name = OPS.get(op, hex(op))
         if op == 0x96:
             print(f"{off:08x} Push {', '.join(push_args(a, pool))}")
@@ -116,7 +70,7 @@ def main():
     ap.add_argument("method", nargs="?")
     ap.add_argument("--find", help="list classes whose constant pool contains this name")
     args = ap.parse_args()
-    d = load(args.swf)
+    d = swf.read_swf(Path(args.swf).read_bytes())[2]
     if args.find:
         for m in re.finditer(rb"__Packages\.([\w.]+)\x00", d):
             cp = d.find(b"\x88", m.end(), m.end() + 40)
@@ -128,7 +82,10 @@ def main():
         return
     if not args.cls:
         ap.error("class or --find required")
-    cp, pool = class_code(d, args.cls)
+    try:
+        cp, pool = swf.class_pool(d, args.cls)
+    except ValueError as e:
+        sys.exit(str(e))
     found = False
     for name, start, stop in methods(d, cp, pool):
         if args.method is None:

@@ -14,16 +14,15 @@ Usage:
     python3 -I scripts/patch-client-sprite-ghosts.py [--client client] [--check | --restore]
 """
 import argparse
-import importlib.util
+import importlib
 import math
 import struct
 import sys
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location(
-    "framerate", Path(__file__).resolve().parent / "patch-client-framerate.py")
-fr = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(fr)
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
+fr = importlib.import_module("patch-client-framerate")
 
 SPRITES = (1089, 1460, 1507, 1632, 9001, 9077)
 MIN_DISTANCE = 150  # px
@@ -34,7 +33,7 @@ DISABLED = 1000     # unassigned tag code
 def stray_tags(body, code):
     """Header offsets of the main timeline tags `code` that place an instance far from the origin."""
     res = []
-    for c, hs, bs, ln in fr.iter_tags(body, fr.rate_offset(body) + 4, len(body)):
+    for c, hs, bs, ln in swf.iter_tags(body):
         if c == code:
             matrix = fr.parse_place2(body[bs:bs + ln])[3]
             if matrix and math.hypot(matrix[4], matrix[5]) > MIN_DISTANCE * 20:
@@ -59,7 +58,7 @@ def main():
                 if root == args.client:
                     sys.exit(f"ERROR: {path} not found")
                 continue
-            sig, version, body = fr.read_swf(path.read_bytes())
+            sig, version, body = swf.read_swf(path.read_bytes())
             found = stray_tags(body, old)
             if not found:
                 continue
@@ -72,7 +71,7 @@ def main():
             for hs in found:
                 length = struct.unpack_from("<H", body, hs)[0] & 63
                 struct.pack_into("<H", body, hs, new << 6 | length)
-            path.write_bytes(fr.write_swf(sig, version, bytes(body)))
+            path.write_bytes(swf.write_swf(sig, version, bytes(body)))
     if args.check:
         print("sprite ghosts: " + (f"{instances} stray instances in {files} files" if files else "OK"))
         sys.exit(1 if files else 0)

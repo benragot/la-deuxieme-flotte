@@ -12,7 +12,7 @@ Pipeline (called by scripts/patch-client.sh, on a loader.swf freshly restored fr
 Tag-level insertion only: no existing bytecode is modified. Idempotent (marker ``LDDF_CFG``).
 The SWF frame rate and header fields other than the file length are left untouched.
 
-    python3 -I scripts/patch-client-mods.py [--client client] [--env-extra PATH] [--check] [--source-only]
+    python3 -I scripts/patch-client-mods.py [--client client] [--check] [--source-only]
 """
 import argparse
 import os
@@ -22,28 +22,28 @@ import struct
 import subprocess
 import sys
 import tempfile
-import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MARKER = b"LDDF_CFG"
 SWF_VERSION = 8  # same as loader.swf: keeps the action set compatible
 
 
-def read_env(path, *extra):
-    """mods.env, puis les fichiers `extra` (surcharges d'un jeu : flavors/<jeu>/client.env) fusionnés dans l'ordre ;
-    une variable d'environnement prime sur tous."""
+def read_env(file):
+    """mods.env ; une variable d'environnement prime (patch-client.sh exporte flavors/<jeu>/client.env)."""
     values = {}
-    for file in (path, *extra):
-        for line in file.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if not line:
-                continue
-            key, sep, value = line.partition("=")
-            if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key.strip()):
-                sys.exit(f"{file}: invalid line {line!r}")
-            values[key.strip()] = value.strip()
+    for line in file.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key, sep, value = line.partition("=")
+        if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key.strip()):
+            sys.exit(f"{file}: invalid line {line!r}")
+        values[key.strip()] = value.strip()
     for key in values:
         if key in os.environ:
             values[key] = os.environ[key].strip()
@@ -83,41 +83,13 @@ def build_source(values, as2_dirs, label):
     return "".join(parts), included, data
 
 
-def tag(code, body):
-    if len(body) < 63:
-        return struct.pack("<H", (code << 6) | len(body)) + body
-    return struct.pack("<HI", (code << 6) | 63, len(body)) + body
-
-
 def stub_swf():
     """1-frame SWF: SetBackgroundColor-free, FileAttributes, DoAction(trace("stub")), ShowFrame, End."""
     rect = bytes([0x28, 0, 0, 0])  # nbits=5, all coordinates 0
     action = b"\x96" + struct.pack("<H", 6) + b"\x00stub\x00" + b"\x26" + b"\x00"
-    body = rect + struct.pack("<HH", 20 << 8, 1) + tag(69, struct.pack("<I", 0)) + tag(12, action) + tag(1, b"") + tag(0, b"")
-    return b"FWS" + bytes([SWF_VERSION]) + struct.pack("<I", 8 + len(body)) + body
-
-
-def swf_body(raw):
-    if raw[:3] == b"CWS":
-        return zlib.decompress(raw[8:])
-    if raw[:3] == b"FWS":
-        return raw[8:]
-    sys.exit("not a SWF file (CWS/FWS expected)")
-
-
-def iter_tags(body):
-    nbits = body[0] >> 3
-    p = (5 + 4 * nbits + 7) // 8 + 4
-    while p < len(body):
-        h, = struct.unpack("<H", body[p:p + 2])
-        code, ln, hl = h >> 6, h & 63, 2
-        if ln == 63:
-            ln, = struct.unpack("<I", body[p + 2:p + 6])
-            hl = 6
-        yield p, code, hl, ln
-        p += hl + ln
-        if code == 0:
-            return
+    tags = ((69, struct.pack("<I", 0)), (12, action), (1, b""), (0, b""))
+    body = rect + struct.pack("<HH", 20 << 8, 1) + b"".join(swf.tag(*t) for t in tags)
+    return swf.write_swf(b"FWS", SWF_VERSION, body)
 
 
 def compile_as2(source, ffdec_jar, java, work, name="LDDF-mods", marker=MARKER):
@@ -135,8 +107,8 @@ def compile_as2(source, ffdec_jar, java, work, name="LDDF-mods", marker=MARKER):
         out = tmp / "out.swf"
         if res.returncode != 0 or not out.exists():
             sys.exit(f"ffdec failed ({res.returncode}):\n{res.stdout}\n{res.stderr}")
-        body = swf_body(out.read_bytes())
-    actions = [body[p + hl:p + hl + ln] for p, code, hl, ln in iter_tags(body) if code == 12]
+        body = swf.read_swf(out.read_bytes())[2]
+    actions = [body[bs:bs + ln] for code, _, bs, ln in swf.iter_tags(body) if code == 12]
     if len(actions) != 1 or marker not in actions[0]:
         sys.exit(f"{name}: ffdec output has no compiled LDDF DoAction (syntax error in mods/client/as2?):\n"
                  f"{res.stdout}\n{res.stderr}")
@@ -144,22 +116,20 @@ def compile_as2(source, ffdec_jar, java, work, name="LDDF-mods", marker=MARKER):
 
 
 def inject(raw, actions):
-    body = swf_body(raw)
-    main = [(p, hl, ln) for p, code, hl, ln in iter_tags(body)
-            if code == 12 and b"DofusLoader" in body[p + hl:p + hl + ln] and b"main" in body[p + hl:p + hl + ln]]
+    _, version, body = swf.read_swf(raw)
+    main = [hs for code, hs, bs, ln in swf.iter_tags(body)
+            if code == 12 and b"DofusLoader" in body[bs:bs + ln] and b"main" in body[bs:bs + ln]]
     if len(main) != 1:
         sys.exit("loader.swf: DoAction calling dofus.DofusLoader.main not found (unexpected client build)")
-    p = main[0][0]
-    new_body = body[:p] + b"".join(tag(12, a) for a in actions) + body[p:]
-    return b"CWS" + raw[3:4] + struct.pack("<I", len(new_body) + 8) + zlib.compress(new_body, 9)
+    p = main[0]
+    new_body = body[:p] + b"".join(swf.tag(12, a) for a in actions) + body[p:]
+    return swf.write_swf(b"CWS", version, new_body)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--client", default=str(ROOT / "client"))
     ap.add_argument("--env", default=str(ROOT / "mods" / "client" / "mods.env"))
-    ap.add_argument("--env-extra", action="append", default=[],
-                    help="fichier KEY=valeur fusionné après --env (flavors/<jeu>/client.env), répétable")
     ap.add_argument("--as2", default=str(ROOT / "mods" / "client" / "as2"))
     ap.add_argument("--as2-extra", action="append", default=[],
                     help="dossier AS2 supplémentaire (flavors/<jeu>/client/as2), fusionné par nom de fichier")
@@ -173,11 +143,11 @@ def main():
     loader = Path(args.client) / "loader.swf"
     raw = loader.read_bytes()
     if args.check:
-        ok = MARKER in swf_body(raw)
+        ok = MARKER in swf.read_swf(raw)[2]
         print(f"{loader}: {'mods LDDF présents' if ok else 'sans mods LDDF'}")
         return 0 if ok else 1
 
-    values = read_env(Path(args.env), *(Path(e) for e in args.env_extra))
+    values = read_env(Path(args.env))
     mod_flags = [k for k in values if k.startswith("MOD_") and enabled(values, k)]
     label = "LDDF " + ",".join(k[4:].lower() for k in sorted(mod_flags))
     source, included, data = build_source(values, [Path(args.as2)] + [Path(d) for d in args.as2_extra], label)
@@ -187,7 +157,7 @@ def main():
     if not mod_flags:
         print(f"{loader}: aucun MOD_* activé, rien à injecter")
         return 0
-    if MARKER in swf_body(raw):
+    if MARKER in swf.read_swf(raw)[2]:
         print(f"{loader}: mods LDDF déjà présents (repartir des originaux : scripts/patch-client.sh)")
         return 0
     if not Path(args.ffdec).is_file():

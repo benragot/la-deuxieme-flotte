@@ -10,7 +10,7 @@ Aucun SWF ni code décompilé n'est versionné : seuls les sources AS2 (`mods/cl
 |---|---|
 | `make install-ffdec` | installe JPEXS ffdec 26.5.0 dans `tools/ffdec/` (compilateur AS2, SHA-256 vérifié) |
 | `make patch-client` | repart des SWF d'origine (`build/client-orig/`), applique les correctifs `FIX_*` puis les mods `MOD_*` ; rejouable |
-| `make unpatch-client` | remet les 3 SWF d'origine (SHA-256 de `mods/client/originals.sha256` vérifiés) |
+| `make unpatch-client` | remet les 3 SWF d'origine (SHA-256 de `mods/client/originals.sha256` vérifiés) et les animations d'origine |
 | `MOD_TACTICAL=0 make patch-client` | surcharge ponctuelle d'un flag (variables d'environnement > `mods.env`) |
 | `python3 -I scripts/patch-client-mods.py --check` | indique si `loader.swf` contient les mods |
 
@@ -25,17 +25,20 @@ Depuis un worktree, pointer vers le checkout principal :
 | `FIX_LANG_VERSIONS` | 1 | correctif des noms de monstres « undefined » |
 | `FIX_CHAT_SCROLL` | 1 | correctif du chat qui remonte en haut |
 | `FIX_SPRITE_GHOSTS` | 1 | copies figées d'un monstre affichées loin de lui (sprites 1089, 1460, 1507, 1632, 9001, 9077) |
+| `MOD_FPS60` | 1 | 60 FPS : en-tête de loader/core/soma, sprites re-timés ×3 et interpolés, chiffres de dégâts recalés (pièges : `.claude/rules/client-flash.md`) |
+| `SPELL_ANIM_SPEED` | 0.85 | animations de sorts 15 % plus lentes (1 = vitesse 60 FPS) ; particules par code et 32 sorts à scripts inchangés |
+| `MOD_FIGHT_SLOW_MOVE` / `FIGHT_MOVE_FACTOR` | 1 / 0.75 | déplacements en combat 25 % plus lents |
+| `MOD_DEBUG_CONSOLE` | 1 | `/console` puis `/fps` en jeu pour tout compte (diagnostic local) |
 | `MOD_POC_BADGE` | 1 | petit texte gris « [Modded] LDDF … » en haut à gauche (liste des mods actifs) |
 | `MOD_DEBUG` / `KEY_DEBUG` | 1 / 74 (J) | écrit un diagnostic dans le chat : 12 dernières touches (focus, traitée par LDDF ou le client), état de la file d'actions du joueur, journal des mods |
 | `MOD_MAP_LOADING_FIX` | 1 | « Chargement de la carte… » ne reste plus ~40 s sur une carte déjà chargée (`15-map-loading.as`) : le message de `GA;2`, affiché après une attente de 50 ms dans la file d'actions, n'est plus ouvert si la carte est déjà construite (`Battlefield#isMapBuild`) |
 | `MOD_FIGHT_TURN_SAFE` | 1 | Fin de tour rapide sans perte (`22-fight-turn-safe.as`) : au `GTM`, les messages de chat encore en file (« X perd N PDV ») sont écrits avant que `Game#onTurnMiddle` vide les files (`Sequencer#clearAllNextActions`), le déplacement en cours est arrêté net sur sa case (sinon `basicMove` continue depuis la case finale : le perso glisse au-delà) ; Espace attend la fin de l'action en cours (`GAF` + file vide, au plus `TURN_END_WAIT_MS`). Diagnostic : touche J. Le serveur (`fight.turn.clientReadyTimeout`, `GTR`/`GT`) évite déjà ces cas |
-| `MOD_FIGHT_FAST_MOVE` / `FIGHT_MOVE_SPEED` | 1 / 2 | déplacements ×N **en combat seulement** (1 à 5, décimales permises) ; poussées inchangées |
 | `MOD_FIGHT_FAST_ANIM` / `FIGHT_ANIM_MAX_MS` | 1 / 400 | la file d'actions de combat n'attend pas plus de N ms par animation (sort, attaque, mort) |
 | `MOD_TACTICAL` | 1 | damier neutre + décors masqués, **systématique** en combat (aucune touche de bascule) |
-| `MOD_FAST_RESULT` / `FIGHT_RESULT_AUTOCLOSE_S` | 1 / 0 | Entrée/Espace ferment l'écran de fin de combat ; fermeture auto après N s (0 = jamais) |
+| `MOD_FAST_RESULT` | 1 | Entrée/Espace ferment l'écran de fin de combat |
 | `MOD_KEYS` | 1 | raccourcis ci-dessous |
 | `MOD_WIDESCREEN` / `WIDESCREEN_LEFT` / `WIDESCREEN_MIN_LEFT` / `WIDESCREEN_FIGHT_CHAT_PCT` | 1 / 246 / 100 / 60 | Écran large **adaptatif** : scène en `noScale`, le jeu (742×556) remplit la hauteur de la fenêtre, la largeur restante devient une colonne à gauche (texte réduit jusqu'à ×0,5 si elle est plus étroite que `WIDESCREEN_LEFT` ; bandes en haut/bas seulement sous `WIDESCREEN_MIN_LEFT`) ; journal de combat en haut, chat général + saisie en bas ; en combat, dans l'ancien emplacement du chat : effets du combattant choisi (clic sur un portrait de la frise, défaut : mon perso) et 9 raccourcis en plus (grille 3×3, positions 15-23) ; listes déroulantes (ComboBox) recalées (`55-widescreen-combo.as`) |
-
+| `MOD_FLAVOR_TEXTS` | 0 (1 pour flotte et temporix) | textes du jeu actif : monstres, sorts, objets, PNJ, zones (`docs/flavors.md`) |
 | `MOD_RADIANT` | 0 (1 pour temporix) | Objets rayonnants (`61-radiant.as`) : un exemplaire portant l'effet 2000 a le style `Radiant` (`Item#style`), donc nom doré (or vif 0xFFC400 sur fond sombre, 0x9A6B00 dans les listes claires) dans la fenêtre d'objet, les listes (inventaire, coffre, échange, boutique) et les infobulles de l'inventaire ; lignes « Objet rayonnant » (2000) et « Rang #n / 1000 » (2001). Pas doré : écran de fin de combat (le paquet ne porte pas les effets), liens du chat, infobulles d'atelier |
 | `MOD_SHOP_SORT` | 1 | Boutique de tous les PNJ (`62-shop-sort.as`) : articles rangés par niveau croissant, puis numéro d'objet, dans chaque onglet et chaque type. Les autres tris du menu « + » restent possibles ; l'inventaire du joueur n'est pas touché |
 | `MOD_CHAT` / `CHAT_FONT_SCALE` / `CHAT_GROUP_DAMAGES` | 1 / 1.15 / 1 | Meilleur chat (`56-chat.as`) : police du style `ChatTextArea` ×1,15 ; dégâts groupés par entité « X perd Z (A+B) PDV. » (total noir, parties colorées ; un seul effet : « perd A PDV. » sans parenthèses, A coloré ; soins du vol de vie groupés de même, « gagne Z (A+B) PDV. » : neutre gris, terre marron, eau bleu, air vert, feu rouge) ; « attaque avec <arme> ». Le serveur ajoute l'élément en 3e champ de `GA;100` (`cible,valeur,élément`, 0 neutre, 1 terre, 2 eau, 3 air, 4 feu ; ignoré par le client d'origine) |
@@ -71,17 +74,18 @@ ces coordonnées (`GoToGeolocation`, même cellule ou la plus proche praticable)
 1. `scripts/patch-client-mods.py` concatène les fichiers `as2/*.as` activés (1re ligne `// @always` ou
    `// @flag MOD_X`) après un prélude `_global.LDDF_CFG = {…}` (toutes les valeurs de `mods.env`), les compile
    avec `ffdec -importScript` dans un SWF minimal, puis insère le DoAction obtenu dans `loader.swf` juste avant
-   `dofus.DofusLoader.main(this)`. Aucun bytecode existant n'est modifié et le FPS (20) reste inchangé.
+   `dofus.DofusLoader.main(this)`. Cette étape ne modifie aucun bytecode existant ni la cadence ; le passage à 60 FPS est un patch
+   à part (`MOD_FPS60`, `scripts/patch-client-framerate.py`).
 2. `00-core.as` emballe `DofusLoader.prototype.initCore` : une fois `core.swf` chargé, chaque mod s'installe
    (monkey-patching de prototypes) dans un try/catch ; le journal est dans `_global.LDDF.log`.
 3. Points d'accroche :
-   - déplacement : `ank.battlefield.mc.Sprite.moveToCell` (tables `WALK/RUN/MOUNT_SPEEDS` ×N pendant l'appel) ;
+   - déplacement en combat : bytecode de `ank.battlefield.mc.Sprite#moveToCell` (`patch-client-fight-move-speed.py`) ;
    - animations : `ank.utils.Timer.setTimer` (délai « sequencer » plafonné pour `setAnim`, `setSpriteAnim`,
      `addEffect`), `Sequencer.onActionTimeOut`, `MovieClip.prototype.end`, `GlobalSpriteHandler.applyEnd` ;
    - mode tactique : calques d'`ExternalContainer` (sol/Object1/tuiles Object2 masqués, damier à la profondeur 250),
      ticker par frame qui restaure tout en sortie de combat ou au changement de carte ;
-   - 16/9 (`50-widescreen.as` + `scripts/patch-client-stage.py`, seul changement d'en-tête : la largeur du RECT,
-     jamais le FPS ; fenêtre initiale seulement) ; au runtime `Stage.scaleMode = "noScale"` et `_root` mis à l'échelle/décalé à chaque redimensionnement (`Infos#sendScreenInfo` remet `showAll` : le ticker corrige) ; `ComboBox#drawList` dessine sa liste à des coordonnées globales dans `_root` : converties par `globalToLocal` ; le cadre `MASK` du cœur (rectangles opaques autour de 0-742) est
+   - 16/9 (`50-widescreen.as` + `scripts/patch-client-stage.py`, largeur du RECT dans l'en-tête ;
+     fenêtre initiale seulement) ; au runtime `Stage.scaleMode = "noScale"` et `_root` mis à l'échelle/décalé à chaque redimensionnement (`Infos#sendScreenInfo` remet `showAll` : le ticker corrige) ; `ComboBox#drawList` dessine sa liste à des coordonnées globales dans `_root` : converties par `globalToLocal` ; le cadre `MASK` du cœur (rectangles opaques autour de 0-742) est
      masqué à gauche ; `Kernel.showMessage` marque les `INFO_FIGHT_CHAT`, `ChatManager.refresh` les sort de
      l'historique général vers le journal du haut (`ChatArea` ajoutée dans le bandeau) ; `TimelineItem.onRelease`
      choisit le combattant du panneau d'effets (liste `UI_PlayerInfosEffectsItem`, rafraîchie par ticker) au lieu
@@ -104,7 +108,7 @@ peut pas bloquer le combat, il envoie seulement ses `GKK` plus tôt. Vérificati
 ## Rollback
 
 ```bash
-make unpatch-client     # SWF d'origine, SHA-256 vérifiés (retire aussi les correctifs FIX_*)
+make unpatch-client     # SWF d'origine (SHA-256 vérifiés) et animations ; retire aussi les correctifs FIX_*
 ```
 
 Garder seulement les correctifs : mettre tous les `MOD_*` à 0 puis `make patch-client` (résultat identique octet pour
@@ -126,8 +130,8 @@ Désactiver : `MOD_SITE_SPELLS=0` dans `mods/client/mods.env`, puis `make patch-
   arrive du serveur en case 20 : barre des bonbons en haut de l'écran (voir `docs/flavors.md`).
 - `MOD_ITEM_RANGES` (`58-item-ranges.as`) : fenêtre d'objet, onglet « Effets » : plages du modèle, lues dans le
   champ `lr` des données de langue de l'objet (`[[effet, min, max], …]`, écrit par `scripts/build_flavor.py` pour
-  les objets d'un jeu). Exemplaire : « +26 Intelligence (11 à 35) » ; objet sans exemplaire (butin, recette) :
-  « +11 à 35 Intelligence ». Sans `lr` (objets Dofus d'origine) : affichage natif inchangé.
+  les objets d'un jeu) ou dans les tables générées des équipements Dofus (voir « Confort commun »). Exemplaire : « +26 Intelligence (11 à 35) » ; objet sans exemplaire (butin, recette) :
+  « +11 à 35 Intelligence ». Sans plage connue : affichage natif inchangé.
 
 ## MOD_SHOP_KEYS (6/12)
 
@@ -141,13 +145,13 @@ ou sans objet sélectionné, Entrée garde son rôle natif (chat).
 `43-spell-downgrade.as` (activé par défaut) : grimoire, bouton « - » (fonds natifs `ButtonMoinsUp/Down` de
 `core.swf`, composant `Button`) à gauche du « + » (`SpellsItem#_btnBoost`) de chaque sort de niveau 2 ou plus, hors
 combat ; le texte « points nécessaires » (`_lblBoost`) est décalé d'autant. Un clic envoie `SD<id du sort>` : le
-serveur (`DowngradeSpell`, option `player.spell.downgrade`, `SPELL_DOWNGRADE=true` dans les deux `flavor.env`) baisse le
+serveur (`DowngradeSpell`, option `player.spell.downgrade`, `SPELL_DOWNGRADE=true` dans `mods/server/mods.env`) baisse le
 sort d'un niveau et rend les points payés pour ce niveau (niveau N = N - 1 points), puis répond comme au « + »
 (`SUK`, stats). Option serveur désactivée : `SUE` (message natif « impossible de monter le sort »).
 
 ## MOD_RESOURCE_SELL_PRICE (6/12)
 
-`59-resource-sell-price.as` (activé par `flavors/flotte/client.env`) : le client calcule le prix de revente affiché
+`59-resource-sell-price.as` (activé partout, avec `RESOURCE_SELL_RATE=1.0` côté serveur) : le client calcule le prix de revente affiché
 avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout objet d'inventaire par
 `CharactersManager#getItemObjectFromData`. Le mod pose `RESOURCE_SELL_PRICE_RATE` (1 = prix plein) sur les ressources
 (super-type 9), comme le serveur (`economy.npc.resourceSellPriceMultiplier`). Les deux valeurs doivent rester égales.
@@ -161,4 +165,3 @@ avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout obj
 - `MOD_SHOP_SORT` (`62-shop-sort.as`) : boutiques triées par niveau, puis numéro d'objet ; l'inventaire n'est pas touché.
 - `MOD_SPELL_SCROLLS` (`63-spell-scrolls.as`) : textes de 50043/50044, prix affiché des quatre parchemins à 1 kama, accueil du
   « Vendeur de parchemins » (PNJ 952).
-- `MOD_RESOURCE_SELL_PRICE` : actif partout, avec `RESOURCE_SELL_RATE=1.0` côté serveur.

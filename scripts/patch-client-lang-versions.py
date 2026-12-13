@@ -22,90 +22,23 @@ Idempotent (marker detection), keeps a backup ``versions.swf.orig``. Usage:
 """
 import argparse
 import shutil
-import struct
 import sys
-import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
+import swf  # noqa: E402
 
 MARKER = "zzLastSkipped"
 
 
-def parse_actions(code):
-    """Return [(offset, opcode, payload)] for an AS2 action stream (stops at ActionEnd)."""
-    actions, i = [], 0
-    while i < len(code):
-        op = code[i]
-        if op == 0:
-            actions.append((i, 0, b""))
-            break
-        if op < 0x80:
-            actions.append((i, op, b""))
-            i += 1
-        else:
-            ln, = struct.unpack("<H", code[i + 1:i + 3])
-            actions.append((i, op, code[i + 3:i + 3 + ln]))
-            i += 3 + ln
-    return actions
-
-
-def push_pool_indexes(payload):
-    """Constant-pool indexes pushed by an ActionPush payload (types 8 and 9)."""
-    out, j = [], 0
-    sizes = {1: 4, 2: 0, 3: 0, 4: 1, 5: 1, 6: 8, 7: 4}
-    while j < len(payload):
-        t = payload[j]
-        j += 1
-        if t == 0:
-            j = payload.index(b"\0", j) + 1
-        elif t == 8:
-            out.append(payload[j])
-            j += 1
-        elif t == 9:
-            out.append(struct.unpack("<H", payload[j:j + 2])[0])
-            j += 2
-        elif t in sizes:
-            j += sizes[t]
-        else:
-            raise ValueError(f"unknown push type {t}")
-    return out
-
-
-def push(*items):
-    """Build an ActionPush from ("pool", index) / ("str", inline string) / ("int", value) items."""
-    body = b""
-    for kind, value in items:
-        if kind == "pool":
-            body += bytes([8, value]) if value < 256 else b"\x09" + struct.pack("<H", value)
-        elif kind == "str":
-            body += b"\x00" + value.encode("ascii") + b"\x00"
-        elif kind == "int":
-            body += b"\x07" + struct.pack("<i", value)
-    return b"\x96" + struct.pack("<H", len(body)) + body
-
-
 def patch(data):
     """Return patched uncompressed SWF body (after the 8-byte header) or raise."""
-    nbits = data[0] >> 3
-    p = (5 + 4 * nbits + 7) // 8 + 4
-    while p < len(data):
-        h, = struct.unpack("<H", data[p:p + 2])
-        code, ln, hl = h >> 6, h & 63, 2
-        if ln == 63:
-            ln, = struct.unpack("<I", data[p + 2:p + 6])
-            hl = 6
-        if code == 12:  # DoAction
-            break
-        p += hl + ln
-    else:
-        raise ValueError("no DoAction tag")
-    actions_code = data[p + hl:p + hl + ln]
-    actions = parse_actions(actions_code)
-    if actions[0][1] != 0x88:
-        raise ValueError("DoAction does not start with a constant pool")
-    pool_payload = actions[0][2]
-    count, = struct.unpack("<H", pool_payload[:2])
-    pool = [s.decode("latin1") for s in pool_payload[2:].split(b"\0")[:count]]
-    versions_idx = pool.index("VERSIONS")
+    hs, bs, ln = next((t[1:] for t in swf.iter_tags(data) if t[0] == 12), (0, 0, 0))  # DoAction
+    actions_code = data[bs:bs + ln]
+    actions = swf.parse_actions(actions_code)
+    if not actions or actions[0][1] != 0x88:
+        raise ValueError("no DoAction starting with a constant pool")
+    pool = swf.constant_pool(actions[0][2])
 
     # Statements until the first GetMember (0x4E) are "VERSIONS = new Array()" then
     # "VERSIONS.<lang> = new Array()" ; insertion point = start of the first file assignment.
@@ -117,8 +50,8 @@ def patch(data):
             insert_at = stmt_start
             break
         if op == 0x96:
-            pending += [pool[idx] for idx in push_pool_indexes(payload)
-                        if idx != versions_idx and pool[idx] != "Array"]
+            pending += [name for kind, name in swf.decode_push(payload, pool)
+                        if kind == "const" and name not in ("VERSIONS", "Array")]
         if op in (0x4F, 0x1D):  # SetMember / SetVariable ends a statement
             langs += pending
             pending, stmt_start = [], None
@@ -127,12 +60,11 @@ def patch(data):
 
     extra = b""
     for lang in langs:
-        extra += push(("pool", versions_idx)) + b"\x1c"              # VERSIONS
-        extra += push(("pool", pool.index(lang))) + b"\x4e"          # .<lang>
-        extra += push(("str", MARKER), ("int", 0)) + b"\x4f"         # .zzLastSkipped = 0
+        extra += swf.push(("const", "VERSIONS"), pool=pool) + b"\x1c"              # VERSIONS
+        extra += swf.push(("const", lang), pool=pool) + b"\x4e"          # .<lang>
+        extra += swf.push(("str", MARKER), ("int", 0)) + b"\x4f"         # .zzLastSkipped = 0
     new_code = actions_code[:insert_at] + extra + actions_code[insert_at:]
-    new_tag = struct.pack("<HI", (12 << 6) | 63, len(new_code)) + new_code
-    return data[:p] + new_tag + data[p + hl + ln:], langs
+    return data[:hs] + swf.tag(12, new_code, force_long=True) + data[bs + ln:], langs
 
 
 def main():
@@ -142,10 +74,7 @@ def main():
     args = ap.parse_args()
 
     path = Path(args.client) / "data" / "lang" / "versions.swf"
-    raw = path.read_bytes()
-    if raw[:3] not in (b"CWS", b"FWS"):
-        sys.exit(f"{path}: not a SWF file")
-    body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
+    _, version, body = swf.read_swf(path.read_bytes())
     if MARKER.encode() in body:
         print(f"{path}: already patched")
         return 0
@@ -154,11 +83,10 @@ def main():
         return 1
 
     new_body, langs = patch(body)
-    header = b"CWS" + raw[3:4] + struct.pack("<I", len(new_body) + 8)
     backup = path.with_suffix(".swf.orig")
     if not backup.exists():
         shutil.copy2(path, backup)
-    path.write_bytes(header + zlib.compress(new_body, 9))
+    path.write_bytes(swf.write_swf(b"CWS", version, new_body))
     print(f"{path}: patched ({', '.join(langs)}), backup {backup.name}")
     return 0
 
