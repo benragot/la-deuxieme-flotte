@@ -14,7 +14,7 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
 | 1 ou 2 défis par combat, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
-| Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
+| Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `temporix` : aussi par le Gardien de l'Infini, au Palais des Lacs ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
 
 Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
 
@@ -44,7 +44,7 @@ niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MO
 ## Données
 | Feature | Commun | Emplacement par jeu |
 |---|---|---|
-| 28 parchemins de sort à 10 000 kamas | `mods/sql/010-spell-scrolls.sql` | `dofus` : « Vendeur de parchemins », Astrub (4,-19), carte 7411 case 182 ; `flotte` : un marchand par île ; `temporix` : marchand de parchemins du marché (carte 952) |
+| 28 parchemins de sort à 10 000 kamas | `mods/sql/010-spell-scrolls.sql` | `dofus` : « Vendeur de parchemins », Astrub (4,-19), carte 7411 case 182 ; `flotte` : un marchand par île ; `temporix` : marchand de parchemins du Palais des Lacs (carte 10853) |
 
 ## Volontairement propre à un jeu
 | Feature | Jeu | Raison |

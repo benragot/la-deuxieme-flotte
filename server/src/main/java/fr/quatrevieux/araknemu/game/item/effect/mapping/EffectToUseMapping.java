@@ -22,18 +22,21 @@ package fr.quatrevieux.araknemu.game.item.effect.mapping;
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.data.constant.Effect;
 import fr.quatrevieux.araknemu.data.value.ItemTemplateEffectEntry;
+import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.item.effect.UseEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.AddCharacteristicEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.AddLifeEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.FireworkEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.LearnSpellEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.NullEffectHandler;
+import fr.quatrevieux.araknemu.game.item.effect.use.TeleportEffect;
 import fr.quatrevieux.araknemu.game.item.effect.use.UseEffectHandler;
 import fr.quatrevieux.araknemu.game.spell.SpellService;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -42,7 +45,10 @@ import java.util.stream.Collectors;
 public final class EffectToUseMapping implements EffectMapper<UseEffect> {
     private final Map<Effect, UseEffectHandler> handlers = new EnumMap<>(Effect.class);
 
-    public EffectToUseMapping(SpellService spellService) {
+    /**
+     * @param mapService Resolved on use, because the map service itself depends on items
+     */
+    public EffectToUseMapping(SpellService spellService, Supplier<ExplorationMapService> mapService) {
         handlers.put(Effect.ADD_CHARACT_WISDOM,       new AddCharacteristicEffect(Characteristic.WISDOM));
         handlers.put(Effect.ADD_CHARACT_STRENGTH,     new AddCharacteristicEffect(Characteristic.STRENGTH));
         handlers.put(Effect.ADD_CHARACT_LUCK,         new AddCharacteristicEffect(Characteristic.LUCK));
@@ -54,6 +60,8 @@ public final class EffectToUseMapping implements EffectMapper<UseEffect> {
 
         handlers.put(Effect.FIREWORK,    new FireworkEffect());
         handlers.put(Effect.LEARN_SPELL, new LearnSpellEffect(spellService));
+
+        handlers.put(Effect.TELEPORT_TO_MAP, new TeleportEffect(mapService));
     }
 
     @Override

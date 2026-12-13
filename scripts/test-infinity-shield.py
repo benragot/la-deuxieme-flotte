@@ -3,11 +3,12 @@
 
 « Bug-Testeur » (compte `bot`, jamais un personnage de l'humain) est remis à zéro par SQL (hors ligne : objets, banque,
 kamas, position) puis, par le réseau :
-  A. marche de la carte 952 à la carte 2051 (porte 709 case 314), parle au Gardien (PNJ 9120) : bouclier donné (OAKO,
+  A. reçoit 10 potions de l'alchimiste (PNJ 9121) de la carte 952, en boit une -> Palais des Lacs (10853), retour au zaap
+     proposé au palais seulement, deuxième potion ; parle au Gardien (PNJ 9120) : bouclier donné (OAKO,
      base : effet 7d1 rang 1), redemandé -> refusé ; équipé (OM) : stats As = +8 vitalité, +2 % dommages ;
-     concasseur : équipements brisés (EcK, runes) ; « Nourris mon bouclier » avec le bouclier ÉQUIPÉ : rang attendu
+     concasseur ouvert par le Gardien : équipements brisés (EcK, runes) ; « Nourris mon bouclier » avec le bouclier ÉQUIPÉ : rang attendu
      (calculé par ce script, indépendamment du serveur), effets 2001 / vitalité / dommages / prospection dans OAKO et dans
-     As, vie cohérente ; retour au marché : vente du bouclier à un PNJ refusée ; déconnexion / reconnexion : même rang ;
+     As, vie cohérente ; vente du bouclier à un PNJ refusée ; déconnexion / reconnexion : même rang ;
   B. assez de runes pour le rang 1000 : +7500 vitalité, +2000 % dommages, +200 prospection ; les runes en trop restent
      (les plus petites sont mangées d'abord) ;
   C. objet rayonnant (effet 2000) : équipé, mis en banque et repris, effets inchangés ;
@@ -28,7 +29,9 @@ from dofusbot.db import fixed_effects  # noqa: E402
 
 SHIELD, GUARDIAN, QUESTION = 50001, 9120, 99150
 GIVE, FEED = 99151, 99152
-MARKET_MAP, MARKET_CELL, CRUSHER_MAP, CRUSHER_CELL = 952, 204, 2051, 257
+START_MAP, START_CELL, PALACE_MAP, PALACE_CELL = 952, 204, 10853, 403
+CRUSHER = 99154
+POTION, ALCHEMIST, ALCHEMIST_QUESTION = 50002, 9121, 99160
 SHIELD_SLOT = 15
 VITALITY_AT, PERCENT_DAMAGE_AT = 3, 13  # index dans la liste des caractéristiques de « As » (Characteristic.values())
 RA_FO, FO = 1551, 1519  # runes : 10 points (poids 10) et 1 point
@@ -84,7 +87,7 @@ def main() -> int:  # noqa: C901
     def reset() -> None:
         db.query(f"DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = {pid}")
         db.query(f"DELETE FROM BANK_ITEM WHERE ACCOUNT_ID = {account}")
-        db.query(f"UPDATE PLAYER SET MAP_ID = {MARKET_MAP}, CELL_ID = {MARKET_CELL}, PLAYER_KAMAS = 200000, PLAYER_LEVEL = 10 WHERE PLAYER_ID = {pid}")
+        db.query(f"UPDATE PLAYER SET MAP_ID = {START_MAP}, CELL_ID = {START_CELL}, PLAYER_KAMAS = 200000, PLAYER_LEVEL = 10 WHERE PLAYER_ID = {pid}")
 
     def give(entry: int, template: int, effects: str, qty: int = 1, pos: int = -1) -> None:
         db.query("INSERT INTO PLAYER_ITEM (PLAYER_ID, ITEM_ENTRY_ID, ITEM_TEMPLATE_ID, ITEM_EFFECTS, QUANTITY, POSITION) VALUES "
@@ -142,12 +145,32 @@ def main() -> int:  # noqa: C901
             bot = self.bot
             bot.c.send(f"DC{bot.go_npc(GUARDIAN)}")
             dq = bot.wait("DQ", "DCE", timeout=5)
-            if dq != f"DQ{QUESTION}|{GIVE};{FEED};{GIVE + 2}":
+            if dq != f"DQ{QUESTION}|{CRUSHER};{GIVE};{FEED};{GIVE + 2}":
                 raise net.ProtocolError(f"question du Gardien inattendue : {dq}")
             self.seen.clear()
             bot.c.send(f"DR{QUESTION}|{response}")
             bot.drain(1.5)
             return list(self.seen)
+
+        def alchemist(self, palace: bool, response: int) -> list[str]:
+            bot = self.bot
+            bot.c.send(f"DC{bot.go_npc(ALCHEMIST)}")
+            dq = bot.wait("DQ", "DCE", timeout=5)
+            answers = [1, 2, 3] if palace else [1, 3]
+            check(dq == f"DQ{ALCHEMIST_QUESTION}|" + ";".join(str(ALCHEMIST_QUESTION + n) for n in answers), f"réponses de l'alchimiste : {dq}")
+            got = self.send(f"DR{ALCHEMIST_QUESTION}|{ALCHEMIST_QUESTION + response}", 1.5)
+            if bot.cell is None:  # téléporté
+                bot.refresh_map()
+            return got
+
+        def drink(self) -> None:
+            entry, before = next((e, v[1]) for e, v in inventory().items() if v[0] == POTION)
+            self.send(f"OU{entry}", 2.0)
+            if self.bot.cell is None:  # téléporté
+                self.bot.refresh_map()
+            left = sum(v[1] for v in inventory().values() if v[0] == POTION)
+            check((self.bot.map.id, self.bot.cell) == (PALACE_MAP, PALACE_CELL), f"potion : carte {self.bot.map.id} case {self.bot.cell}")
+            check(left == before - 1, f"une seule potion bue ({before} -> {left})")
 
     def oako(packets: list[str], template: int = SHIELD) -> list[tuple[int, int, str]]:
         """(entrée, position, effets) des OAKO d'un modèle."""
@@ -170,12 +193,15 @@ def main() -> int:  # noqa: C901
             give(n, tid, fixed_effects(template_effects(tid)))
         s = Session()
         bot = s.bot
-        check(bot.map.id == MARKET_MAP, f"départ carte {bot.map.id}")
-        check(bot.travel({CRUSHER_MAP}) and bot.map.id == CRUSHER_MAP, f"marche 952 -> 2051 par la porte 709:314 (carte {bot.map.id})")
-        route = db.query("SELECT ARGUMENTS FROM MAP_TRIGGER WHERE MAP_ID = 709 AND CELL_ID = 314")
-        check(route == [["2026,383"]], f"déclencheur 709:314 = {route}")
+        check(bot.map.id == START_MAP, f"départ carte {bot.map.id}")
+        s.alchemist(False, 1)
+        check(sum(v[1] for v in inventory().values() if v[0] == POTION) == 10, "10 potions reçues")
+        s.drink()
+        s.alchemist(True, 2)
+        check(bot.map.id == 951, f"retour au zaap d'Amakna (carte {bot.map.id})")
+        s.drink()
         guardian = bot.sprites.get(bot.npc(GUARDIAN))
-        check(guardian is not None and guardian[0] == 300, f"Gardien visible sur la carte 2051 (sprite {guardian})")
+        check(guardian is not None and guardian[0] == 297, f"Gardien visible au palais (sprite {guardian})")
 
         got = s.talk(GIVE)
         new = oako(got)
@@ -196,10 +222,7 @@ def main() -> int:  # noqa: C901
         check(s.stat(VITALITY_AT)[1] == vit0 + 8 and s.stat(PERCENT_DAMAGE_AT)[1] == dmg0 + 2, "As : +8 vitalité, +2 % dommages")
 
         # concasseur
-        bot.approach(CRUSHER_CELL)
-        s.seen.clear()
-        bot.c.send(f"GA500{CRUSHER_CELL};181")
-        check(bot.wait("ECK", timeout=5) == "ECK3|8;181", "fenêtre du concasseur")
+        check("ECK3|8;181" in s.talk(CRUSHER), "fenêtre du concasseur")
         for n in range(1, len(EQUIPMENT) + 1):
             s.send(f"EMO+{n}|1", 0.4)
         got = s.send("EK", 1.5)
@@ -229,7 +252,6 @@ def main() -> int:  # noqa: C901
         state_a = (rank, progress)
 
         # vente refusée
-        check(bot.travel({MARKET_MAP}) and bot.map.id == MARKET_MAP, f"retour au marché (carte {bot.map.id})")
         bot.c.send(f"ER0|{bot.go_npc(9107)}")  # marchand de boucliers
         got_store = bot.wait("ECK", timeout=5)
         check(got_store.startswith("ECK0"), f"boutique ouverte ({got_store})")
@@ -258,7 +280,7 @@ def main() -> int:  # noqa: C901
         give(2, FO, template_effects(FO), qty=50)
         give(3, RA_FO, template_effects(RA_FO), qty=2500)
         db.query(f"UPDATE PLAYER_ITEM SET POSITION = {SHIELD_SLOT} WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = 1")
-        db.query(f"UPDATE PLAYER SET MAP_ID = {CRUSHER_MAP}, CELL_ID = 242 WHERE PLAYER_ID = {pid}")
+        db.query(f"UPDATE PLAYER SET MAP_ID = {PALACE_MAP}, CELL_ID = {PALACE_CELL} WHERE PLAYER_ID = {pid}")
         s = Session()
         bot = s.bot
         vit0 = s.stat(VITALITY_AT)[1] - 8
@@ -316,8 +338,12 @@ def main() -> int:  # noqa: C901
         s.send(f"OM{entry}|{RING_SLOT}", 0.8)
         check(s.stat(7)[1] - before["7e"][1] == ring_boost["7e"], "rééquipé : bonus identiques")
 
-        # fée d'artifice : achat chez l'Aubergiste (9112) puis utilisation
-        check(bot.travel({MARKET_MAP}), "retour au marché")
+        # fée d'artifice : achat chez l'Aubergiste (9112) puis utilisation ; l'alchimiste d'Astrub ramène au palais
+        check(bot.travel({7411}), "marche jusqu'au zaap d'Astrub")
+        s.alchemist(False, 1)
+        s.drink()
+        check(bot.travel({9015}), "le palais se quitte à pied")  # pas l'inverse : porte de maison (9015:207) non gérée par le serveur
+        s.drink()
         bot.c.send(f"ER0|{bot.go_npc(9112)}")
         check(bot.wait("ECK", timeout=5).startswith("ECK0"), "boutique de l'Aubergiste")
         fairy = 2240

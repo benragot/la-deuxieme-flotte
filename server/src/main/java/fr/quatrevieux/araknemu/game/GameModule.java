@@ -960,7 +960,8 @@ public final class GameModule implements ContainerModule {
         configurator.persist(EffectToWeaponMapping.class, container -> new EffectToWeaponMapping());
         configurator.persist(EffectToCharacteristicMapping.class, container -> new EffectToCharacteristicMapping());
         configurator.persist(EffectToUseMapping.class, container -> new EffectToUseMapping(
-            container.get(SpellService.class)
+            container.get(SpellService.class),
+            () -> container.get(ExplorationMapService.class)
         ));
 
         configurator.persist(

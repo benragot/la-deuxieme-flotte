@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.item.effect.mapping;
 import fr.quatrevieux.araknemu.data.constant.Effect;
 import fr.quatrevieux.araknemu.data.value.ItemTemplateEffectEntry;
 import fr.quatrevieux.araknemu.game.GameBaseCase;
+import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.item.effect.UseEffect;
 import fr.quatrevieux.araknemu.game.spell.SpellService;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,8 @@ class EffectToUseMappingTest extends GameBaseCase {
         super.setUp();
 
         mapping = new EffectToUseMapping(
-            container.get(SpellService.class)
+            container.get(SpellService.class),
+            () -> container.get(ExplorationMapService.class)
         );
     }
 

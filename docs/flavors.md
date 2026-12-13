@@ -351,7 +351,8 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
 | Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes, 1000 objets ou piles à la fois ; commun à tous les jeux depuis le 13/12 (`docs/confort.md`) | `CRUSHER`, `MOD_CRUSHER` | `game/exploration/crusher` |
 | Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang/50` points par rang) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
-| 16 marchands en (-1,0), carte 952 ; donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
+| Palais des Lacs (hall, carte 10853, montagne des Koalaks) : 16 marchands, Gardien de l'Infini (bouclier et concasseur), alchimiste. Potion 50002 gratuite, par 10, chez l'alchimiste du palais, de l'ancien marché (carte 952) et du zaap d'Astrub (carte 7411) ; au palais, il ramène au zaap d'Amakna. On sort à pied (carte 9015) mais on n'entre qu'avec la potion : les portes de maison ne sont pas gérées | effet d'objet 601 (carte, case) : `TeleportEffect` | `scripts/build_temporix.py` |
+| Donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
 
 Décisions de l'humain et règles non visibles dans les options :
 - Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, arènes, cartes blanches, gâteau, quête des 6
