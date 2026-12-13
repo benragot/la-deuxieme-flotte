@@ -64,6 +64,13 @@
           "text": "Chaque parchemin de sort est une page d'histoire : 10 000 kamas pièce, tous les sorts spéciaux. Je rachète aussi tes ressources au prix fort.",
           "responses": [
             [
+              98602,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98601,
               "Au revoir.",
               [

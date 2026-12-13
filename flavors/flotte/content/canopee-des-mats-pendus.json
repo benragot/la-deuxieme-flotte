@@ -67,6 +67,13 @@
           "text": "Parchemins de sort hissés jusqu'ici : 10 000 kamas le sort, tous les sorts spéciaux. Et je rachète tes ressources au prix fort, promis juré.",
           "responses": [
             [
+              98502,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98501,
               "Au revoir.",
               [

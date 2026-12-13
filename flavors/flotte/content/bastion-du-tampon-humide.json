@@ -66,6 +66,13 @@
           "text": "Guichet des parchemins de sort : 10 000 kamas le sort, sans formulaire. Rachat des ressources au prix fort, tamponné d'avance.",
           "responses": [
             [
+              98302,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98301,
               "Au revoir.",
               [

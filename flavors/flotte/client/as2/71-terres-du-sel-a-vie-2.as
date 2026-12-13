@@ -37,6 +37,7 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9014"] = {n: "Mère Saumure, colporteuse", a: [1, 3]};
 _global.LDDF.ft.DQ["98101"] = "Parchemins de sort, conservés dans le sel : 10 000 kamas le sort, tous les sorts spéciaux. Je rachète aussi tes ressources au prix fort, mon petit.";
+_global.LDDF.ft.DR["98102"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98101"] = "Au revoir.";
 _global.LDDF.ft.N["9011"] = {n: "Alain Gourmand", a: [3]};
 _global.LDDF.ft.DQ["91005"] = "Une coque en chêne ET en os ? Ça sent le bouillon et le grand large. Le Détroit des Cloches Sonnées, c'est tout droit, et quand ça sonne, c'est qu'on a touché quelque chose.";

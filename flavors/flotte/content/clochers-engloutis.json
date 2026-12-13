@@ -64,6 +64,13 @@
           "text": "Que la cloche sonne ou non, le commerce continue. Parchemins de sort à 10 000 kamas, tous les sorts spéciaux. Et je reprends tes ressources au prix fort.",
           "responses": [
             [
+              98202,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98201,
               "Au revoir.",
               [

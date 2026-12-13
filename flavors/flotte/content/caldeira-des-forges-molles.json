@@ -67,6 +67,13 @@
           "text": "Parchemins de sort tout juste sortis du four : 10 000 kamas pièce, tous les sorts spéciaux. Tes ressources, je les rachète au prix fort.",
           "responses": [
             [
+              98402,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98401,
               "Au revoir.",
               [

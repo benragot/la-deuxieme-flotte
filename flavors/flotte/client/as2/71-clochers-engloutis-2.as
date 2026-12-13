@@ -12,6 +12,7 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9024"] = {n: "Frère Troc, marchand du parvis", a: [1, 3]};
 _global.LDDF.ft.DQ["98201"] = "Que la cloche sonne ou non, le commerce continue. Parchemins de sort à 10 000 kamas, tous les sorts spéciaux. Et je reprends tes ressources au prix fort.";
+_global.LDDF.ft.DR["98202"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98201"] = "Au revoir.";
 _global.LDDF.ft.N["9021"] = {n: "Capitaine Brumaire", a: [3]};
 _global.LDDF.ft.DQ["92001"] = "Bienvenue au Détroit des Cloches Sonnées. Attention où tu poses les pieds : une planche sur deux est décorative.";

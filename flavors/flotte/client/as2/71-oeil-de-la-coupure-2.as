@@ -1,6 +1,7 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["97001"] = "Bienvenue au bout du monde. Techniquement, c'est aussi le milieu, mais c'est le bout qui fait vendre.";
 _global.LDDF.ft.DR["97001"] = "C'est quoi, ce trou au milieu ?";
 _global.LDDF.ft.DR["97004"] = "Et les gens d'ici ?";
 _global.LDDF.ft.DR["97002"] = "Reprendre la mer vers la Banquise des Chroniques.";

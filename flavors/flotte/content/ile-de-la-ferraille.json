@@ -64,6 +64,13 @@
           "text": "Des parchemins de sort, tous les sorts spéciaux, même ceux réservés à ta classe ! 10 000 kamas pièce, garantis sans rouille. Et tes ressources, je te les rachète au prix fort.",
           "responses": [
             [
+              98002,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98001,
               "Au revoir.",
               [

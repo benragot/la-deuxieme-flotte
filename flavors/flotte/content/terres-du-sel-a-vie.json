@@ -64,6 +64,13 @@
           "text": "Parchemins de sort, conservés dans le sel : 10 000 kamas le sort, tous les sorts spéciaux. Je rachète aussi tes ressources au prix fort, mon petit.",
           "responses": [
             [
+              98102,
+              "Briser des équipements en runes.",
+              [
+                "CRUSHER"
+              ]
+            ],
+            [
               98101,
               "Au revoir.",
               [

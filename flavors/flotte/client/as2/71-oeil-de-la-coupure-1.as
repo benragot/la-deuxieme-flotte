@@ -190,6 +190,6 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9074"] = {n: "Marchand d'Entre-Deux", a: [1, 3]};
 _global.LDDF.ft.DQ["98701"] = "Parchemins de sort venus d'ailleurs : 10 000 kamas le sort, tous les sorts spéciaux. Tes ressources ? Je les rachète au prix fort.";
+_global.LDDF.ft.DR["98702"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98701"] = "Au revoir.";
 _global.LDDF.ft.N["9071"] = {n: "Cap'taine Haut-le-Cœur", a: [3]};
-_global.LDDF.ft.DQ["97001"] = "Bienvenue au bout du monde. Techniquement, c'est aussi le milieu, mais c'est le bout qui fait vendre.";

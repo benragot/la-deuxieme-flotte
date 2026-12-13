@@ -149,7 +149,8 @@ FIRST_DIALOG_ID = 99101
 # Emplacements du marché (carte 952) : fixés sur l'aperçu de la carte (render_map.py), vérifiés par `check_layout`.
 # Trois rangées décalées (rangée r, colonne k du losange) de cases libres, sans objet, loin des sorties de carte.
 SLOT_ROWS = {6: [2, 4, 6, 8, 12], 10: [1, 3, 5, 7, 9, 11], 14: [2, 4, 6, 8, 12]}
-# Porte de la maison du concasseur : le dump n'a pas le déclencheur d'entrée (seule la sortie 2026:383 -> 709:314 existe)
+# Porte de la maison du concasseur : le dump n'a pas le déclencheur d'entrée (seule la sortie 2026:383 -> 709:314 existe) :
+# ajoutée par mods/sql/030-crusher.sql, reprise ici pour vérifier l'itinéraire
 CRUSHER_LINKS = [(709, 314, 2026, 383)]  # (carte, case, carte d'arrivée, case d'arrivée)
 
 
@@ -536,10 +537,6 @@ def build_merchants_sql(stores: list[dict], looks: dict[int, list], slots: list[
             for act in bf.actions_of(action):
                 out.append("INSERT INTO NPC_RESPONSE_ACTION (RESPONSE_ID, ACTION, ARGUMENTS) VALUES "
                            f"({rid}, {sql(act[0])}, {sql(act[1] if len(act) > 1 else '')});")
-    out += ["", "-- Accès à pied au concasseur : le dump n'a pas la porte d'entrée de la maison (carte 709)"]
-    for m, cell, dest, dcell in CRUSHER_LINKS:
-        out.append(f"DELETE FROM MAP_TRIGGER WHERE MAP_ID = {m} AND CELL_ID = {cell};")
-        out.append(f"INSERT INTO MAP_TRIGGER (MAP_ID, CELL_ID, ACTION, ARGUMENTS, CONDITIONS) VALUES ({m}, {cell}, 0, '{dest},{dcell}', '');")
     return "\n".join(out) + "\n"
 
 

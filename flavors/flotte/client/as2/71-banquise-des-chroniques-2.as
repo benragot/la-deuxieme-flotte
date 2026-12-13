@@ -42,6 +42,7 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9064"] = {n: "Archiviste Givré, marchand de savoirs", a: [1, 3]};
 _global.LDDF.ft.DQ["98601"] = "Chaque parchemin de sort est une page d'histoire : 10 000 kamas pièce, tous les sorts spéciaux. Je rachète aussi tes ressources au prix fort.";
+_global.LDDF.ft.DR["98602"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98601"] = "Au revoir.";
 _global.LDDF.ft.N["9061"] = {n: "Capitaine Anatole Glagla", a: [3]};
 _global.LDDF.ft.DQ["96001"] = "Bienvenue sur la Banquise des Chroniques ! Ton Éperon Brise-Glace a fait du bon travail. Pour l'Œil de la Coupure, il faut la Quille d'Ancre-Écho : Mamie Palimpseste, avant le pont, sait l'assembler.";

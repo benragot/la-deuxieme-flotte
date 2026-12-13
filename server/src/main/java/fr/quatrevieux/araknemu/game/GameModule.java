@@ -136,6 +136,7 @@ import fr.quatrevieux.araknemu.game.exploration.map.cell.trigger.action.teleport
 import fr.quatrevieux.araknemu.game.exploration.npc.NpcService;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.DialogService;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.exchange.OpenBank;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.exchange.OpenCrusher;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.object.RemoveObject;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.FinishQuest;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.StartQuest;
@@ -821,6 +822,7 @@ public final class GameModule implements ContainerModule {
                     new GoToAstrub.Factory(container.get(ExplorationMapService.class)),
                     new RemoveObject.Factory(),
                     new OpenBank.Factory(container.get(BankService.class)),
+                    new OpenCrusher.Factory(container.get(CrusherService.class), container.get(ItemService.class), container.get(Logger.class)),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddObjects.Factory(container.get(ItemService.class)),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.RemoveObjects.Factory(),
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.AddExperience.Factory(container.get(GameConfiguration.class).questXpRate()),

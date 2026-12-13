@@ -36,6 +36,7 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9044"] = {n: "Ardoise la Fondeuse, marchande", a: [1, 3]};
 _global.LDDF.ft.DQ["98401"] = "Parchemins de sort tout juste sortis du four : 10 000 kamas pièce, tous les sorts spéciaux. Tes ressources, je les rachète au prix fort.";
+_global.LDDF.ft.DR["98402"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98401"] = "Au revoir.";
 _global.LDDF.ft.N["9041"] = {n: "Gaston Lescarbille", a: [3]};
 _global.LDDF.ft.DQ["94001"] = "Bienvenue à la Caldeira ! Pose pas ta main sur la rambarde : ici, même l'ombre est à quatre-vingts degrés.";

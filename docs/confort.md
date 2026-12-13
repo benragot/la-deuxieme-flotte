@@ -14,6 +14,7 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
 | 1 ou 2 défis par combat, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
+| Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
 
 Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
 
@@ -37,7 +38,7 @@ Contamination ; et Le cheat des devs (blague). Bonus réussis : additionnés, pu
 ## Client : `mods/client/mods.env`
 Correctifs `FIX_*`, 60 FPS, écran large, mode tactique, raccourcis (Espace, X, Entrée), animations plafonnées, fin de
 tour sûre, chat groupé, carte qui ne reste plus « en chargement », Entrée vend (`MOD_SHOP_KEYS`), boutiques triées par
-niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MOD_CRUSHER`, visible là où `CRUSHER` est actif), bouclier avec toutes les armes (`MOD_SHIELD_ANY_WEAPON`, voulu partout par l'humain), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
+niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MOD_CRUSHER`), bouclier avec toutes les armes (`MOD_SHIELD_ANY_WEAPON`, voulu partout par l'humain), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
 (`MOD_RESOURCE_SELL_PRICE`), textes des parchemins (`MOD_SPELL_SCROLLS`). Détails : `docs/client-mods.md`.
 
 ## Données
@@ -50,4 +51,4 @@ niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MO
 |---|---|---|
 | Taux d'XP, de drop, pods | chacun | rythme du jeu |
 | Conditions de dialogue, quêtes, Fruits d'Écho, +1 PA / +1 PM des équipements | flotte | contenu des îles |
-| Zaaps gratuits, donjons sans clef, marchands d'équipement, concasseur, objets rayonnants, Dofus en drop | temporix | règles du serveur Temporis |
+| Zaaps gratuits, donjons sans clef, marchands d'équipement, objets rayonnants, Dofus en drop | temporix | règles du serveur Temporis |

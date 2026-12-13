@@ -1,6 +1,7 @@
 // @flag MOD_FLAVOR_TEXTS
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
+_global.LDDF.ft.DQ["90251"] = "Yvon Rouiller monopolise tous les gros écrous et la toile de l'île dans sa casse, tout au nord.";
 _global.LDDF.ft.DR["90251"] = "Je t'écoute.";
 _global.LDDF.ft.DQ["90252"] = "Va lui secouer la tôle — contre un mur, ça le calme vite — et ramène-moi son Écrou Sacré et des Voiles de Fortune-de-Pot !";
 _global.LDDF.ft.DR["90253"] = "J'accepte : « Vis-à-Vis avec Yvon »";

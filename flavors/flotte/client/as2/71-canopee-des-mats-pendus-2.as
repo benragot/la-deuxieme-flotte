@@ -38,6 +38,7 @@ _global.LDDF.ft.IP["50043"] = 10000;
 _global.LDDF.ft.IP["50044"] = 10000;
 _global.LDDF.ft.N["9054"] = {n: "Bosco Brocante, marchand perché", a: [1, 3]};
 _global.LDDF.ft.DQ["98501"] = "Parchemins de sort hissés jusqu'ici : 10 000 kamas le sort, tous les sorts spéciaux. Et je rachète tes ressources au prix fort, promis juré.";
+_global.LDDF.ft.DR["98502"] = "Briser des équipements en runes.";
 _global.LDDF.ft.DR["98501"] = "Au revoir.";
 _global.LDDF.ft.N["9051"] = {n: "Jean Poulie", a: [3]};
 _global.LDDF.ft.DQ["95001"] = "Pose pas tes bottes n'importe où : ici, tout ce qui touche le sol est considéré comme tombé. Moi, c'est Jean Poulie. Je monte les navires, je descends les verres.";

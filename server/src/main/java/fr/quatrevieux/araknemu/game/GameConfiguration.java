@@ -373,7 +373,7 @@ public final class GameConfiguration {
         }
 
         /**
-         * Enable the crusher (mod TemporiX) : break equipments to get runes
+         * Enable the crusher : break equipments to get runes
          * Default false : the crusher does nothing, like vanilla Araknemu
          */
         public boolean crusherEnabled() {

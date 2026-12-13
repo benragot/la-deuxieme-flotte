@@ -59,9 +59,9 @@ CRIT_RATE = 50       # 1/50
 AI_NAME_MAX = 12     # MONSTER_TEMPLATE.AI VARCHAR(12)
 # Actions de réponse PNJ gérées par le serveur (DialogService ; ADD_*, REM_OBJECTS et SAVE_POS : mod quêtes).
 # Une seule action de chaque type par réponse (clé primaire RESPONSE_ID, ACTION), appliquées dans l'ordre
-# alphabétique : ADD_KAMAS, ADD_OBJECTS, ADD_XP, LEAVE, NEXT, QUEST_*, REM_OBJECT(S), SAVE_POS, TELEPORT.
+# alphabétique : ADD_KAMAS, ADD_OBJECTS, ADD_XP, CRUSHER (ferme le dialogue elle-même), LEAVE, NEXT, QUEST_*, REM_OBJECT(S), SAVE_POS, TELEPORT.
 RESPONSE_ACTIONS = {"NEXT", "LEAVE", "TELEPORT", "REM_OBJECT", "REM_OBJECTS", "ADD_OBJECTS", "ADD_XP", "ADD_KAMAS",
-                    "SAVE_POS", "QUEST_START", "QUEST_END"}
+                    "SAVE_POS", "QUEST_START", "QUEST_END", "CRUSHER"}
 
 
 LENIENT = False  # --lenient : les garde-fous affichent leurs erreurs sans arrêter la génération (diagnostic)
