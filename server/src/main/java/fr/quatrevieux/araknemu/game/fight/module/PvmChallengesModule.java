@@ -24,8 +24,8 @@ import fr.arakne.utils.value.constant.Gender;
 import fr.arakne.utils.value.helper.RandomUtil;
 import fr.quatrevieux.araknemu.core.event.Listener;
 import fr.quatrevieux.araknemu.game.fight.Fight;
-import fr.quatrevieux.araknemu.game.fight.castable.Castable;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.validator.CastConstraintValidator;
 import fr.quatrevieux.araknemu.game.fight.event.FightStopped;
 import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
@@ -40,14 +40,15 @@ import fr.quatrevieux.araknemu.game.fight.state.ActiveState;
 import fr.quatrevieux.araknemu.game.fight.state.FightState;
 import fr.quatrevieux.araknemu.game.fight.turn.FightTurn;
 import fr.quatrevieux.araknemu.game.fight.turn.action.Action;
-import fr.quatrevieux.araknemu.game.fight.turn.action.ActionResult;
 import fr.quatrevieux.araknemu.game.fight.turn.action.cast.Cast;
 import fr.quatrevieux.araknemu.game.fight.turn.action.closeCombat.CloseCombat;
 import fr.quatrevieux.araknemu.game.fight.turn.action.event.FightActionStarted;
+import fr.quatrevieux.araknemu.game.fight.turn.event.MovementPointsUsed;
 import fr.quatrevieux.araknemu.game.fight.turn.event.TurnStarted;
 import fr.quatrevieux.araknemu.game.fight.turn.event.TurnStopped;
 import fr.quatrevieux.araknemu.game.fight.type.PvmType;
 import fr.quatrevieux.araknemu.game.spell.Spell;
+import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
 import fr.quatrevieux.araknemu.network.game.out.fight.CellShown;
 import fr.quatrevieux.araknemu.network.game.out.fight.FightChallenge;
 import fr.quatrevieux.araknemu.network.game.out.fight.FightChallengeResult;
@@ -167,12 +168,23 @@ public final class PvmChallengesModule implements FightModule {
             new Listener<FightActionStarted>() {
                 @Override
                 public void on(FightActionStarted event) {
-                    onAction(event.action(), event.result());
+                    onAction(event.action());
                 }
 
                 @Override
                 public Class<FightActionStarted> event() {
                     return FightActionStarted.class;
+                }
+            },
+            new Listener<MovementPointsUsed>() {
+                @Override
+                public void on(MovementPointsUsed event) {
+                    onMovementPointsUsed(event.fighter());
+                }
+
+                @Override
+                public Class<MovementPointsUsed> event() {
+                    return MovementPointsUsed.class;
                 }
             },
             new Listener<FighterLifeChanged>() {
@@ -283,7 +295,8 @@ public final class PvmChallengesModule implements FightModule {
     }
 
     private void onTurnStopped(FightTurn turn) {
-        if (!(turn.fighter() instanceof PlayerFighter) || turn.fighter().dead() || !fight.active()) {
+        // The turn is also stopped by the death of the last monster : its conditions must be respected too
+        if (!(turn.fighter() instanceof PlayerFighter) || turn.fighter().dead()) {
             return;
         }
 
@@ -334,23 +347,80 @@ public final class PvmChallengesModule implements FightModule {
         }
     }
 
-    private void onAction(Action action, ActionResult result) {
+    /**
+     * Do not wait for the end of the turn when the second movement point is used
+     */
+    private void onMovementPointsUsed(Fighter fighter) {
+        if (!(fighter instanceof PlayerFighter)) {
+            return;
+        }
+
+        final PlayerFighter player = (PlayerFighter) fighter;
+
+        for (Entry entry : running()) {
+            if (entry.challenge == PvmChallenge.ZOMBIE && player.turn().points().usedMovementPoints() > 1) {
+                fail(entry, player);
+            }
+        }
+    }
+
+    /**
+     * A cast is applied, including the ones of traps and glyphs
+     */
+    public void onCast(FightCastScope cast) {
+        if (!(cast.caster() instanceof PlayerFighter)) {
+            return;
+        }
+
+        final PlayerFighter player = (PlayerFighter) cast.caster();
+
+        for (FightCastScope.EffectScope scope : cast.effects()) {
+            for (Fighter target : scope.targets()) {
+                if (target.team().equals(player.team())) {
+                    continue;
+                }
+
+                for (Entry entry : running()) {
+                    if (!respectedOnEffect(entry, player, target, cast, scope.effect())) {
+                        fail(entry, player);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean respectedOnEffect(Entry entry, PlayerFighter player, Fighter enemy, FightCastScope cast, SpellEffect effect) {
+        final int id = effect.effect();
+
+        switch (entry.challenge) {
+            case KEEP_MOVEMENT_POINTS:
+                return id != 77 && id != 127 && id != 169;
+
+            case KEEP_ACTION_POINTS:
+                return id != 84 && id != 101 && id != 168;
+
+            case KEEP_SIGHT:
+                return id != 116 && id != 320;
+
+            default:
+                // Casting a poison is an attack, but its damage come later. Direct damage are handled by onLifeChanged()
+                final @Nullable Element element = PvmChallengeFacts.element(player, cast.action(), id);
+
+                return cast.indirect() || effect.duration() == 0 || element == null || respectedOnAttack(entry, player, enemy, element);
+        }
+    }
+
+    private void onAction(Action action) {
         if (!(action.performer() instanceof PlayerFighter)) {
             return;
         }
 
         final PlayerFighter player = (PlayerFighter) action.performer();
         final int actionId; // Spell id, or 0 for the close combat
-        final Castable castable;
-        final FightCell target;
 
         if (action instanceof Cast) {
-            castable = ((Cast) action).spell();
-            target = ((Cast) action).target();
             actionId = ((Cast) action).spell().id();
         } else if (action instanceof CloseCombat) {
-            castable = player.closeCombat().get();
-            target = ((CloseCombat) action).target();
             actionId = 0;
         } else {
             return;
@@ -377,18 +447,6 @@ public final class PvmChallengesModule implements FightModule {
                 case STUBBORN:
                     failed = !Objects.equals(entry.owners.getOrDefault(player, actionId), actionId);
                     entry.owners.put(player, actionId);
-                    break;
-
-                case KEEP_MOVEMENT_POINTS:
-                    failed = result.success() && targetsEnemy(player, castable, target, 77, 127, 169);
-                    break;
-
-                case KEEP_ACTION_POINTS:
-                    failed = result.success() && targetsEnemy(player, castable, target, 84, 101, 168);
-                    break;
-
-                case KEEP_SIGHT:
-                    failed = result.success() && targetsEnemy(player, castable, target, 116, 320);
                     break;
 
                 default:
@@ -470,7 +528,7 @@ public final class PvmChallengesModule implements FightModule {
                 if (killer != null && !respectedOnKill(entry, (MonsterFighter) fighter, killer)) {
                     fail(entry, killer);
                 } else if (fighter.equals(entry.target)) {
-                    onTargetDie(entry);
+                    onTargetDie(entry, killer);
                 }
             }
         }
@@ -481,9 +539,6 @@ public final class PvmChallengesModule implements FightModule {
             case DESIGNATED_FIRST:
             case HITMAN:
                 return monster.equals(entry.target);
-
-            case DESIGNATED_LAST:
-                return !monster.equals(entry.target) || !aliveMonsters().findAny().isPresent();
 
             case CRUEL:
                 return aliveMonsters().noneMatch(other -> other.level() < monster.level());
@@ -512,8 +567,15 @@ public final class PvmChallengesModule implements FightModule {
         }
     }
 
-    private void onTargetDie(Entry entry) {
+    private void onTargetDie(Entry entry, @Nullable PlayerFighter killer) {
         switch (entry.challenge) {
+            case DESIGNATED_LAST:
+                // Even if it has not been killed by a player
+                if (aliveMonsters().findAny().isPresent()) {
+                    fail(entry, killer);
+                }
+                break;
+
             case DESIGNATED_FIRST:
             case ELITIST:
                 win(entry);
@@ -531,7 +593,8 @@ public final class PvmChallengesModule implements FightModule {
         final boolean victory = !aliveMonsters().findAny().isPresent();
 
         for (Entry entry : running()) {
-            if (victory) {
+            // A monster which has not been killed by a player can be missing to share the kills
+            if (victory && canShareKills(entry)) {
                 win(entry);
             } else {
                 fail(entry, null);
@@ -626,13 +689,6 @@ public final class PvmChallengesModule implements FightModule {
         }
 
         return (PlayerFighter) current;
-    }
-
-    private static boolean targetsEnemy(PlayerFighter player, Castable castable, FightCell target, int... effects) {
-        return PvmChallengeFacts.hasEffect(castable, effects) && FightCastScope.simple(castable, player, target, castable.effects()).effects().stream()
-            .filter(scope -> Arrays.stream(effects).anyMatch(id -> id == scope.effect().effect()))
-            .anyMatch(scope -> scope.targets().stream().anyMatch(fighter -> !fighter.team().equals(player.team())))
-        ;
     }
 
     /**

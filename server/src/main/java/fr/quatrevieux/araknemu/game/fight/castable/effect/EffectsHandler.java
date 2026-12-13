@@ -31,6 +31,7 @@ import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
 import fr.quatrevieux.araknemu.game.fight.fighter.FighterData;
 import fr.quatrevieux.araknemu.game.fight.map.BattlefieldCell;
+import fr.quatrevieux.araknemu.game.fight.module.PvmChallengesModule;
 import fr.quatrevieux.araknemu.game.fight.turn.Turn;
 import fr.quatrevieux.araknemu.game.item.type.FruitItem;
 import fr.quatrevieux.araknemu.game.spell.Spell;
@@ -112,6 +113,12 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
      * - {@link EffectHandler#buff(FightCastScope, FightCastScope.EffectScope)} if the effect has a duration
      */
     public void apply(FightCastScope cast) {
+        final PvmChallengesModule challenges = fight.attachment(PvmChallengesModule.class);
+
+        if (challenges != null) {
+            challenges.onCast(cast);
+        }
+
         cast.caster().buffs().onCast(cast);
 
         applyCastTarget(cast);

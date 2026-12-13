@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.fight.module;
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
+import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.ending.EndFightResults;
 import fr.quatrevieux.araknemu.game.fight.ending.reward.RewardType;
@@ -45,6 +46,9 @@ import fr.quatrevieux.araknemu.game.fight.type.PvmType;
 import fr.quatrevieux.araknemu.game.handler.fight.ShowChallengeTarget;
 import fr.quatrevieux.araknemu.game.spell.Spell;
 import fr.quatrevieux.araknemu.game.spell.SpellConstraints;
+import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
+import fr.quatrevieux.araknemu.game.spell.effect.area.CellArea;
+import fr.quatrevieux.araknemu.game.spell.effect.target.SpellEffectTarget;
 import fr.quatrevieux.araknemu.network.game.in.fight.ChallengeTargetRequest;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
@@ -300,11 +304,141 @@ class PvmChallengesModuleTest extends FightBaseCase {
         assertTrue(has("Im0188;" + player.name()));
     }
 
+    /**
+     * The last turn must respect the conditions too, even if the fight ends before the player passes
+     */
     @Test
-    void finishingTheFightDoesNotFailTheTurn() throws Exception {
-        start(PvmChallenge.PETULANT);
+    void lastTurnPetulant() throws Exception {
+        startWithPetulantFeasible();
+        fight.turnList().current().get().points().useActionPoints(1);
+        killAll();
+        assertFailed(PvmChallenge.PETULANT);
+    }
+
+    @Test
+    void lastTurnPetulantRespected() throws Exception {
+        startWithPetulantFeasible();
+        fight.turnList().current().get().points().useActionPoints(fight.turnList().current().get().points().actionPoints());
         killAll();
         assertCompleted(PvmChallenge.PETULANT);
+    }
+
+    private void startWithPetulantFeasible() throws Exception {
+        start(PvmChallenge.PETULANT);
+        fight.turnList().current().get().points().useActionPoints(6);
+        fight.turnList().current().get().stop();
+        fighter.characteristics().alter(Characteristic.ACTION_POINT, fighter.spells().get(3).apCost() - 6);
+        playTurnOf(fighter);
+    }
+
+    @Test
+    void lastTurnMoves() throws Exception {
+        start(PvmChallenge.ZOMBIE, PvmChallenge.STATUE, PvmChallenge.NOMAD);
+        fight.turnList().current().get().points().useMovementPoints(1);
+        fighter.move(fight.map().get(198));
+        killAll();
+        assertTrue(has("GdOK1"));
+        assertTrue(has("GdKO2"));
+        assertTrue(has("GdKO8")); // 2 MP left
+    }
+
+    @Test
+    void monstersKilledDuringTheirOwnTurnDoNotCheckThePlayerTurn() throws Exception {
+        start(PvmChallenge.NOMAD);
+        fight.turnList().current().get().points().useMovementPoints(3);
+        fight.turnList().current().get().stop();
+        assertTrue(fight.turnList().currentFighter() instanceof MonsterFighter);
+        killAll();
+        assertCompleted(PvmChallenge.NOMAD);
+    }
+
+    @Test
+    void zombieFailsAsSoonAsTheSecondMovementPointIsUsed() throws Exception {
+        start(PvmChallenge.ZOMBIE);
+        fight.turnList().current().get().points().useMovementPoints(1);
+        assertRunning(PvmChallenge.ZOMBIE);
+        fight.turnList().current().get().points().useMovementPoints(1);
+        assertFailed(PvmChallenge.ZOMBIE);
+    }
+
+    @Test
+    void designatedLastKilledFirstByAMonster() throws Exception {
+        start(PvmChallenge.DESIGNATED_LAST);
+        final Fighter target = target(PvmChallenge.DESIGNATED_LAST);
+
+        target.life().kill(target);
+        assertFailed(PvmChallenge.DESIGNATED_LAST);
+    }
+
+    @Test
+    void designatedLastKilledLast() throws Exception {
+        start(PvmChallenge.DESIGNATED_LAST);
+        final Fighter target = target(PvmChallenge.DESIGNATED_LAST);
+
+        monsters.stream().filter(monster -> !monster.equals(target)).forEach(monster -> monster.life().kill(fighter));
+        assertRunning(PvmChallenge.DESIGNATED_LAST);
+        target.life().kill(fighter);
+        assertCompleted(PvmChallenge.DESIGNATED_LAST);
+    }
+
+    @Test
+    void sharingFailsIfAMonsterIsNotKilledByAPlayer() throws Exception {
+        start(true, PvmChallenge.SHARING);
+        monsters.get(0).life().kill(fighter);
+        monsters.get(1).life().kill(monsters.get(1));
+        assertFailed(PvmChallenge.SHARING);
+    }
+
+    @Test
+    void keepPoints() throws Exception {
+        start(PvmChallenge.KEEP_MOVEMENT_POINTS, PvmChallenge.KEEP_ACTION_POINTS, PvmChallenge.KEEP_SIGHT);
+        apply(fighter, 169, 1, false); // On itself
+        apply(monsters.get(0), 100, 0, false);
+        assertRunning(PvmChallenge.KEEP_MOVEMENT_POINTS);
+        apply(monsters.get(0), 169, 1, false);
+        assertTrue(has("GdKO21"));
+        assertRunning(PvmChallenge.KEEP_ACTION_POINTS);
+        apply(monsters.get(0), 168, 1, true); // Trap or glyph
+        assertTrue(has("GdKO22"));
+        assertRunning(PvmChallenge.KEEP_SIGHT);
+        apply(monsters.get(0), 116, 1, false);
+        assertFailed(PvmChallenge.KEEP_SIGHT);
+    }
+
+    @Test
+    void poisonIsAnAttack() throws Exception {
+        start(PvmChallenge.FOCUS, PvmChallenge.ELEMENTARY);
+        apply(monsters.get(0), 96, 3, false);
+        apply(monsters.get(0), 96, 3, false);
+        apply(monsters.get(1), 97, 3, true); // Traps are not aimed at someone
+        assertRunning(PvmChallenge.FOCUS);
+        assertRunning(PvmChallenge.ELEMENTARY);
+        apply(monsters.get(0), 97, 3, false);
+        assertTrue(has("GdKO20"));
+        assertRunning(PvmChallenge.FOCUS);
+        apply(monsters.get(1), 96, 3, false);
+        assertFailed(PvmChallenge.FOCUS);
+    }
+
+    /**
+     * Apply a spell with a single effect
+     */
+    private void apply(Fighter target, int effectId, int duration, boolean indirect) {
+        final SpellEffect effect = Mockito.mock(SpellEffect.class);
+        final Spell spell = Mockito.mock(Spell.class);
+        final SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
+
+        Mockito.when(effect.effect()).thenReturn(effectId);
+        Mockito.when(effect.duration()).thenReturn(duration);
+        Mockito.when(effect.min()).thenReturn(1);
+        Mockito.when(effect.area()).thenReturn(new CellArea());
+        Mockito.when(effect.target()).thenReturn(SpellEffectTarget.DEFAULT);
+        Mockito.when(spell.constraints()).thenReturn(constraints);
+
+        fight.effects().apply(indirect
+            ? FightCastScope.fromCell(spell, fighter, target.cell(), target.cell(), Collections.singletonList(effect))
+            : FightCastScope.simple(spell, fighter, target.cell(), Collections.singletonList(effect))
+        );
     }
 
     @Test

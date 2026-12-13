@@ -27,7 +27,10 @@ Nombre tiré au hasard (1 ou 2) parmi les défis **réalisables** avec les comba
 - boss exclus défi par défi (liste de StarLoco) ; deux défis d'une même catégorie (placement, action, cible, vie) jamais ensemble.
 
 Pendant le combat, un défi de fin de tour n'est pas raté si le joueur ne pouvait pas le respecter (encerclé, ennemi
-hors de portée pour Hardi, plus de PM, combinaison de PA impossible). Le coup qui finit le combat ne fait rien rater.
+hors de portée pour Hardi, plus de PM, combinaison de PA impossible). Le tour où meurt le dernier monstre compte comme
+les autres : PA restants = Pétulant raté, PM restants = Nomade raté (il faut les dépenser avant le coup final). Zombie
+rate dès le 2e PM. Poser un poison est une attaque (Focus, Élitiste, Élémentaire, Imprévisible, Duel) ; un piège ou un
+glyphe qui retire PA, PM ou portée compte. Cible de Sursis morte trop tôt = raté, même tuée par un autre monstre.
 Non repris, car leur faisabilité ne peut pas être garantie : Économe, Mains propres, Blitzkrieg, Deux pour le prix d'un,
 Contamination ; et Le cheat des devs (blague). Bonus réussis : additionnés, puis multiplient l'XP et les chances de butin.
 

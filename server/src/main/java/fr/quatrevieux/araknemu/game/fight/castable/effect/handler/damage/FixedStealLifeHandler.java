@@ -21,6 +21,7 @@ package fr.quatrevieux.araknemu.game.fight.castable.effect.handler.damage;
 
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.EffectValue;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.handler.AbstractPreRollEffectHandler;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.handler.EffectHandler;
@@ -50,7 +51,8 @@ public final class FixedStealLifeHandler extends AbstractPreRollEffectHandler im
 
         // This is a fixed effect, without any elements
         // So it does not call any buff hooks
-        casterLife.heal(caster, actualDamage);
+        // The element only tells that it's a steal life, not a heal (see PvmChallengesModule)
+        casterLife.heal(caster, actualDamage, Element.NEUTRAL);
     }
 
     @Override

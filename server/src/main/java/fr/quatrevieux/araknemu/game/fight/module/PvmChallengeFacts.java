@@ -122,7 +122,7 @@ public final class PvmChallengeFacts {
         ));
     }
 
-    static boolean hasEffect(Castable action, int... effects) {
+    private static boolean hasEffect(Castable action, int... effects) {
         return action.effects().stream().anyMatch(effect -> Arrays.stream(effects).anyMatch(id -> id == effect.effect()));
     }
 
@@ -245,19 +245,29 @@ public final class PvmChallengeFacts {
      */
     private static Set<Element> elements(PlayerFighter player, Castable action) {
         final Set<Element> elements = EnumSet.noneOf(Element.class);
-        // Mod fruits : all damage of the spells are converted to this element
-        final @Nullable Element converted = action instanceof Spell ? player.player().properties().characteristics().fruitElement() : null;
 
         for (SpellEffect effect : action.effects()) {
-            final int id = effect.effect();
+            final @Nullable Element element = element(player, action, effect.effect());
 
-            if (id >= 91 && id <= 100) {
-                elements.add(converted != null ? converted : EFFECT_ELEMENTS[(id - 91) % 5]);
-            } else if (id >= 85 && id <= 89) {
-                elements.add(EFFECT_ELEMENTS[id - 85]);
+            if (element != null) {
+                elements.add(element);
             }
         }
 
         return elements;
+    }
+
+    /**
+     * Element of the damage of an effect, or null if it's not an elemental attack
+     */
+    static @Nullable Element element(PlayerFighter player, Castable action, int effectId) {
+        if (effectId >= 91 && effectId <= 100) {
+            // Mod fruits : all damage of the spells are converted to this element
+            final @Nullable Element converted = action instanceof Spell ? player.player().properties().characteristics().fruitElement() : null;
+
+            return converted != null ? converted : EFFECT_ELEMENTS[(effectId - 91) % 5];
+        }
+
+        return effectId >= 85 && effectId <= 89 ? EFFECT_ELEMENTS[effectId - 85] : null;
     }
 }

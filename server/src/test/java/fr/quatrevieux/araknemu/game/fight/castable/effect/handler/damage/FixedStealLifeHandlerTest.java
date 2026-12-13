@@ -24,6 +24,7 @@ import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
+import fr.quatrevieux.araknemu.game.fight.castable.effect.Element;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.FightBuff;
 import fr.quatrevieux.araknemu.game.fight.castable.effect.buff.BuffHook;
 import fr.quatrevieux.araknemu.game.fight.fighter.player.PlayerFighter;
@@ -91,7 +92,7 @@ class FixedStealLifeHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.alterLifePoints(caster, target, -damage),
-            ActionEffect.alterLifePoints(caster, caster, damage)
+            ActionEffect.alterLifePoints(caster, caster, damage, Element.NEUTRAL)
         );
     }
 
@@ -117,7 +118,7 @@ class FixedStealLifeHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.alterLifePoints(caster, target, -10),
-            ActionEffect.alterLifePoints(caster, caster, 10)
+            ActionEffect.alterLifePoints(caster, caster, 10, Element.NEUTRAL)
         );
     }
 
@@ -144,7 +145,7 @@ class FixedStealLifeHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.alterLifePoints(caster, target, -10),
-            ActionEffect.alterLifePoints(caster, caster, 10)
+            ActionEffect.alterLifePoints(caster, caster, 10, Element.NEUTRAL)
         );
 
         Mockito.verify(hook, Mockito.never()).onDirectDamage(Mockito.any(), Mockito.any(), Mockito.any());
@@ -212,9 +213,9 @@ class FixedStealLifeHandlerTest extends FightBaseCase {
 
         requestStack.assertAll(
             ActionEffect.alterLifePoints(caster, caster, -10),
-            ActionEffect.alterLifePoints(caster, caster, 10),
+            ActionEffect.alterLifePoints(caster, caster, 10, Element.NEUTRAL),
             ActionEffect.alterLifePoints(caster, target, -10),
-            ActionEffect.alterLifePoints(caster, caster, 10)
+            ActionEffect.alterLifePoints(caster, caster, 10, Element.NEUTRAL)
         );
     }
 
