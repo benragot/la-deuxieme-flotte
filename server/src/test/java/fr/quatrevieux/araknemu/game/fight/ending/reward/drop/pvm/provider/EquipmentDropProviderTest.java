@@ -199,22 +199,45 @@ class EquipmentDropProviderTest extends FightBaseCase {
     }
 
     @Test
-    void perFightDoesNotDependOnTheNumberOfMonsters() throws Exception {
+    void perFightIsProportionalToTheProspection() throws Exception {
         pool(equipment(9001, level));
 
         final EquipmentDropProvider provider = provider(0, 1.5, 0, 0, 0);
         final List<MonsterFighter> group = Arrays.asList(monsters.get(0), monsters.get(0), monsters.get(0), monsters.get(0));
-        int total = 0;
 
-        for (int i = 0; i < 1000; ++i) {
-            final int count = drop(provider, i % 2 == 0 ? monsters : group).createdItems().size();
+        for (int prospection : new int[] {0, 100, 200, 300}) {
+            player.fighter().characteristics().alterDiscernment(prospection - player.fighter().characteristics().discernment());
 
-            assertBetween(1, 2, count); // at least one, always
-            total += count;
+            final int expected = prospection * 15; // 1000 fights x 1.5 for each 100
+
+            // The number of monsters changes nothing
+            assertBetween(expected - 100, expected + 100, dropAll(provider, 1000).size());
+            assertBetween(expected - 100, expected + 100, dropAll(provider, 1000, group).size());
         }
 
-        assertBetween(1400, 1600, total);
         assertEquals(0, drop(provider, Collections.emptyList()).createdItems().size());
+    }
+
+    @Test
+    void perFightGivesToEachWinnerAccordingToItsOwnProspection() throws Exception {
+        pool(equipment(9001, level));
+
+        final PlayerFighter first = player.fighter();
+        final PlayerFighter second = makePlayerFighter(other);
+
+        first.characteristics().alterDiscernment(200 - first.characteristics().discernment());
+        second.characteristics().alterDiscernment(400 - second.characteristics().discernment());
+
+        final EndFightResults results = new EndFightResults(fight, Arrays.asList(first, second), Collections.singletonList(monsters.get(0)));
+        final DropRewardProvider.Scope scope = provider(0, 1.5, 0, 0, 0).initialize(results);
+        final DropReward r1 = new DropReward(RewardType.WINNER, first, Collections.emptyList());
+        final DropReward r2 = new DropReward(RewardType.WINNER, second, Collections.emptyList());
+
+        scope.provide(r1);
+        scope.provide(r2);
+
+        assertEquals(3, r1.createdItems().size());
+        assertEquals(6, r2.createdItems().size());
     }
 
     @Test

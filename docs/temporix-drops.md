@@ -2,7 +2,7 @@
 
 GÉNÉRÉ par `scripts/build_temporix_drops.py` : ne pas modifier à la main.
 
-Chaque combat gagné donne 1 ou 2 équipements (`EQUIPMENT_DROP_PER_FIGHT`, en moyenne) de la **famille** d'un des monstres battus, à ±10
+Chaque combat gagné donne en moyenne 1,5 équipement pour 100 de prospection (`EQUIPMENT_DROP_PER_FIGHT`) de la **famille** d'un des monstres battus, à ±10
 niveaux du sien ; chaque monstre a en plus une petite chance (`EQUIPMENT_DROP`, en %) d'en donner un autre. Chaque objet est « réservé » à une seule famille. Un peu moins de la moitié sont aussi « partagés » avec les monstres qui auraient
 trop peu de choix à leur niveau (boss, îles isolées). Le butin habituel des monstres et les Dofus ne changent pas.
 

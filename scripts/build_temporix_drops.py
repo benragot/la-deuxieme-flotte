@@ -273,7 +273,7 @@ def render_families(families: dict[int, Family]) -> str:
 def render_guide(families: dict[int, Family], names: dict[int, str]) -> str:
     out = ["# TemporiX : quel monstre donne quel équipement ?", "",
            "GÉNÉRÉ par `scripts/build_temporix_drops.py` : ne pas modifier à la main.", "",
-           f"Chaque combat gagné donne 1 ou 2 équipements (`EQUIPMENT_DROP_PER_FIGHT`, en moyenne) de la **famille** d'un des monstres battus, à ±{SPREAD}",
+           f"Chaque combat gagné donne en moyenne 1,5 équipement pour 100 de prospection (`EQUIPMENT_DROP_PER_FIGHT`) de la **famille** d'un des monstres battus, à ±{SPREAD}",
            "niveaux du sien ; chaque monstre a en plus une petite chance (`EQUIPMENT_DROP`, en %) d'en donner un autre. Chaque objet est « réservé » à une seule famille. Un peu moins de la moitié sont aussi « partagés » avec les monstres qui auraient",
            "trop peu de choix à leur niveau (boss, îles isolées). Le butin habituel des monstres et les Dofus ne changent pas.", ""]
 

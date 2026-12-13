@@ -79,7 +79,7 @@ fight.weapon.areaAttenuation = ${WEAPON_AREA_ATTENUATION:-true}
 ; Mod TemporiX : chances en % par monstre battu (équipement proche de son niveau, Dofus), puis chance qu'un de ces
 ; objets soit rayonnant (jets parfaits x1,5) ; non multipliées par fight.rate.drop. Vanilla = 0.
 fight.drop.equipment.chance = ${EQUIPMENT_DROP:-0}
-; Équipements donnés en plus par combat gagné, en moyenne, quel que soit le nombre de monstres (1.5 = 1 ou 2). Vanilla = 0.
+; Équipements en plus par combat gagné, en moyenne, pour 100 de prospection (1.5 : 100 -> 1,5 ; 200 -> 3 ; 300 -> 4,5). Vanilla = 0.
 fight.drop.equipment.perFight = ${EQUIPMENT_DROP_PER_FIGHT:-0}
 fight.drop.dofus.chance = ${DOFUS_DROP:-0}
 fight.drop.dofus.minLevel = ${DOFUS_DROP_MIN_LEVEL:-30}

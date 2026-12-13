@@ -596,7 +596,8 @@ public final class GameConfiguration {
         }
 
         /**
-         * Average number of equipments given by each won fight, whatever the number of monsters (mod TemporiX)
+         * Average number of equipments given to each winner by a won fight, for each 100 of its prospection (mod TemporiX)
+         * Does not depend on the number of monsters.
          * Added to {@link #equipmentDropChance()}. Not modified by {@link #dropRate()}.
          * Default value : 0 (disabled)
          */
