@@ -346,7 +346,7 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 | Chaque équipement de la famille du monstre (± 10 niveaux, une douzaine en moyenne) a 3,5 % de chance de tomber par monstre battu, pour 100 de prospection (200 -> 7 %) : environ 1,7 par combat contre 4 monstres (guide : `docs/temporix-drops.md`) | `EQUIPMENT_DROP` (%) | `EquipmentDropProvider`, réserve `EQUIPMENT_DROP` générée par `scripts/build_temporix_drops.py` |
 | Aucun butin ne demande plus de 100 de prospection (12/12) | aucune (données) | `flavors/temporix/sql/030-drop-discernment.sql` |
 | Dofus : seulement sur les boss de donjon (niveau 30+), 4 % par boss, dont 1 % de Dofus rayonnants | `DOFUS_DROP`, `DOFUS_RADIANT`, `DOFUS_DROP_MIN_LEVEL` | idem ; table `DUNGEON_BOSS`, champ `boss` de `data/dungeons.json` (`build_dungeons.py`) |
-| 1 équipement tombé sur 100 rayonnant : jets parfaits x1,5 arrondi au-dessus (x2 si un seul bonus), effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
+| 1 équipement tombé sur 100 rayonnant : jets parfaits x1,5 arrondi au-dessus, même avec un seul bonus, effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
 | Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes | `CRUSHER` | `game/exploration/crusher` |
@@ -356,8 +356,8 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 Décisions de l'humain et règles non visibles dans les options :
 - Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, arènes, cartes blanches, gâteau, quête des 6
   Dofus, Île de l'Ascension, panoplies Gélatineux/Ankarton, récompenses de fin.
-- Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi, mais hors du
-  compte « un seul bonus ». Possible aussi sur les équipements du butin normal du monstre.
+- Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi.
+  Possible aussi sur les équipements du butin normal du monstre.
 - Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4)` ; un prix d'achat n'est jamais ≤ au prix
   de revente. Jamais vendus : Dofus, clefs, objets de quête.
 - Donjons sans clef : seules les **clefs** (type 84) ne sont plus consommées ; les réponses 197, 4614 et 4615 gardent leur coût.

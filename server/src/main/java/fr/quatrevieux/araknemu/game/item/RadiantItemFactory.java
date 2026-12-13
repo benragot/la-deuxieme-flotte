@@ -40,8 +40,7 @@ import java.util.Set;
  *
  * - A bonus is a positive characteristic, or an initiative, prospection or pods bonus. Negative bonuses keep their
  *   (maximized, i.e. least bad) value
- * - If the item has only one positive bonus, it is doubled instead (e.g. 1 AP -> 2 AP)
- * - Minimal and maximal damage of weapons are always multiplied by 1.5 (rounded up), and do not count as bonus
+ * - Minimal and maximal damage of weapons are always multiplied by 1.5 (rounded up)
  * - The item receives the marker effect {@link Effect#RADIANT_ITEM}
  *
  * The radiant item is built from effects entries, so it is kept as is by the database, the exchange and the bank
@@ -114,20 +113,10 @@ public final class RadiantItemFactory {
         }
 
         final List<? extends ItemEffect> effects = item.effects();
-        int bonuses = 0;
-
-        for (ItemEffect effect : effects) {
-            if (isBonus(effect)) {
-                ++bonuses;
-            }
-        }
-
-        // Only one bonus : doubled. Else : x1.5 rounded up
-        final boolean single = bonuses == 1;
         final List<ItemTemplateEffectEntry> entries = new ArrayList<>(effects.size() + 1);
 
         for (ItemEffect effect : effects) {
-            entries.add(boost(effect, single));
+            entries.add(boost(effect));
         }
 
         entries.add(new ItemTemplateEffectEntry(Effect.RADIANT_ITEM, 0, 0, 0, "0d0+0"));
@@ -147,7 +136,7 @@ public final class RadiantItemFactory {
         return false;
     }
 
-    private static ItemTemplateEffectEntry boost(ItemEffect effect, boolean single) {
+    private static ItemTemplateEffectEntry boost(ItemEffect effect) {
         if (effect instanceof WeaponEffect) {
             final WeaponEffect weapon = (WeaponEffect) effect;
 
@@ -155,7 +144,7 @@ public final class RadiantItemFactory {
                 return weapon.toTemplate();
             }
 
-            return new WeaponEffect(weapon.effect(), multiply(weapon.min(), false), multiply(weapon.max(), false), weapon.extra()).toTemplate();
+            return new WeaponEffect(weapon.effect(), multiply(weapon.min()), multiply(weapon.max()), weapon.extra()).toTemplate();
         }
 
         if (!isBonus(effect)) {
@@ -163,15 +152,15 @@ public final class RadiantItemFactory {
         }
 
         final ItemTemplateEffectEntry entry = effect.toTemplate();
-        final int value = multiply(entry.min(), single);
+        final int value = multiply(entry.min());
 
         return new ItemTemplateEffectEntry(entry.effect(), value, entry.max(), entry.special(), "0d0+" + value);
     }
 
     /**
-     * Multiply by 1.5 (or 2) and round up
+     * Multiply by 1.5 and round up
      */
-    static int multiply(int value, boolean doubled) {
-        return doubled ? value * 2 : (value * 3 + 1) / 2;
+    static int multiply(int value) {
+        return (value * 3 + 1) / 2;
     }
 }

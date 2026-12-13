@@ -253,7 +253,7 @@ class EquipmentDropProviderTest extends FightBaseCase {
 
         final Item item = dropAll(provider(100, 0, 0, 100), 1).get(0);
 
-        assertEquals(20, item.effects().stream().filter(e -> e.effect() == Effect.ADD_VITALITY).mapToInt(e -> e.toTemplate().min()).sum()); // Max roll 10, single bonus : doubled
+        assertEquals(15, item.effects().stream().filter(e -> e.effect() == Effect.ADD_VITALITY).mapToInt(e -> e.toTemplate().min()).sum()); // Max roll 10, single bonus : x1.5
     }
 
     @Test
