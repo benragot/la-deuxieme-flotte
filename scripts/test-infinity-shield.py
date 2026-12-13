@@ -9,7 +9,7 @@ kamas, position) puis, par le réseau :
      concasseur ouvert par le Gardien : équipements brisés (EcK, runes) ; « Nourris mon bouclier » avec le bouclier ÉQUIPÉ : rang attendu
      (calculé par ce script, indépendamment du serveur), effets 2001 / vitalité / dommages / prospection dans OAKO et dans
      As, vie cohérente ; vente du bouclier à un PNJ refusée ; déconnexion / reconnexion : même rang ;
-  B. assez de runes pour le rang 1000 : +7500 vitalité, +2000 % dommages, +200 prospection ; les runes en trop restent
+  B. du rang 999 au rang 1000 : +7500 vitalité, +2000 % dommages, +200 prospection ; les runes en trop restent
      (les plus petites sont mangées d'abord) ;
   C. objet rayonnant (effet 2000) : équipé, mis en banque et repris, effets inchangés ;
      fée d'artifice achetée au marchand puis utilisée (effet 654 : GA 228 diffusé sur la carte).
@@ -42,8 +42,8 @@ EQUIPMENT = [892, 1497, 6500, 6804]  # à briser (niveaux 4 à 100)
 
 # --- règles du bouclier, réécrites ici (indépendantes du serveur) ---------------------------------------------------
 def cost(rank: int) -> int:
-    """Coût du rang r -> r+1 en centièmes de point : 100 x (5 + r / 50)."""
-    return 500 + 2 * rank
+    """Coût du rang r -> r+1 en centièmes de point : 500 + r³ / 550."""
+    return 500 + rank ** 3 // 550
 
 
 def advance(rank: int, progress: int, weight: int) -> tuple[int, int]:
@@ -276,7 +276,7 @@ def main() -> int:  # noqa: C901
         log("B. rang 1000 : runes en trop gardées")
         reset()
         give(1, SHIELD, template_effects(SHIELD))
-        db.query(f"UPDATE PLAYER_ITEM SET ITEM_EFFECTS = '7d1#1#0#0#0d0+1,7d#8#0#0#0d0+8,8a#2#0#0#0d0+2' WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = 1")
+        db.query(f"UPDATE PLAYER_ITEM SET ITEM_EFFECTS = '7d1#3e7#0#0#0d0+999,7d#8#0#0#0d0+8,8a#2#0#0#0d0+2' WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = 1")
         give(2, FO, template_effects(FO), qty=50)
         give(3, RA_FO, template_effects(RA_FO), qty=2500)
         db.query(f"UPDATE PLAYER_ITEM SET POSITION = {SHIELD_SLOT} WHERE PLAYER_ID = {pid} AND ITEM_ENTRY_ID = 1")
@@ -286,7 +286,7 @@ def main() -> int:  # noqa: C901
         vit0 = s.stat(VITALITY_AT)[1] - 8
         dmg0 = s.stat(PERCENT_DAMAGE_AT)[1] - 2
         disc0 = s.discernment()
-        need = 1498500
+        need = cost(999)
         got = s.talk(FEED)
         row = shield_entry()
         check(row is not None and shield_state(row[1][3]) == (1000, 0), f"rang {row and shield_state(row[1][3])}")

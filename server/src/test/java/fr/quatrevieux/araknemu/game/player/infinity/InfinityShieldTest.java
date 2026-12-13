@@ -35,23 +35,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InfinityShieldTest {
     @Test
     void costs() {
-        assertEquals(502, InfinityShield.costToNext(1)); // 5.02 points
-        assertEquals(510, InfinityShield.costToNext(5));
-        assertEquals(600, InfinityShield.costToNext(50)); // 6 points
-        assertEquals(1000, InfinityShield.costToNext(250)); // 10 points
-        assertEquals(2498, InfinityShield.costToNext(999)); // 24.98 points
+        assertEquals(500, InfinityShield.costToNext(1)); // 5 points
+        assertEquals(500, InfinityShield.costToNext(5));
+        assertEquals(727, InfinityShield.costToNext(50));
+        assertEquals(28909, InfinityShield.costToNext(250)); // 289 points
+        assertEquals(1813232, InfinityShield.costToNext(999)); // 18132 points
 
         assertThrows(IllegalArgumentException.class, () -> InfinityShield.costToNext(0));
         assertThrows(IllegalArgumentException.class, () -> InfinityShield.costToNext(1000));
     }
 
     @Test
-    void totalCostIsAbout15000Points() {
+    void totalCostReachesRank600AtLevel200() {
         assertEquals(0, InfinityShield.totalCost(1));
-        assertEquals(502, InfinityShield.totalCost(2));
-        assertEquals(4590, InfinityShield.totalCost(10)); // 45.9 points
-        assertEquals(59400, InfinityShield.totalCost(100)); // 594 points
-        assertEquals(1498500, InfinityShield.totalCost(1000)); // 14985 points
+        assertEquals(500, InfinityShield.totalCost(2));
+        assertEquals(4501, InfinityShield.totalCost(10)); // 45 points
+        assertEquals(94000, InfinityShield.totalCost(100)); // 940 points
+        assertEquals(59012093, InfinityShield.totalCost(600)); // 590 000 points : the loot of a player from level 1 to 200
+        assertEquals(454135823, InfinityShield.totalCost(1000)); // 4.5 million points
 
         long sum = 0;
 
@@ -141,11 +142,11 @@ class InfinityShieldTest {
         assertEquals(1, state.rank());
         assertEquals(100, state.progress());
 
-        state = state.add(402); // 502 : the first rank is complete
+        state = state.add(400); // 500 : the first rank is complete
         assertEquals(2, state.rank());
         assertEquals(0, state.progress());
 
-        state = state.add(504 + 506 + 7); // rank 2 to 3 costs 504, 3 to 4 costs 506
+        state = state.add(500 + 500 + 7); // rank 2 to 3, then 3 to 4
         assertEquals(4, state.rank());
         assertEquals(7, state.progress());
     }

@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_flavor as bf  # noqa: E402
 import flavor_maps as fm  # noqa: E402
+from dofusbot.testkit import rune_table  # noqa: E402
 from dofusbot.world import RESTRICTED, GameMap, Trigger  # noqa: E402
 
 ROOT = bf.ROOT
@@ -56,7 +57,7 @@ FIREWORK_TYPE = 74
 LEARN_SPELL, FIREWORK, ADD_LIFE = 0x25C, 0x28E, 0x6E
 ADD_CHARACT_USE = range(0x25E, 0x264)   # 606..611 : parchemins de caractéristique
 FIREWORK_EFFECT = "28e#{size:x}#0#{sprite:x}#0d0+0"  # [taille, 0, sprite de sort] (FireworkEffect / LaunchFirework)
-EQUIPMENT_FLOOR = 4  # prix plancher des équipements = niveau² x 4
+EQUIPMENT_FLOOR = 4  # prix plancher des équipements = niveau² x 4 (et au moins leur poids en runes : crush_weight)
 
 FIREWORKS = {  # objet: (sprite de sort clips/spells/<n>.swf, taille) : StarLoco `objectsactions` 5 -> `animations`
     2240: (2900, 1), 6541: (2900, 2), 6542: (2900, 3), 6546: (2900, 7), 6547: (2900, 8), 6548: (2900, 9),
@@ -239,6 +240,29 @@ def effect_tables() -> tuple[dict[int, str], set[int]]:
     return {i: t for i, (_, t) in types.items()}, handled
 
 
+def rune_weights() -> dict[int, float]:
+    """Effet d'objet -> poids en centièmes de point d'un point de bonus (RuneTable.java)."""
+    ids = {n: int(i) for n, i in re.findall(r"^\s*([A-Z0-9_]+)\(\s*(\d+)\s*,\s*Type", (JAVA / "data/constant/Effect.java").read_text(), re.M)}
+    weights = {ids[effect]: rune_table()[int(rune)][1] / rune_table()[int(rune)][0]
+               for rune, effect in re.findall(r"add\((\d+), Effect\.(\w+),", (JAVA / "game/exploration/crusher/RuneTable.java").read_text())}
+    weights[112] = weights[121]  # même caractéristique (RuneTable#forEffect)
+    return weights
+
+
+RUNE_WEIGHTS = rune_weights()
+
+
+def crush_weight(effects: str) -> float:
+    """Poids moyen, en centièmes de point de bouclier, des runes rendues par le concasseur (CrusherService : 65 % en moyenne)."""
+    bonuses = []
+    for e in filter(None, (effects or "").split(",")):
+        f = [int(x or "0", 16) for x in e.split("#")[:3]]
+        if f[0] in RUNE_WEIGHTS and f[1] > 0:
+            bonuses.append(((f[1] + max(f[1:])) / 2 * RUNE_WEIGHTS[f[0]], RUNE_WEIGHTS[f[0]]))
+    # jamais brisé pour rien : au moins une rune
+    return max(0.65 * sum(b[0] for b in bonuses), max((b[1] for b in bonuses), default=0))
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # Objets vendables
 # --------------------------------------------------------------------------------------------------------------------
@@ -251,6 +275,7 @@ class Item:
         self.name = client["n"]
         self.shown_price = client["p"]
         self.effects = [e.split("#") for e in (seed[4] or "").split(",") if e]
+        self.crush_weight = crush_weight(seed[4])
         self.weapon_info = seed[9] or ""
         self.seed_price = seed[7]
         self.firework: tuple[int, int] | None = None
@@ -261,8 +286,9 @@ class Item:
         return [int(e[0], 16) for e in self.effects]
 
     def price(self, wear: bool) -> int:
-        """Prix d'achat, identique côté serveur et côté client : équipements au moins niveau² x 4."""
-        return max(self.shown_price, self.level * self.level * EQUIPMENT_FLOOR) if wear else self.shown_price
+        """Prix d'achat, identique côté serveur et côté client : équipements au moins niveau² x 4 et 100 kamas par point
+        de bouclier rendu au concasseur (sinon un familier à 4 kamas vaut 200 points)."""
+        return max(self.shown_price, self.level * self.level * EQUIPMENT_FLOOR, round(self.crush_weight)) if wear else self.shown_price
 
 
 def sort_key(it: Item):
@@ -469,7 +495,7 @@ def build_merchants_sql(stores: list[dict], looks: dict[int, list], slots: list[
     for st in stores:
         for it in st["items"]:
             seed_price[it.id] = it.seed_price
-    out.append("-- Prix serveur = prix affiché par le client (équipements : au moins niveau² x %d)" % EQUIPMENT_FLOOR)
+    out.append("-- Prix serveur = prix affiché par le client (équipements : au moins niveau² x %d et leur poids en runes)" % EQUIPMENT_FLOOR)
     todo = [(i, p) for i, p in sorted(prices.items()) if seed_price[i] != p]
     for part in chunks(todo, 150):
         cases = " ".join(f"WHEN {i} THEN {p}" for i, p in part)

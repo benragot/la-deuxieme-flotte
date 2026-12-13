@@ -186,10 +186,10 @@ class InfinityShieldServiceTest extends GameBaseCase {
 
         assertTrue(service.feed(player));
 
-        // 15.25 points : rank 1 -> 2 costs 5.02, 2 -> 3 costs 5.04, 3 -> 4 costs 5.06 : rank 4, 0.13 point
+        // 15.25 points : rank 1 -> 2 costs 5, 2 -> 3 costs 5, 3 -> 4 costs 5 : rank 4, 0.25 point
         assertEquals(0, count(1519));
         assertEquals(0, count(1523));
-        assertEquals(InfinityShield.State.of(4, 13), InfinityShield.state(shield().item()));
+        assertEquals(InfinityShield.State.of(4, 25), InfinityShield.state(shield().item()));
         assertEquals(1, count(RuneTestData.SHIELD));
 
         final ItemTemplateEffectEntry rank = shield().item().specials().get(0).toTemplate();
@@ -197,7 +197,7 @@ class InfinityShieldServiceTest extends GameBaseCase {
         assertEquals(Effect.INFINITY_SHIELD_RANK, rank.effect());
         assertEquals(4, rank.min());
         assertEquals(0, rank.max());
-        assertEquals(13, rank.special());
+        assertEquals(25, rank.special());
         requestStack.assertLastMatches("cs.+");
     }
 
@@ -208,8 +208,8 @@ class InfinityShieldServiceTest extends GameBaseCase {
 
         service.feed(player);
 
-        // Rank 2, 0.23 points : the hundredths are stored
-        assertEquals(InfinityShield.State.of(2, 23), InfinityShield.state(shield().item()));
+        // Rank 2, 0.25 points : the hundredths are stored
+        assertEquals(InfinityShield.State.of(2, 25), InfinityShield.state(shield().item()));
     }
 
     @Test
@@ -220,7 +220,7 @@ class InfinityShieldServiceTest extends GameBaseCase {
         player.inventory().add(items.create(1519), 3);
         service.feed(player);
 
-        assertEquals(InfinityShield.State.of(2, 100 * 6 - 502), InfinityShield.state(shield().item()));
+        assertEquals(InfinityShield.State.of(2, 100 * 6 - 500), InfinityShield.state(shield().item()));
     }
 
     @Test
@@ -292,7 +292,7 @@ class InfinityShieldServiceTest extends GameBaseCase {
         final long need = InfinityShield.totalCost(1000) - InfinityShield.totalCost(997); // 3 ranks to go
 
         player.inventory().add(items.retrieve(RuneTestData.SHIELD, InfinityShield.effects(InfinityShield.State.of(997, 0))), 1);
-        player.inventory().add(items.create(1551), 1000); // Ra Fo, 10 points each
+        player.inventory().add(items.create(1551), 6000); // Ra Fo, 10 points each
         player.inventory().add(items.create(1519), 5); // Fo, 1 point each
 
         assertTrue(service.feed(player));
@@ -304,8 +304,8 @@ class InfinityShieldServiceTest extends GameBaseCase {
         final long expectedRaFo = (need - 500 + 999) / 1000;
 
         assertEquals(0, count(1519));
-        assertEquals(1000 - expectedRaFo, count(1551));
-        assertTrue(expectedRaFo < 10);
+        assertEquals(6000 - expectedRaFo, count(1551));
+        assertTrue(expectedRaFo < 6000);
     }
 
     @Test

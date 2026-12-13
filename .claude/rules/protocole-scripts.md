@@ -60,6 +60,7 @@ DB_NAME=…_test FLAVOR=…`. Les scripts qui effacent des données refusent une
 | `test-dungeon.py` | un donjon de l'entrée à la sortie, un vrai combat par salle |
 | `test-islands.py`, `test-suns.py` | îles de flotte : parcours complet ; chaque soleil change de carte |
 | `test-zaap.py`, `test-crusher.py`, `test-infinity-shield.py` | règles de TemporiX |
+| `simulate-temporix-shield.py` | calcul sans serveur : rang du Bouclier de l'Infini du niveau 1 à 200 (cible ~600) et marchands rentables à briser ; à relancer après un changement d'XP, de butin ou de prix |
 
 Préparer un personnage, serveur **arrêté** (il garde les personnages en mémoire et écraserait la base) : `give-items.py` (objets, `--kamas`),
 `move-character.py`, `perfect-items.py` (jets parfaits), `create-character.py` (« The Lynx », Sacrieur 200 ; `--spells-only` ; `--race 9

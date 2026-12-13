@@ -52,10 +52,15 @@ public final class InfinityShield {
     public static final int DAMAGE_PERCENT_AT_MAX_RANK = 2000;
     public static final int PROSPECTION_AT_MAX_RANK = 200;
 
+    /**
+     * Tuned with scripts/simulate-temporix-shield.py : rank 600 when a player reaches the level 200
+     */
+    private static final long COST_DIVISOR = 550;
+
     private InfinityShield() {}
 
     /**
-     * Cost to pass from the given rank to the next one, in centi-points : 100 * (5 + rank / 50)
+     * Cost to pass from the given rank to the next one, in centi-points : 500 + rank^3 / 550
      *
      * @param rank The current rank, from 1 to 999
      */
@@ -64,7 +69,7 @@ public final class InfinityShield {
             throw new IllegalArgumentException("Invalid rank " + rank);
         }
 
-        return 500 + 2L * rank;
+        return 500 + (long) rank * rank * rank / COST_DIVISOR;
     }
 
     /**
@@ -75,10 +80,13 @@ public final class InfinityShield {
             throw new IllegalArgumentException("Invalid rank " + rank);
         }
 
-        // Sum of 500 + 2 * r for r in [1, rank - 1]
-        final long n = rank - 1L;
+        long total = 0;
 
-        return 500 * n + n * (n + 1);
+        for (int i = MIN_RANK; i < rank; ++i) {
+            total += costToNext(i);
+        }
+
+        return total;
     }
 
     /**

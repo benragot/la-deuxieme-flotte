@@ -350,7 +350,7 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
 | Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes, 1000 objets ou piles à la fois ; commun à tous les jeux depuis le 13/12 (`docs/confort.md`) | `CRUSHER`, `MOD_CRUSHER` | `game/exploration/crusher` |
-| Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang/50` points par rang) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
+| Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang³/55 000` points par rang) : rang ~600 au niveau 200 en brisant tout son butin, ~7 fois plus de points pour le rang 1000 (réglage : `scripts/simulate-temporix-shield.py`) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
 | Palais des Lacs (hall, carte 10853, montagne des Koalaks) : 16 marchands, Gardien de l'Infini (bouclier et concasseur), alchimiste. Potion 50002 gratuite, par 10, chez l'alchimiste du palais, de l'ancien marché (carte 952) et du zaap d'Astrub (carte 7411) ; au palais, il ramène au zaap d'Amakna. On sort à pied (carte 9015) mais on n'entre qu'avec la potion : les portes de maison ne sont pas gérées | effet d'objet 601 (carte, case) : `TeleportEffect` | `scripts/build_temporix.py` |
 | Donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
 
@@ -359,7 +359,8 @@ Décisions de l'humain et règles non visibles dans les options :
   Dofus, Île de l'Ascension, panoplies Gélatineux/Ankarton, récompenses de fin.
 - Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi.
   Possible aussi sur les équipements du butin normal du monstre.
-- Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4)` ; un prix d'achat n'est jamais ≤ au prix
+- Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4, 100 kamas par point de bouclier rendu au concasseur)` (13/12 : un familier à
+  4 kamas rendait 200 points) ; un prix d'achat n'est jamais ≤ au prix
   de revente. Jamais vendus : Dofus, clefs, objets de quête.
 - Donjons sans clef : seules les **clefs** (type 84) ne sont plus consommées ; les réponses 197, 4614 et 4615 gardent leur coût.
 - Zaaps : arrivée sur une case praticable proche, qui n'est ni un passage ni une poche isolée ; 114 = utiliser, 44 = sauvegarder.
