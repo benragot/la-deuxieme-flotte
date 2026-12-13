@@ -22,7 +22,7 @@ help: ## Affiche cette aide
 # make dofus / make flotte (une cible par dossier de flavors/) : RÉSERVÉ À L'HUMAIN (ouvre le client Flash).
 # Ne redémarre pas le serveur s'il tourne déjà sur ce jeu ; crée le client du jeu s'il manque.
 $(FLAVORS):
-	@if pgrep -f "Flash Player.app/Contents/MacOS/Flash Player" >/dev/null; then \
+	@if pgrep -x "Flash Player" >/dev/null; then \
 	  echo "La fenêtre du jeu est ouverte : ferme-la (clic dessus puis ⌘ Cmd + Q), puis relance : make $@"; exit 1; fi
 	@if [ "$(ACTIVE_FLAVOR)" != "$@" ] || ! lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then $(MAKE) -s stop; fi
 	@echo "$@" > .flavor

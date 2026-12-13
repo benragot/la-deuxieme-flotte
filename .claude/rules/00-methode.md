@@ -24,7 +24,7 @@ Leçons tirées de la première session (jalons 0 à 3). Elles complètent les g
 - Pour vérifier un comportement en jeu sans client : scripts protocole (`scripts/smoke-login.py`,
   `scripts/smoke-game.py`) ou tests JUnit. Sinon, donner à l'humain une **check-list de test manuel précise**.
 - Toute action sur les caches Flash (`~/Library/Preferences/Macromedia/...`) exige que Flash soit fermé :
-  vérifier avec `pgrep -f "Flash Player"` et demander à l'humain en cas de doute.
+  vérifier avec `pgrep -x "Flash Player"` et demander à l'humain en cas de doute.
 
 ## Données et base
 - Une modification de données = un changement dans un script versionné (`scripts/convert_starloco.py`,

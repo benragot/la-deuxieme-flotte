@@ -57,7 +57,7 @@ restore_originals() {
 }
 
 flash_warning() {
-    if pgrep -f "Flash Player" >/dev/null 2>&1; then
+    if pgrep -x "Flash Player" >/dev/null 2>&1; then
         echo "Note : Flash Player est ouvert ; les changements seront pris en compte au prochain lancement du client."
     fi
 }

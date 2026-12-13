@@ -22,7 +22,7 @@ SO_DIR="$HOME/Library/Preferences/Macromedia/Flash Player/#SharedObjects"
 if [[ "$(cat "$LAST_FLAVOR_FILE" 2>/dev/null)" != "$FLAVOR" ]]; then KEEP_FLASH_CACHE=0; fi
 
 if [[ "${KEEP_FLASH_CACHE:-0}" != "1" && -d "$SO_DIR" ]]; then
-    if pgrep -f "Flash Player.app/Contents/MacOS/Flash Player" >/dev/null; then
+    if pgrep -x "Flash Player" >/dev/null; then
         echo "Client déjà ouvert : cache de langue conservé (ferme-le avec Cmd+Q pour le vider)."
     else
         # Uniquement */localhost/ANKLANGSO.sol et */localhost/ANKXTRASO*.sol (pas les sauvegardes backup-*).
