@@ -2,16 +2,20 @@
 // Meilleur chat :
 //   - CHAT_FONT_SCALE : taille de police du chat (style "ChatTextArea", donc chat général et journal de combat)
 //     multipliée par ce facteur (1 = inchangé) ;
-//   - CHAT_GROUP_DAMAGES = 1 : les dégâts d'une même attaque sont regroupés, une ligne par entité touchée :
-//       « <Nom> perd <total> (<A>+<B>) PDV. » avec A, B = dégâts de chaque effet, colorés par élément
-//       (neutre gris foncé, terre marron, eau bleu, air vert, feu rouge) et le total en noir ;
+//   - CHAT_GROUP_DAMAGES = 1 : un lancer (sort ou arme) = un bloc, même en zone :
+//       1. « X lance <sort>. » ;
+//       2. par cible, « <Nom> perd <total> (<A>+<B>) PDV. » avec A, B = dégâts de chaque effet, colorés par élément
+//          (neutre gris foncé, terre marron, eau bleu, air vert, feu rouge) et le total en noir ; un même effet sur
+//          plusieurs cibles tient sur une ligne (« Bouftou (x2), Tofu : … ») ;
+//       3. les soins en dernier, une ligne par entité soignée, additionnés par élément (vol de vie en zone) ;
 //     « X attaque au corps à corps. » devient « X attaque avec <arme>. » quand l'arme est connue.
 // Le serveur ajoute l'élément en 3e champ du paquet GA 100 (« cible,valeur,élément », 0 neutre … 4 feu ;
 // ignoré par le client d'origine). GameActions.onActions est enveloppée pour noter ces paquets ; le
 // message « X perd N PDV. » (Kernel.showMessage, type INFO_FIGHT_CHAT) est ensuite rapproché de son paquet
-// par nom + valeur, retenu quelques instants (CH.idleMs sans nouveau message) puis écrit groupé. Tout autre
-// message de combat, et chaque changement de tour (GTF, GTM, GTS), vide d'abord le tampon : l'ordre du journal
-// est conservé et les dégâts d'un tour (poison de début de tour…) ne se mêlent pas à ceux du précédent.
+// par nom + valeur. Tous les messages de combat sont retenus quelques instants (CH.idleMs sans nouveau message) ;
+// le lancer suivant et chaque changement de tour (GTF, GTM, GTS) écrivent d'abord le bloc en cours : les dégâts
+// d'un tour (poison de début de tour…) ne se mêlent pas à ceux du précédent.
+// Test sans le jeu : node scripts/test-chat-mod.js
 // Un paquet GA 100 dont le message n'est jamais venu est oublié après CH.queueMs (sinon sa couleur
 // d'élément irait à un autre message de même nom et même valeur). Les modèles de texte viennent de la langue (LOST_LP,
 // HAS_ATTACK_CC) : aucun texte de dégâts n'est écrit en dur.
@@ -30,6 +34,7 @@ _global.LDDF.register("chat", function(loader)
    CH.kernel = undefined;
    CH.tplLost = undefined;
    CH.tplCC = undefined;
+   CH.tplSpell = undefined;
 
    // --- 1. Taille de police : le style est partagé (StylesManager._styles), modifié une seule fois ---
    if (CH.scale != 1)
@@ -67,7 +72,7 @@ _global.LDDF.register("chat", function(loader)
             var p = a.slice(3).join(";").split(",");
             var v = Number(p[1]);
             var api = _global.API;
-            if (p.length >= 2 && !isNaN(v) && v != 0 && api != undefined)
+            if (p.length >= 2 && !isNaN(v) && api != undefined)
             {
                var sp = api.datacenter.Sprites.getItemAt(p[0]);
                CH.purge();
@@ -103,12 +108,15 @@ _global.LDDF.register("chat", function(loader)
          CH.add(lp.kind, lp.name, lp.value);
          return undefined;
       }
-      CH.flush();
-      var cc = CH.parseCC(text);
-      if (cc != undefined)
+      var launch = CH.parseLaunch(text);
+      if (launch == undefined)
       {
-         arguments[1] = cc;
+         CH.buf.push({kind:"other", text:text});
+         CH.last = getTimer();
+         return undefined;
       }
+      CH.flush();
+      arguments[1] = launch;
       return CH.origShow.apply(this, arguments);
    };
 
@@ -190,11 +198,18 @@ _global.LDDF.register("chat", function(loader)
       }
       return {name:inner.substring(0, m), value:v};
    };
-   CH.parseCC = function(text)
+   // Début d'un bloc : « X lance S. » tel quel, « X attaque au corps à corps. » avec l'arme ; undefined sinon
+   CH.parseLaunch = function(text)
    {
       if (this.tplCC == undefined)
       {
          this.tplCC = this.template("HAS_ATTACK_CC", false);
+         this.tplSpell = this.template("HAS_LAUNCH_SPELL", true);
+      }
+      var s = this.tplSpell;
+      if (s != undefined && text.indexOf(s.pre) == 0 && text.indexOf(s.mid) > 0 && this.endsWith(text, s.post))
+      {
+         return text;
       }
       var t = this.tplCC;
       if (t == undefined || text.indexOf(t.pre) != 0 || !this.endsWith(text, t.post))
@@ -205,7 +220,7 @@ _global.LDDF.register("chat", function(loader)
       var weapon = this.weaponOf(name);
       if (weapon == undefined)
       {
-         return undefined;
+         return text;
       }
       return t.pre + name + "</b> attaque avec <b>" + weapon + "</b>.";
    };
@@ -279,7 +294,7 @@ _global.LDDF.register("chat", function(loader)
       var signed = kind == "lost" ? -value : value;
       this.purge();
       var i = 0;
-      while (kind != "none" && i < this.queue.length)
+      while (i < this.queue.length)
       {
          var q = this.queue[i];
          if (q.name == name && q.value == signed)
@@ -291,22 +306,31 @@ _global.LDDF.register("chat", function(loader)
          }
          i++;
       }
-      if (kind == "none")
-      {
-         // pas de paquet à valeur non nulle : retrouver l'id par une entrée déjà tamponnée du même nom
-         var b = 0;
-         while (b < this.buf.length)
-         {
-            if (this.buf[b].name == name && this.buf[b].id.substr(0, 2) == "i:")
-            {
-               id = this.buf[b].id;
-               break;
-            }
-            b++;
-         }
-      }
       this.buf.push({kind:kind, id:id, name:name, value:value, elem:elem});
       this.last = getTimer();
+   };
+   // Ligne « <b>Nom</b> : effet » : {name, effect} ; undefined pour tout autre message
+   CH.parseEffect = function(text)
+   {
+      var i = text.indexOf("</b> : ");
+      if (text.indexOf("<b>") != 0 || i < 0)
+      {
+         return undefined;
+      }
+      return {name:text.substring(3, i), effect:text.substr(i)};
+   };
+   CH.find = function(groups, kind, id)
+   {
+      var i = 0;
+      while (i < groups.length)
+      {
+         if (groups[i].kind == kind && groups[i].id == id)
+         {
+            return groups[i];
+         }
+         i++;
+      }
+      return undefined;
    };
    CH.flush = function()
    {
@@ -321,68 +345,105 @@ _global.LDDF.register("chat", function(loader)
       while (i < buf.length)
       {
          var e = buf[i];
-         var g = undefined;
-         var j = 0;
-         while (j < groups.length)
+         i++;
+         if (e.kind == "other")
          {
-            if (groups[j].id == e.id && groups[j].kind == e.kind)
+            var fx = this.parseEffect(e.text);
+            if (fx == undefined)
             {
-               g = groups[j];
-               break;
+               groups.push(e);
+               continue;
             }
-            j++;
+            var effects = this.find(groups, "effect", fx.effect);
+            if (effects == undefined)
+            {
+               effects = {kind:"effect", id:fx.effect, names:new Array()};
+               groups.push(effects);
+            }
+            var n = this.find(effects.names, "name", fx.name);
+            if (n == undefined)
+            {
+               n = {kind:"name", id:fx.name, count:0};
+               effects.names.push(n);
+            }
+            n.count++;
+            continue;
          }
+         var g = this.find(groups, e.kind, e.id);
          if (g == undefined)
          {
             g = {kind:e.kind, id:e.id, name:e.name, total:0, parts:new Array()};
             groups.push(g);
          }
          g.total += e.value;
-         g.parts.push(e);
-         i++;
+         // soins : un nombre par élément (en zone, un vol de vie soigne une fois par cible)
+         var same = e.kind == "win" ? this.find(g.parts, "win", e.elem) : undefined;
+         if (same == undefined)
+         {
+            g.parts.push({kind:e.kind, id:e.elem, value:e.value});
+         }
+         else
+         {
+            same.value += e.value;
+         }
       }
+      // les soins après tout le reste
       i = 0;
-      while (i < groups.length)
+      while (i < groups.length * 2)
       {
-         var gr = groups[i];
+         var gr = groups[i % groups.length];
+         if ((gr.kind == "win") == (i >= groups.length))
+         {
+            var line = this.lineOf(gr, groups);
+            if (line != undefined)
+            {
+               this.origShow.call(this.kernel, undefined, line, "INFO_FIGHT_CHAT");
+            }
+         }
          i++;
-         if (gr.kind == "none")
-         {
-            // « n'a rien subi » : une seule fois, et seulement si l'entité n'a ni perdu ni gagné de PDV
-            var other = false;
-            var o = 0;
-            while (o < groups.length)
-            {
-               if (groups[o].id == gr.id && groups[o].kind != "none")
-               {
-                  other = true;
-               }
-               o++;
-            }
-            if (!other)
-            {
-               this.origShow.call(this.kernel, undefined, this.tplNone.pre + gr.name + this.tplNone.post, "INFO_FIGHT_CHAT");
-            }
-            continue;
-         }
-         var tpl = gr.kind == "win" ? this.tplWin : this.tplLost;
-         var parts = new Array();
-         var n = 0;
-         while (n < gr.parts.length)
-         {
-            var pe = gr.parts[n];
-            var c = this.colors[pe.elem >= 0 && pe.elem < this.colors.length ? pe.elem : 0];
-            parts.push("<font color=\"" + c + "\">" + Math.abs(pe.value) + "</font>");
-            n++;
-         }
-         // un seul effet : pas de parenthèses, le nombre garde la couleur de son élément
-         var line = tpl.pre + gr.name + tpl.mid + parts[0] + tpl.post;
-         if (parts.length > 1)
-         {
-            line = tpl.pre + gr.name + tpl.mid + "<font color=\"#000000\">" + Math.abs(gr.total) + "</font> (" + parts.join("+") + ")" + tpl.post;
-         }
-         this.origShow.call(this.kernel, undefined, line, "INFO_FIGHT_CHAT");
       }
+   };
+   CH.lineOf = function(gr, groups)
+   {
+      var parts = new Array();
+      var i = 0;
+      if (gr.kind == "other")
+      {
+         return gr.text;
+      }
+      if (gr.kind == "effect")
+      {
+         while (i < gr.names.length)
+         {
+            parts.push(gr.names[i].id + (gr.names[i].count > 1 ? " (x" + gr.names[i].count + ")" : ""));
+            i++;
+         }
+         return "<b>" + parts.join(", ") + gr.id;
+      }
+      if (gr.kind == "none")
+      {
+         // « n'a rien subi » : seulement si l'entité n'a ni perdu ni gagné de PDV
+         if (this.find(groups, "lost", gr.id) != undefined || this.find(groups, "win", gr.id) != undefined)
+         {
+            return undefined;
+         }
+         return this.tplNone.pre + gr.name + this.tplNone.post;
+      }
+      var tpl = gr.kind == "win" ? this.tplWin : this.tplLost;
+      while (i < gr.parts.length)
+      {
+         var elem = gr.parts[i].id;
+         var c = this.colors[elem >= 0 && elem < this.colors.length ? elem : 0];
+         parts.push("<font color=\"" + c + "\">" + gr.parts[i].value + "</font>");
+         i++;
+      }
+      // un seul effet : pas de parenthèses, le nombre garde la couleur de son élément
+      var value = parts[0];
+      if (parts.length > 1)
+      {
+         value = "<font color=\"#000000\">" + gr.total + "</font> (" + parts.join("+") + ")";
+      }
+      return tpl.pre + gr.name + tpl.mid + value + tpl.post;
    };
    _global.LDDF.addTicker("chat-flush", function()
    {

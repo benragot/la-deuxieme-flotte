@@ -84,6 +84,7 @@ Leçons :
   SHA-256 = `mods/client/originals.sha256`, jamais écrasée. Tous les `MOD_*` à 0 → client « correctifs seuls ».
 - `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure) sur des
   variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
+- Ne pas nommer une variable `ge`, `gt`, `le`, `lt`, `eq`, `ne`, `and`, `or`, `not`, `add` (opérateurs AS1) : ffdec compile en `eval`/`set`.
 - GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ; écourter une
   attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action au GKK ou à sa durée.
 - Le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de dégâts perdues et
