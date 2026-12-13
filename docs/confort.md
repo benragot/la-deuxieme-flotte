@@ -37,7 +37,7 @@ Contamination ; et Le cheat des devs (blague). Bonus réussis : additionnés, pu
 ## Client : `mods/client/mods.env`
 Correctifs `FIX_*`, 60 FPS, écran large, mode tactique, raccourcis (Espace, X, Entrée), animations plafonnées, fin de
 tour sûre, chat groupé, carte qui ne reste plus « en chargement », Entrée vend (`MOD_SHOP_KEYS`), boutiques triées par
-niveau (`MOD_SHOP_SORT`), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
+niveau (`MOD_SHOP_SORT`), bouclier avec toutes les armes (`MOD_SHIELD_ANY_WEAPON`, voulu partout par l'humain), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
 (`MOD_RESOURCE_SELL_PRICE`), textes des parchemins (`MOD_SPELL_SCROLLS`). Détails : `docs/client-mods.md`.
 
 ## Données

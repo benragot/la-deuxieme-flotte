@@ -28,7 +28,7 @@ import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
 /**
  * Slot for shield
  *
- * Two-handed weapons constraint is not implemented.
+ * Can be worn with any weapon, even a two-handed one (wanted by the mod, see ShieldSlotTest).
  */
 public final class ShieldSlot extends AbstractWearableSlot {
     public static final int SLOT_ID = 15;
