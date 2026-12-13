@@ -154,7 +154,8 @@ avec `SELL_PRICE_MULTIPLICATOR` (0,1) des données de langue, posé sur tout obj
 
 ## Confort commun (12/12)
 
-- `MOD_ITEM_RANGES` couvre maintenant les ~5300 équipements Dofus à jet variable : `58-item-ranges-data-NN.as`, généré
+- `MOD_ITEM_RANGES` : bonus sans jet d'un équipement = « +27 en agilité (fixe) » (13/12 ; pas les consommables, ni un
+  exemplaire qui s'écarte du modèle). Couvre tous les équipements Dofus et les objets à jet variable : `58-item-ranges-data-NN.as`, généré
   par `scripts/gen-item-ranges-as.py` depuis le seed (chaînes `|objet:effet,min,max;…|`, cherchées à l'ouverture d'un objet).
   Le champ `lr` d'un objet propre à un jeu reste prioritaire. Article de boutique : ligne native (elle montre déjà la plage).
 - `MOD_SHOP_SORT` (`62-shop-sort.as`) : boutiques triées par niveau, puis numéro d'objet ; l'inventaire n'est pas touché.

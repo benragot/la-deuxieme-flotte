@@ -8,6 +8,7 @@
 //  - article d'une boutique (le serveur envoie le modèle, déjà « +11 à 35 Intelligence ») : ligne native ;
 //  - exemplaire : « +26 Intelligence (11 à 35) » (valeur tirée, puis plage possible) ;
 //  - sans exemplaire : « +11 à 35 Intelligence » (texte natif de l'effet avec deux paramètres) ;
+//  - valeur fixe d'un équipement : « +27 en agilité (fixe) », sauf si l'exemplaire s'écarte du modèle (objet amélioré) ;
 //  - dégâts d'une arme : ligne native (elle montre déjà la plage).
 // Les effets de l'exemplaire absents du modèle (ex. élément d'un Fruit d'Écho) suivent, inchangés.
 // Les lignes restent des dofus.datacenter.Effect (ItemViewerItem en lit couleur, icône d'élément…) : seule
@@ -68,6 +69,8 @@ _global.LDDF.register("item-ranges", function(loader)
       {
          have = new Array();
       }
+      var st = item.superType;
+      var equipment = (st >= 1 && st <= 5) || st == 7 || (st >= 10 && st <= 13);
       var used = new Array();
       var out = new _global.ank.utils.ExtendedArray();
       for (var i = 0; i < lr.length; i++)
@@ -105,6 +108,10 @@ _global.LDDF.register("item-ranges", function(loader)
          {
             base = found != undefined ? found : new E(r[0], r[1]);
             d = base.description;
+            if (equipment && !weaponLine && r[2] <= r[1] && r[1] > 0 && base.param1 == r[1] && String(d).length > 0)
+            {
+               d += " (fixe)";
+            }
          }
          if (d != undefined && String(d).length > 0)
          {

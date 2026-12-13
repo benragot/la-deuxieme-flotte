@@ -13,8 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "mods" / "client" / "as2" / "58-item-ranges-data.as"
-ROW = re.compile(r"^\((\d+), \d+, '(?:[^'\\]|\\.|'')*', \d+, '([0-9a-fA-F#,d+\-]*)',")
-SKIP = {10, 146}  # émote, texte : pas une caractéristique (comme tout effet >= 600 : sort appris, vie d'un familier, état…)
+ROW = re.compile(r"^\((\d+), (\d+), '(?:[^'\\]|\\.|'')*', \d+, '([0-9a-fA-F#,d+\-]*)',")
+# émote, texte, sort modifié (281-294 : le 1er paramètre est le sort) : pas une caractéristique (comme tout effet >= 600 :
+# sort appris, vie d'un familier, état…)
+SKIP = {10, 146, *range(281, 295)}
+# Types portables : gardés même sans jet variable, pour afficher « (fixe) » (mêmes super-types que 58-item-ranges.as)
+EQUIPMENT = {*range(1, 12), *range(16, 24), 81, 82, 102, 114}
 CHUNK = 30000  # une chaîne AS2 (table de constantes d'un DoAction : 65535 octets au plus)
 
 
@@ -37,8 +41,8 @@ def load(seed):
             if line.startswith("INSERT INTO"):
                 inside = line.startswith("INSERT INTO `ITEM_TEMPLATE` ")
             elif inside and (m := ROW.match(line)):
-                r = ranges(m.group(2))
-                if any(hi for _, _, hi in r):  # aucun jet variable : l'affichage natif suffit
+                r = ranges(m.group(3))
+                if any(hi for _, _, hi in r) or (r and int(m.group(2)) in EQUIPMENT):  # sinon l'affichage natif suffit
                     items[int(m.group(1))] = r
     return items
 
@@ -76,7 +80,7 @@ def main():
     args = ap.parse_args()
     items = load(args.seed)
     if len(items) < 3000:
-        sys.exit(f"ÉCHEC : {len(items)} objets à jet variable lus dans {args.seed} (format du seed changé ?)")
+        sys.exit(f"ÉCHEC : {len(items)} objets lus dans {args.seed} (format du seed changé ?)")
     chunks = render(items)
     files = {OUT.with_name(f"{OUT.stem}-{n:02d}.as"): source(c, n, len(chunks)) for n, c in enumerate(chunks, 1)}
     old = set(OUT.parent.glob(f"{OUT.stem}-*.as"))
