@@ -30,6 +30,8 @@ import fr.quatrevieux.araknemu.network.game.out.exchange.movement.local.LocalExc
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
+
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SetExchangeItemsTest extends GameBaseCase {
@@ -57,15 +59,30 @@ class SetExchangeItemsTest extends GameBaseCase {
     void success() throws Exception {
         InventoryEntry entry = player.inventory().add(container.get(ItemService.class).create(2422));
 
-        handlePacket(new ItemsMovement(entry.id(), 1, 0));
+        handlePacket(movement(entry.id(), 1, 0));
 
         requestStack.assertLast(new LocalExchangeObject(entry, 1));
+    }
+
+    @Test
+    void several() throws Exception {
+        InventoryEntry first = player.inventory().add(container.get(ItemService.class).create(2422));
+        InventoryEntry second = player.inventory().add(container.get(ItemService.class).create(2425));
+        requestStack.clear();
+
+        handlePacket(new ItemsMovement.Parser().parse("+" + first.id() + "|1+" + second.id() + "|1"));
+
+        requestStack.assertAll(new LocalExchangeObject(first, 1), new LocalExchangeObject(second, 1));
     }
 
     @Test
     void notExploring() {
         session.setExploration(null);
 
-        assertThrows(CloseImmediately.class, () -> handlePacket(new ItemsMovement(0, 1, 0)));
+        assertThrows(CloseImmediately.class, () -> handlePacket(movement(0, 1, 0)));
+    }
+
+    private ItemsMovement movement(int id, int quantity, int price) {
+        return new ItemsMovement(Collections.singletonList(new ItemsMovement.Movement(id, quantity, price)));
     }
 }

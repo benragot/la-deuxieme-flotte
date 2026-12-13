@@ -23,6 +23,8 @@ import fr.quatrevieux.araknemu.core.network.parser.ParsePacketException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -36,7 +38,7 @@ class ItemsMovementTest {
 
     @Test
     void add() {
-        ItemsMovement packet = parser.parse("+12|3");
+        ItemsMovement.Movement packet = parser.parse("+12|3").movements().get(0);
 
         assertEquals(12, packet.id());
         assertEquals(3, packet.quantity());
@@ -45,7 +47,7 @@ class ItemsMovementTest {
 
     @Test
     void remove() {
-        ItemsMovement packet = parser.parse("-12|3");
+        ItemsMovement.Movement packet = parser.parse("-12|3").movements().get(0);
 
         assertEquals(12, packet.id());
         assertEquals(-3, packet.quantity());
@@ -54,7 +56,7 @@ class ItemsMovementTest {
 
     @Test
     void withPrice() {
-        ItemsMovement packet = parser.parse("+12|1|5");
+        ItemsMovement.Movement packet = parser.parse("+12|1|5").movements().get(0);
 
         assertEquals(12, packet.id());
         assertEquals(1, packet.quantity());
@@ -62,7 +64,23 @@ class ItemsMovementTest {
     }
 
     @Test
+    void several() {
+        List<ItemsMovement.Movement> movements = parser.parse("+12|3-15|1+18|2|50").movements();
+
+        assertEquals(3, movements.size());
+        assertEquals(12, movements.get(0).id());
+        assertEquals(3, movements.get(0).quantity());
+        assertEquals(15, movements.get(1).id());
+        assertEquals(-1, movements.get(1).quantity());
+        assertEquals(18, movements.get(2).id());
+        assertEquals(2, movements.get(2).quantity());
+        assertEquals(50, movements.get(2).price());
+    }
+
+    @Test
     void invalid() {
+        assertThrows(ParsePacketException.class, () -> parser.parse("+12|3+"));
+        assertThrows(ParsePacketException.class, () -> parser.parse("+12|-3"));
         assertThrows(ParsePacketException.class, () -> parser.parse("invalid"));
         assertThrows(ParsePacketException.class, () -> parser.parse(""));
     }

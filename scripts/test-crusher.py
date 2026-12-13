@@ -10,7 +10,9 @@ puis, par le réseau :
   4. EK -> « EcK » (le client vide sa grille), les équipements disparaissent (OR / OQ), les runes arrivent (OAKO, Im021) ;
      en base : lignes retirées, runes présentes, poids de runes dans [50 %, 80 %] de celui des bonus (à une rune de base près) ;
   5. EK sur une grille vide : rien ; EV ferme (« EV ») ; on rouvre la fenêtre, on recommence (tour 2) avec une pile dont
-     on ne casse qu'une partie ; la pile restante, le Dofus, la ressource et l'arme sont intacts.
+     on ne casse qu'une partie ; la pile restante, le Dofus, la ressource et l'arme sont intacts ;
+  6. tour 3 : 1001 anneaux, envoyés par paquets de 200 (« EMO+id|1+id|1… », bouton « Tout ajouter » du client) : 1000 acceptés,
+     le dernier refusé (concasseur plein) ; retrait groupé, remise, casse ; seul l'anneau refusé reste.
 Exemple (instance de test, concasseur activé : flavors/temporix) :
   FLAVOR=temporix DB_NAME=araknemu_temporix_test_f REALM_PORT=22444 GAME_PORT=23555 python3 -I scripts/test-crusher.py
 Les équipements viennent de la table de drops (EQUIPMENT_DROP) ; --items id,id,… pour imposer les modèles du tour 1.
@@ -104,6 +106,10 @@ def main() -> int:  # noqa: C901
     db.query(f"DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = {pid}")
     db.query("INSERT INTO PLAYER_ITEM (PLAYER_ID, ITEM_ENTRY_ID, ITEM_TEMPLATE_ID, ITEM_EFFECTS, QUANTITY, POSITION) VALUES " + ",".join(rows))
     db.query(f"UPDATE PLAYER SET MAP_ID = {CRUSHER_MAP}, CELL_ID = {start} WHERE PLAYER_ID = {pid}")
+    bulk = range(1000, 2001)  # tour 3 : 1001 entrées séparées
+    ring = db.sql_str(fixed_effects(templates[stack_tpl][4]))
+    db.query("INSERT INTO PLAYER_ITEM (PLAYER_ID, ITEM_ENTRY_ID, ITEM_TEMPLATE_ID, ITEM_EFFECTS, QUANTITY, POSITION) VALUES "
+             + ",".join(f"({pid}, {e}, {stack_tpl}, {ring}, 1, -1)" for e in bulk))
     log(f"{args.name} placé carte {CRUSHER_MAP} case {start}, {len(rows)} lignes d'inventaire")
 
     def inventory() -> dict[int, tuple[int, int]]:
@@ -215,6 +221,30 @@ def main() -> int:  # noqa: C901
         gained = weight - before_weight
         check(max(0.0, total * 0.5 - slack) <= gained <= total * 0.8 + slack,
               f"tour 2 : {gained:.2f} points de runes pour un bonus pesant {total:.1f}")
+
+        # --- 6. tour 3 : 1001 anneaux en paquets groupés
+        def move_bulk(sign: str) -> list[str]:
+            seen.clear()
+            for i in range(0, len(bulk), 200):
+                bot.c.send("EMO" + "".join(f"{sign}{e}|1" for e in bulk[i:i + 200]))
+            bot.drain(3)
+            return [p for p in seen if p.startswith(("EMKO", "cs"))]
+
+        got = move_bulk("+")
+        check(sum(p.startswith("EMKO+") for p in got) == 1000, f"tour 3 : 1000 anneaux acceptés ({len(got)} réponses)")
+        check(sum(p.startswith("cs") for p in got) == 1, "tour 3 : le 1001e est refusé avec un message")
+        check(sum(p.startswith("EMKO-") for p in move_bulk("-")) == 1000, "tour 3 : retrait groupé")
+        move_bulk("+")
+        before_weight, _ = rune_weight_in_inventory()
+        seen.clear()
+        begin = time.monotonic()
+        bot.c.send("EK")
+        check(bot.wait("EcK", "EV", timeout=60) == "EcK", f"tour 3 : 1000 anneaux brisés en {time.monotonic() - begin:.1f} s")
+        bot.drain(2)
+        left = [e for e in inventory() if e in bulk]
+        check(left == [2000], f"tour 3 : seul l'anneau refusé reste ({left[:5]})")
+        gained = rune_weight_in_inventory()[0] - before_weight
+        check(1000 * total * 0.6 <= gained <= 1000 * total * 0.7, f"tour 3 : {gained:.0f} points de runes (65 % de {1000 * total:.0f} attendus)")
         seen.clear()
         bot.c.send("EV")
         bot.wait("EV", timeout=5)

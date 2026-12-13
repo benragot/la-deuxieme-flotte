@@ -31,7 +31,11 @@ import fr.quatrevieux.araknemu.network.game.in.exchange.movement.ItemsMovement;
 public final class SetExchangeItems extends AbstractExploringPacketHandler<ItemsMovement> {
     @Override
     public void handle(GameSession session, ExplorationPlayer exploration, ItemsMovement packet) {
-        exploration.interactions().get(ExchangeDialog.class).item(packet.id(), packet.quantity());
+        final ExchangeDialog dialog = exploration.interactions().get(ExchangeDialog.class);
+
+        for (ItemsMovement.Movement movement : packet.movements()) {
+            dialog.item(movement.id(), movement.quantity());
+        }
     }
 
     @Override

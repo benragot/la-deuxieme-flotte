@@ -29,7 +29,7 @@ class CraftPacketsTest {
     @Test
     void craftCreated() {
         assertEquals("ECK3|8;181", new CraftCreated(8, 181).toString());
-        assertEquals("ECK3|" + CrusherExchangeParty.SLOTS + ";181", new CraftCreated(CrusherExchangeParty.SLOTS, 181).toString());
+        assertEquals("ECK3|" + CrusherExchangeParty.WINDOW_SLOTS + ";181", new CraftCreated(CrusherExchangeParty.WINDOW_SLOTS, 181).toString());
     }
 
     @Test

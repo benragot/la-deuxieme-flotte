@@ -158,8 +158,8 @@ class CrusherExchangePartyTest extends GameBaseCase {
 
         party.item(growing.id(), 1);
 
-        for (int i = 1; i < CrusherExchangeParty.SLOTS; ++i) {
-            party.item(add(RuneTestData.equipment(dataSet, 9100 + i, 1, 5, effect(Effect.ADD_VITALITY, 10)).id(), 1).id(), 1);
+        for (int i = 1; i < CrusherExchangeParty.MAX_LINES; ++i) {
+            party.item(add(RuneTestData.equipment(dataSet, 20000 + i, 1, 5, effect(Effect.ADD_VITALITY, 10)).id(), 1).id(), 1);
         }
 
         // The window is full : a new item is refused

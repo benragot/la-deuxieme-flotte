@@ -26,34 +26,48 @@ import fr.quatrevieux.araknemu.core.network.parser.SinglePacketParser;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.checkerframework.common.value.qual.MinLen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Add or remove item from exchange
- *
- * @todo multiple items
+ * Add or remove items from exchange
+ * Several movements can be sent at once : {@code EMO+12|3+15|1-18|2}
  *
  * https://github.com/Emudofus/Dofus/blob/1.29/dofus/aks/Exchange.as#L62
  */
 public final class ItemsMovement implements Packet {
-    private final int id;
-    private final int quantity;
-    private final @NonNegative int price;
+    private final List<Movement> movements;
 
-    public ItemsMovement(int id, int quantity, @NonNegative int price) {
-        this.id = id;
-        this.quantity = quantity;
-        this.price = price;
+    public ItemsMovement(List<Movement> movements) {
+        this.movements = movements;
     }
 
-    public int id() {
-        return id;
+    public List<Movement> movements() {
+        return movements;
     }
 
-    public int quantity() {
-        return quantity;
-    }
+    public static final class Movement {
+        private final int id;
+        private final int quantity;
+        private final @NonNegative int price;
 
-    public int price() {
-        return price;
+        public Movement(int id, int quantity, @NonNegative int price) {
+            this.id = id;
+            this.quantity = quantity;
+            this.price = price;
+        }
+
+        public int id() {
+            return id;
+        }
+
+        public int quantity() {
+            return quantity;
+        }
+
+        public int price() {
+            return price;
+        }
     }
 
     public static final class Parser implements SinglePacketParser<ItemsMovement> {
@@ -63,14 +77,21 @@ public final class ItemsMovement implements Packet {
                 throw new ParsePacketException(code(), "Missing packet arguments");
             }
 
-            final int sign = input.charAt(0) == '-' ? -1 : +1;
-            final PacketTokenizer tokenizer = new PacketTokenizer(code(), input.substring(1), '|');
+            final List<Movement> movements = new ArrayList<>();
 
-            return new ItemsMovement(
-                tokenizer.nextInt(),
-                sign * tokenizer.nextPositiveInt(),
-                tokenizer.nextNonNegativeIntOrDefault(0)
-            );
+            // Split before each sign
+            for (String part : input.split("(?<=.)(?=[+-])")) {
+                final int sign = part.charAt(0) == '-' ? -1 : +1;
+                final PacketTokenizer tokenizer = new PacketTokenizer(code(), part.substring(1), '|');
+
+                movements.add(new Movement(
+                    tokenizer.nextInt(),
+                    sign * tokenizer.nextPositiveInt(),
+                    tokenizer.nextNonNegativeIntOrDefault(0)
+                ));
+            }
+
+            return new ItemsMovement(movements);
         }
 
         @Override

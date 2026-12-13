@@ -349,7 +349,7 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 | 1 équipement tombé sur 100 rayonnant : jets parfaits x1,5 arrondi au-dessus, même avec un seul bonus, effet 2000, nom doré | `RADIANT_CHANCE`, `MOD_RADIANT` | `RadiantItemFactory`, `61-radiant.as` |
 | Résistances d'un joueur plafonnées à 50 % en combat (la fiche montre le total réel) | `MAX_RESISTANCE` | `PlayerFighterCharacteristics` |
 | Dofus et Bouclier non échangeables entre joueurs (banque autorisée) | `DOFUS_LINKED` | `LinkedItemPolicy` |
-| Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes | `CRUSHER` | `game/exploration/crusher` |
+| Concasseur (gfx 7021, carte 2051) : 50 à 80 % du poids des bonus en runes, 1000 objets ou piles à la fois | `CRUSHER`, `MOD_CRUSHER` | `game/exploration/crusher` |
 | Bouclier de l'Infini, rang 1 à 1000, nourri de runes (`5 + rang/50` points par rang) | `INFINITY_SHIELD_ITEM` | `game/player/infinity`, effet 2001 (rang, points, centièmes) |
 | 16 marchands en (-1,0), carte 952 ; donjons sans clef ; textes du client | | `scripts/build_temporix.py` (`--check`) -> `sql/100-*`, `sql/110-*`, `client/as2/` |
 

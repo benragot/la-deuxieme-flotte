@@ -55,9 +55,15 @@ import java.util.Map;
  */
 public final class CrusherExchangeParty implements ExchangeParty {
     /**
-     * Number of cells of the grid : the craft window of the client is built for 8 cells (8 x 38 pixels)
+     * Number of cells announced to the client : its native craft window is built for 8 cells (8 x 38 pixels)
+     * The client mod MOD_CRUSHER ignores it and shows MAX_LINES objects
      */
-    public static final int SLOTS = 8;
+    public static final int WINDOW_SLOTS = 8;
+
+    /**
+     * Maximum number of inventory lines broken at once
+     */
+    public static final int MAX_LINES = 1000;
 
     private final ExplorationPlayer player;
     private final CrusherService service;
@@ -93,7 +99,7 @@ public final class CrusherExchangeParty implements ExchangeParty {
 
     @Override
     public Object created() {
-        return new CraftCreated(SLOTS, CrusherHandler.SKILL_BREAK);
+        return new CraftCreated(WINDOW_SLOTS, CrusherHandler.SKILL_BREAK);
     }
 
     @Override
@@ -213,7 +219,7 @@ public final class CrusherExchangeParty implements ExchangeParty {
 
         final int current = lines.getOrDefault(entryId, 0);
 
-        if (current == 0 && lines.size() >= SLOTS) {
+        if (current == 0 && lines.size() >= MAX_LINES) {
             tell("Le concasseur est plein.");
             return;
         }
