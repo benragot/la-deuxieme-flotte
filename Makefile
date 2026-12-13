@@ -33,7 +33,7 @@ _flavor_client:
 	@c="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$CLIENT_DIR"')"; \
 	f="$$(bash -c 'source scripts/env.sh >/dev/null && echo "$$FLAVOR"')"; \
 	if ! test -f "$$c/loader.swf"; then echo "Client de ce jeu absent : création (environ 4 minutes, une seule fois)…"; ./scripts/make-flavor-client.sh; \
-	elif [ -n "$$(find mods/client "flavors/$$f/client.env" "flavors/$$f/client" "flavors/$$f/sql" -type f -newer "$$c/loader.swf" 2>/dev/null | head -1)" ]; then \
+	elif [ -n "$$(find mods/client scripts/patch-client* scripts/client-files.sh scripts/swf.py scripts/flavor_maps.py "flavors/$$f/client.env" "flavors/$$f/client" "flavors/$$f/sql" -type f -newer "$$c/loader.swf" 2>/dev/null | head -1)" ]; then \
 	  echo "Mods, textes ou cartes du client modifiés : mise à jour du client (quelques minutes)…"; ./scripts/patch-client.sh; fi
 
 run: start client ## Tout lancer : build/DB si besoin, serveur en arrière-plan, puis le client Flash
@@ -61,7 +61,7 @@ stop: ## Arrête le serveur
 restart: stop start ## Redémarre le serveur
 
 status: ## État du serveur, des ports, de la base et du client
-	@echo "Jeu (flavor) : $(ACTIVE_FLAVOR) — changer : make use F=dofus|flotte"
+	@echo "Jeu (flavor) : $(ACTIVE_FLAVOR) — changer : make use F=<jeu> ($(FLAVORS))"
 	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur : EN LIGNE (PID $$(pgrep -f jar-with-dependencies | tr '\n' ' '))"; else echo "Serveur : arrêté"; fi
 	@lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '/:4444|:5555/{print "  écoute " $$9}'
 	@echo "Base $(DB_NAME) : $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM maps' 2>/dev/null || echo '?') cartes, $$(mariadb -N $(DB_NAME) -e 'SELECT COUNT(*) FROM PLAYER' 2>/dev/null || echo '?') personnages"
@@ -88,16 +88,15 @@ test: ## Tests JUnit ciblés : make test T=NomDuTest
 convert: ## Conversion StarLoco -> build/seed-araknemu.sql (+ docs/conversion-report.md)
 	python3 -I scripts/convert_starloco.py
 
-reset-db: ## Recrée la base (conversion + seed + compte test). EFFACE les personnages !
-	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+reset-db: _stopped ## Recrée la base (conversion + seed + compte test). EFFACE les personnages !
 	./scripts/reset-db.sh
 
-reload-data: ## Reconvertit et recharge les données de jeu (sorts, monstres, cartes…) en GARDANT les personnages
-	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+reload-data: _stopped ## Reconvertit et recharge les données de jeu (sorts, monstres, cartes…) en GARDANT les personnages
 	./scripts/reset-db.sh --keep-players
 
-smoke: _jar _config ## Smoke-test : boot + login test/test, puis arrêt (serveur arrêté requis)
-	./scripts/smoke-boot.sh --keep && python3 -I scripts/smoke-login.py; $(MAKE) -s stop
+smoke: _stopped _jar _config ## Smoke-test : boot + login test/test, puis arrêt (serveur arrêté requis)
+	./scripts/smoke-boot.sh --keep
+	@python3 -I scripts/smoke-login.py; r=$$?; kill $$(lsof -nP -tiTCP:5555 -sTCP:LISTEN); exit $$r
 
 login: ## Teste le login realm test/test sans client (serveur lancé)
 	python3 -I scripts/smoke-login.py
@@ -130,10 +129,9 @@ flavor: ## Affiche le jeu actif (flavor) et les jeux disponibles
 	@bash -c 'source scripts/env.sh && echo "Jeu actif : $$FLAVOR ($$FLAVOR_TITLE) — base $$DB_NAME, client $$CLIENT_DIR"'
 	@echo "Disponibles : $$(ls flavors | tr '\n' ' ')"
 
-use: ## Change de jeu : make use F=dofus|flotte (serveur arrêté ; personnages de chaque jeu conservés)
-	@test -n "$(F)" || { echo "usage : make use F=dofus|flotte"; exit 2; }
+use: _stopped ## Change de jeu : make use F=<jeu>, liste : make flavor (serveur arrêté ; personnages de chaque jeu conservés)
+	@test -n "$(F)" || { echo "usage : make use F=<jeu> ($(FLAVORS))"; exit 2; }
 	@test -f "flavors/$(F)/flavor.env" || { echo "Jeu inconnu : $(F) (disponibles : $$(ls flavors | tr '\n' ' '))"; exit 2; }
-	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
 	@echo "$(F)" > .flavor
 	@FLAVOR="$(F)" $(MAKE) -s flavor
 
@@ -141,9 +139,17 @@ flavor-client: ## Prépare le client du jeu actif (clone instantané de client/ 
 	./scripts/make-flavor-client.sh
 
 # --- prérequis internes (construits seulement si absents) ---
-.PHONY: _jar _config _db
+.PHONY: _jar _config _db _stopped
+_stopped:
+	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Arrête d'abord le serveur : make stop"; exit 1; fi
+
+# Le serveur lancé avec ce JAR est arrêté avant recompilation : sinon il garderait l'ancien code, sur un JAR remplacé.
 _jar:
 	@if [ -z "$(JAR)" ] || [ -n "$$(find server/src/main server/pom.xml -newer "$(JAR)" -type f 2>/dev/null | head -1)" ]; then \
+	  pid=$$(lsof -nP -tiTCP:5555 -sTCP:LISTEN); \
+	  if [ -n "$$pid" ] && ps -o command= -p "$$pid" | grep -qF "$(CURDIR)/server/target/"; then \
+	    echo "Code du serveur modifié : arrêt du serveur en cours, recompilation, puis redémarrage…"; kill "$$pid"; \
+	    for i in $$(seq 1 60); do kill -0 "$$pid" 2>/dev/null || break; sleep 0.5; done; fi; \
 	  echo "Compilation du serveur (sources modifiées)…"; ./scripts/build.sh -q >/dev/null && echo "JAR à jour."; fi
 
 _config:
