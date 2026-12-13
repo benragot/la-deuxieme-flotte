@@ -86,6 +86,16 @@ class RadiantItemFactoryTest extends GameBaseCase {
     }
 
     @Test
+    void oneActionPointOrCriticalHitBecomesTwo() {
+        final Item item = factory.create(push(1, 9310, effect(Effect.ADD_ACTION_POINTS, 1), effect(Effect.ADD_CRITICAL_HIT, 1)));
+
+        assertEquals(2, characteristic(item, Characteristic.ACTION_POINT));
+        assertEquals(2, characteristic(item, Characteristic.CRITICAL_BONUS));
+        assertEquals(2, characteristic(factory.create(push(1, 9311, effect(Effect.ADD_ACTION_POINTS, 1))), Characteristic.ACTION_POINT));
+        assertEquals(2, characteristic(factory.create(push(1, 9312, effect(Effect.ADD_CRITICAL_HIT, 1))), Characteristic.CRITICAL_BONUS));
+    }
+
+    @Test
     void specialBonuses() {
         final Item item = factory.create(2414); // 300 initiative, 48 vitality
 
