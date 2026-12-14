@@ -25,6 +25,8 @@ SQL
 # témoin et est corrigé dans la même transaction. Un exemplaire perd 1, un rayonnant (effet 7d0) perd les 2 (1 x 1,5 arrondi) ;
 # les objets de test (create-character.py) gardent donc leur +1 ajouté.
 mariadb "$DB_NAME" <<'SQL'
+-- Collation des tables : sinon celle de la connexion suit la langue du terminal (UTF-8 -> uca1400, « Illegal mix of collations »).
+SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
 START TRANSACTION;
 CREATE TEMPORARY TABLE FAKE_EFFECT AS
     SELECT ITEM_TEMPLATE_ID, CONCAT(',', F.EFFECT, '#1#0#0#0d0+1,') ONE, CONCAT(',', F.EFFECT, '#2#0#0#0d0+2,') TWO

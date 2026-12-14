@@ -41,12 +41,12 @@ run: start client ## Tout lancer : build/DB si besoin, serveur en arrière-plan,
 start: _jar _config _db ## Démarre le serveur en arrière-plan (attend 4444 + 5555)
 	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur déjà lancé (4444/5555)."; exit 0; fi; \
 	mkdir -p logs; \
-	nohup ./scripts/start-server.sh > $(LOG_FILE) 2>&1 & \
+	nohup ./scripts/start-server.sh > $(LOG_FILE) 2>&1 & pid=$$!; \
 	echo -n "Démarrage du serveur"; \
 	for i in $$(seq 1 120); do \
 	  if lsof -nP -iTCP:4444 -sTCP:LISTEN >/dev/null 2>&1 && lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1 && grep -q "Araknemu started" $(LOG_FILE); then \
 	    echo " OK ($${i}s) — logs : make logs"; exit 0; fi; \
-	  if grep -qE "FATAL|Exception in thread" $(LOG_FILE); then echo " ÉCHEC"; grep -v "^\s*at " $(LOG_FILE) | tail -15; $(MAKE) -s stop; exit 1; fi; \
+	  if grep -qE "FATAL|Exception in thread" $(LOG_FILE) || ! kill -0 $$pid 2>/dev/null; then echo " ÉCHEC"; grep -v "^\s*at " $(LOG_FILE) | tail -15; $(MAKE) -s stop; exit 1; fi; \
 	  echo -n "."; sleep 1; \
 	done; echo " délai dépassé, voir $(LOG_FILE)"; exit 1
 
