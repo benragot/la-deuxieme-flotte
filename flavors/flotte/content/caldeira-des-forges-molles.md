@@ -108,7 +108,7 @@ Passif : finir son tour adjacent à l'eau ou à la lave applique **Chauffé à B
 
 ## Adaptation au moteur
 
-- **Cartes** : 51 cartes (sous-zones 280, 72 et 53) assemblées par `blocks`, en miroir ; x -27..-12, y -6..8. Enclos et
+- **Cartes** : 51 cartes (sous-zones 280, 72 et 53) assemblées par `blocks`, en miroir ; x -27..-12, y -7..8. Enclos et
   remparts écartés ; gibets, croix, tombes et arbres blancs remplacés par basalte, fourneaux, wagonnets et caisses.
 - **« Eau »** = coulées de lave du décor (cases non praticables). Pas d'enclume géante parmi les images de décor du
   client : statues au marteau et hauts-fourneaux à la place.

@@ -2,9 +2,9 @@
 // @data
 // GÉNÉRÉ par scripts/build_flavor.py depuis flavors/<jeu>/content/*.json : ne pas modifier à la main.
 // --- caldeira-des-forges-molles.json : La Caldeira des Forges Molles
-_global.LDDF.ft.MAP["4693"] = [-27, -5, 53];
+_global.LDDF.ft.MAP["4693"] = [-27, -6, 53];
 _global.LDDF.ft.MIRROR["4693"] = true;
-_global.LDDF.ft.MAP["4701"] = [-26, -6, 53];
+_global.LDDF.ft.MAP["4701"] = [-27, -5, 53];
 _global.LDDF.ft.MIRROR["4701"] = true;
 _global.LDDF.ft.MAP["4703"] = [-16, -6];
 _global.LDDF.ft.MIRROR["4703"] = true;
@@ -12,7 +12,7 @@ _global.LDDF.ft.MAP["4709"] = [-17, -6];
 _global.LDDF.ft.MIRROR["4709"] = true;
 _global.LDDF.ft.MAP["4715"] = [-18, -6];
 _global.LDDF.ft.MIRROR["4715"] = true;
-_global.LDDF.ft.MAP["5012"] = [-19, -5];
+_global.LDDF.ft.MAP["5012"] = [-19, -6];
 _global.LDDF.ft.MIRROR["5012"] = true;
 _global.LDDF.ft.MAP["5013"] = [-20, -6, 53];
 _global.LDDF.ft.MIRROR["5013"] = true;
@@ -20,7 +20,7 @@ _global.LDDF.ft.MAP["5014"] = [-18, -5];
 _global.LDDF.ft.MIRROR["5014"] = true;
 _global.LDDF.ft.MAP["5016"] = [-20, -5, 53];
 _global.LDDF.ft.MIRROR["5016"] = true;
-_global.LDDF.ft.MAP["5048"] = [-19, -6];
+_global.LDDF.ft.MAP["5048"] = [-19, -7];
 _global.LDDF.ft.MIRROR["5048"] = true;
 _global.LDDF.ft.MAP["5049"] = [-15, -6];
 _global.LDDF.ft.MIRROR["5049"] = true;
