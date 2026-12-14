@@ -46,6 +46,7 @@ niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MO
 | Feature | Commun | Emplacement par jeu |
 |---|---|---|
 | 28 parchemins de sort à 10 000 kamas | `mods/sql/010-spell-scrolls.sql` | `dofus` : « Vendeur de parchemins », Astrub (4,-19), carte 7411 case 182 ; `flotte` : un marchand par île ; `temporix` : marchand de parchemins du Palais des Lacs (carte 10853) |
+| Poutch Ingball niveau 200, 50 000 PV | `mods/sql/040-poutch-200.sql`, `MOD_POUTCH_200` | Kanojedos, cartes 534 (case 167) et 2021 (case 316) ; dans `flotte`, ces cartes sont hors des îles |
 
 ## Volontairement propre à un jeu
 | Feature | Jeu | Raison |
