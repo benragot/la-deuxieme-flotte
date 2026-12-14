@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.fight.castable.closeCombat;
 
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.item.effect.WeaponEffect;
 import fr.quatrevieux.araknemu.game.item.type.Weapon;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
@@ -97,7 +98,9 @@ public final class CastableWeaponEffect implements SpellEffect {
         }
 
         if (critical && effect.canBeBoosted()) {
-            base += weapon.info().criticalBonus();
+            final int bonus = weapon.info().criticalBonus();
+
+            base += RadiantItemFactory.isRadiant(weapon) ? RadiantItemFactory.multiply(bonus) : bonus;
         }
 
         return Math.max(base * ability / 100, 1);

@@ -20,9 +20,12 @@
 package fr.quatrevieux.araknemu.game.fight.castable.closeCombat;
 
 import fr.quatrevieux.araknemu.data.world.entity.item.ItemTemplate;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTemplateRepository;
+import fr.quatrevieux.araknemu.data.world.repository.item.ItemTypeRepository;
 import fr.quatrevieux.araknemu.data.world.transformer.ItemEffectsTransformer;
 import fr.quatrevieux.araknemu.game.GameBaseCase;
 import fr.quatrevieux.araknemu.game.item.ItemService;
+import fr.quatrevieux.araknemu.game.item.RadiantItemFactory;
 import fr.quatrevieux.araknemu.game.item.type.Weapon;
 import fr.quatrevieux.araknemu.game.spell.SpellConstraints;
 import fr.quatrevieux.araknemu.game.spell.effect.area.CellArea;
@@ -178,6 +181,18 @@ class CastableWeaponTest extends GameBaseCase {
         assertEquals(0, weapon.criticalEffects().get(0).boost());
         assertEquals(0, weapon.criticalEffects().get(0).area().size());
         assertInstanceOf(CellArea.class, weapon.criticalEffects().get(0).area());
+    }
+
+    @Test
+    void criticalEffectOfRadiantWeapon() {
+        final RadiantItemFactory factory = new RadiantItemFactory(service, container.get(ItemTemplateRepository.class), container.get(ItemTypeRepository.class));
+        final CastableWeapon weapon = new CastableWeapon(100, (Weapon) factory.create(40));
+
+        // Radiant damage are 2-11, and the critical bonus is 5 * 1.5 = 8
+        assertEquals(2, weapon.effects().get(0).min());
+        assertEquals(11, weapon.effects().get(0).max());
+        assertEquals(10, weapon.criticalEffects().get(0).min());
+        assertEquals(19, weapon.criticalEffects().get(0).max());
     }
 
     @Test

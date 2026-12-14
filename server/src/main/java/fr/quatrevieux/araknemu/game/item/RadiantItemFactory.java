@@ -41,6 +41,7 @@ import java.util.Set;
  * - A bonus is a positive characteristic, or an initiative, prospection or pods bonus. Negative bonuses keep their
  *   (maximized, i.e. least bad) value
  * - Minimal and maximal damage of weapons are always multiplied by 1.5 (rounded up)
+ * - The critical hit bonus of weapons comes from the template : it is multiplied in fight, see CastableWeaponEffect
  * - The item receives the marker effect {@link Effect#RADIANT_ITEM}
  *
  * The radiant item is built from effects entries, so it is kept as is by the database, the exchange and the bank
@@ -160,7 +161,7 @@ public final class RadiantItemFactory {
     /**
      * Multiply by 1.5 and round up
      */
-    static int multiply(int value) {
+    public static int multiply(int value) {
         return (value * 3 + 1) / 2;
     }
 }

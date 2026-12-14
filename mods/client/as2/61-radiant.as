@@ -13,6 +13,8 @@
 //     (éventuellement déjà enveloppé par MOD_FRUITS) est chaîné pour tous les autres effets.
 //  4. ank.gapi.controls.Container#contentData (toutes les cases d'objets : inventaire, équipement porté, coffre,
 //     échange, concasseur) : étoile dorée dessinée en haut à droite de l'icône, la quantité étant en haut à gauche.
+//  5. dofus.datacenter.Item#criticalHitBonus (« Bonus coups critiques : +N » de la fenêtre d'objet) : x1,5 arrondi
+//     au-dessus, comme CastableWeaponEffect côté serveur ; la valeur vient du modèle, pas de l'exemplaire.
 // Non dorés : écran de fin de combat (le paquet GE ne porte que « modèle~quantité », donc l'objet créé n'a
 // aucun effet), liens d'objet dans le chat, infobulles de l'atelier (Craft/SecureCraft/CraftViewer) et de la
 // barre des bonbons (Buff), qui n'utilisent pas style.
@@ -50,6 +52,12 @@ _global.LDDF.register("radiant", function(loader)
       return _global.LDDF.radOrigStyle.apply(this, arguments);
    };
    I.addProperty("style", L.radStyle, null);
+   L.radOrigCritBonus = I.__get__criticalHitBonus;
+   I.addProperty("criticalHitBonus", function()
+   {
+      var bonus = _global.LDDF.radOrigCritBonus.call(this);
+      return _global.LDDF.radIsRadiant(this) && bonus > 0 ? Math.ceil(bonus * 1.5) : bonus;
+   }, null);
    T.getEffectText = function(id)
    {
       var n = Number(id);

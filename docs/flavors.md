@@ -357,7 +357,8 @@ Tout est activé par `flavors/temporix/flavor.env` ; défauts neutres ailleurs.
 Décisions de l'humain et règles non visibles dans les options :
 - Non retenu : titres, montiliers, nouvelles classes, percepteurs, hôtel de vente, arènes, cartes blanches, gâteau, quête des 6
   Dofus, Île de l'Ascension, panoplies Gélatineux/Ankarton, récompenses de fin.
-- Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi.
+- Rayonnant : malus à sa valeur la moins mauvaise, jamais multiplié ; dégâts min/max d'une arme multipliés aussi,
+  comme son bonus de coup critique (14/12 ; calculé en combat, donc valable pour les armes déjà obtenues).
   Possible aussi sur les équipements du butin normal du monstre.
 - Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4, 100 kamas par point de bouclier rendu au concasseur)` (13/12 : un familier à
   4 kamas rendait 200 points) ; un prix d'achat n'est jamais ≤ au prix
