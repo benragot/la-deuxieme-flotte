@@ -10,6 +10,7 @@ paths:
   - "scripts/make-flavor-client.sh"
   - "scripts/gen-*-as.py"
   - "scripts/as2-dis.py"
+  - "scripts/measure-smoothness.py"
   - "scripts/swf.py"
   - "client/**"
   - "mods/client/**"
@@ -101,7 +102,7 @@ Leçons :
 
 ## 60 FPS (`MOD_FPS60`, `scripts/patch-client-framerate.py`)
 
-- La cadence est celle de l'en-tête de `loader.swf` (20 d'origine). Les déplacements sont au temps réel (`Sprite#basicMove`,
+- La cadence est celle de l'en-tête de `loader.swf` (20 d'origine). Les déplacements avancent selon le temps réel (`Sprite#basicMove`,
   pas `min(dt, 50 ms)` : à 20 FPS les images de combat de plus de 50 ms les ralentissaient, d'où `MOD_FIGHT_SLOW_MOVE` ×0,75),
   mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`, option
   `--points`) vont ×3 : d'où le re-timing. Gfx de carte et interface sont laissés tels quels (plus rapides).
@@ -110,6 +111,12 @@ Leçons :
 - Originaux dans `clips.fps-orig/`. Re-timing (~4 min) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code
   du script et de `swf.py` + réglages + nom/taille des fichiers) ; supprimer le tampon pour forcer, `--restore` l'efface.
   `make unpatch-client` restaure aussi les animations.
+- **Les déplacements ne sont pas à 60 images/s** : `basicMove` est appelé par `ank.utils.CyclicTimer` (`_nInterval` = 40 ms), donc
+  la position change au plus 25 fois par seconde, à intervalles irréguliers (2 ou 3 images).
+- Mesurer la fluidité image par image, sans client : `python3 scripts/measure-smoothness.py` (numpy, sans `-I` ; usage en tête).
+  Au 14/12/2026 (60 = fluide, 20 = cadence d'origine), médianes : course des classes 58, des monstres 20 ; attaque 42 / 18 ; coup reçu
+  26 / 18. Monstres interpolés à l'essai : course 57, attaque 48, mort 50, coup reçu 32. La note ignore la vitesse : un sprite non
+  re-timé (1265, 1267, 1432, 1434…) paraît fluide parce qu'il joue 3 fois trop vite.
 - Mesurer les vrais FPS : `/console` puis `/fps` en jeu (`MOD_DEBUG_CONSOLE`).
 
 ## Téléportation par la carte (native, compte maître de jeu)

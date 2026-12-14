@@ -112,7 +112,7 @@ nom ne contient pas `_test`.
 - **Paquets bénins** : `Ak0` (`UndefinedPacketException` après `ATK0`), `Ag` (AskGift), `CWJ`/`CWV` (carte du monde) et `ScreenInfo`
   sont normaux avec le client 1.29.1, sans impact. Ne pas masquer globalement `UndefinedPacketException`.
 - **Python** : `python3 -I`, sauf les scripts à numpy ou Pillow (`recover_map_keys.py`, `build_flavor_worldmap.py`, `render_map.py`,
-  `render_gfx.py`) : **sans** `-I`.
+  `render_gfx.py`, `measure-smoothness.py`) : **sans** `-I`.
 - **Fichiers générés** (`flavors/*/sql/1*.sql`, `mods/sql/020-dungeons.sql`, `70-flavor-texts.as`, `58-item-ranges-data-NN.as`,
   `60-site-spells.as`, `docs/temporix-drops.md`, `docs/conversion-report.md`…) : modifier la source puis relancer le générateur nommé en tête du fichier.
 - **Worktree** : `client/`, `tools/`, `build/` n'existent que dans le checkout principal ; y pointer `CLIENT_DIR`, `CLIENT_BACKUP_DIR`,
