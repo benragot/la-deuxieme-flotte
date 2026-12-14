@@ -91,6 +91,9 @@ Leçons :
 - Le `GTM` vide les files d'actions du client (`Game#onTurnMiddle` → `clearAllNextActions`) : lignes de dégâts perdues et
   déplacement qui glisse au-delà de sa case si le tour s'enchaîne trop vite. Protégé des deux côtés : `MOD_FIGHT_TURN_SAFE`
   (`22-fight-turn-safe.as`, tampon du chat vidé à chaque `GTF/GTM/GTS`) et attente serveur (`serveur-java.md`, « Tours de combat »).
+- File d'actions (`26-fight-queue.as`) : `Pathfinding.pathFind` renvoie un chemin **sans** la case de départ (longueur = PM). Un `GA;0`
+  (refus du serveur) laissait le client natif « en cours » jusqu'à la fin du tour. Une doublure de test doit copier ces deux comportements.
+- Repère des clips `OverHead` / `Points` = celui de `gfx.container` (échelle = zoom de la carte), pas celui de la fenêtre.
 - Prix, sorts, plages de jets, textes d'objets : le client affiche **ses** données de langue, pas celles du serveur. Toute valeur
   changée côté serveur a son pendant client (`MOD_SITE_SPELLS`, `MOD_ITEM_RANGES`, `MOD_RESOURCE_SELL_PRICE`, `ft.IP`).
 - Fichiers générés : `60-site-spells.as` (`gen-site-spells-as.py`), `58-item-ranges-data-NN.as` (`gen-item-ranges-as.py`, depuis le seed).
