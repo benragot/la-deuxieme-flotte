@@ -5,7 +5,7 @@
    afterwards plays at that rate whatever its own header says. loader.swf, modules/core.swf and
    modules/soma.swf are set to --fps. Moves (Sprite#basicMove uses getTimer) and timers (setInterval)
    keep their speed.
-2. Re-timing (--retime): with k = fps / 20, every DefineSprite of clips/sprites/**.swf gets k frames for
+2. Re-timing (--retime): with k = fps / 20, every DefineSprite of clips/sprites/**.swf and clips/auras gets k frames for
    each original frame, so animations keep their duration (without it a running character takes k
    strides per step):
      * hold: the k-1 extra frames repeat the image (same 20 distinct images per second);
@@ -50,6 +50,7 @@ ORIGINAL_FPS = 20.0
 TARGET_FILES = ("loader.swf", "modules/core.swf", "modules/soma.swf")
 RETIME_DIR = "clips/sprites"
 BACKUP_DIR = "clips.fps-orig"
+AURA_DIR = "clips/auras"  # level 100 and 200 auras, re-timed like the sprites
 SPELL_DIR = "clips/spells"  # spell animations (icons/ excluded)
 PROGRESS_EVERY = 5.0  # seconds between two progress lines while re-timing
 SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay")  # spells
@@ -595,7 +596,7 @@ def main():
     ap.add_argument("--fps", type=float, default=60.0, help="target frame rate (default 60; 40 = x2)")
     ap.add_argument("--check", action="store_true", help="exit 1 if the client is not patched as asked")
     ap.add_argument("--restore", action="store_true", help="put the original 20 FPS and sprites back")
-    ap.add_argument("--retime", action="store_true", help=f"re-time {RETIME_DIR} (k = fps/20 frames each)")
+    ap.add_argument("--retime", action="store_true", help=f"re-time {RETIME_DIR} and {AURA_DIR} (k = fps/20 frames each)")
     ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111, or * for all")
     ap.add_argument("--spell-speed", type=float, default=1.0,
                     help=f"spell animations ({SPELL_DIR}/*.swf, played at --fps, i.e. fps/20 times faster than "
@@ -639,6 +640,7 @@ def main():
     if args.retime:
         names = "*" if args.interpolate == "*" else {n.strip() for n in args.interpolate.split(",") if n.strip()}
         wrong += retime_all(client, int(k), names, args.check)
+        wrong += retime_all(client, int(k), "*", args.check, folder=AURA_DIR)
     if args.spell_speed == 1.0 and not args.check:
         spell_backup = client / BACKUP_DIR / SPELL_DIR
         stamp_path(client, SPELL_DIR).unlink(missing_ok=True)

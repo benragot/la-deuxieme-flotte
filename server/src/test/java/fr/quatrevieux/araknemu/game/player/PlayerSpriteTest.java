@@ -101,6 +101,20 @@ class PlayerSpriteTest extends GameBaseCase {
     }
 
     @Test
+    void auraDependsOnLevel() throws SQLException {
+        GamePlayer player = gamePlayer();
+        PlayerSprite sprite = new PlayerSprite(new ExplorationPlayer(player));
+
+        assertEquals("", sprite.toString().split(";")[13]);
+
+        player.properties().experience().add(95886000 - player.properties().experience().current()); // level 100
+        assertEquals("1", sprite.toString().split(";")[13]);
+
+        player.properties().experience().add(7407232000L); // level 200
+        assertEquals("2", sprite.toString().split(";")[13]);
+    }
+
+    @Test
     void withOrientation() throws SQLException, ContainerException {
         ExplorationPlayer exploration = new ExplorationPlayer(gamePlayer());
 

@@ -109,11 +109,13 @@ Leçons :
 - `SPRITE_INTERPOLATE=*` : images intermédiaires calculées pour tous les sprites (avant le 14/12/2026 : les 12 classes seulement). Les
   remplacements de dessin ne sont pas interpolables (coup reçu). `gotoAndStop(_totalframes)` et les étiquettes restent valables après
   re-timing (pas d'interpolation de bouclage dans ces fichiers) ; seul `1058` (numéro d'image) et 32 sorts ne sont pas re-timés.
-- Originaux dans `clips.fps-orig/`. Re-timing (~10 min par client) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code
+- Originaux dans `clips.fps-orig/`. Re-timing (~10 min par client) sauté si `clips.fps-orig/clips_{sprites,auras,spells}.stamp` correspond (code
   du script et de `swf.py` + réglages + nom/taille des fichiers) ; supprimer le tampon pour forcer, `--restore` l'efface.
   `make unpatch-client` restaure aussi les animations.
 - Déplacements : `basicMove` est appelé par `ank.utils.CyclicTimer`, minuterie de 40 ms d'origine (25 pas par seconde) ;
   `MOD_SMOOTH_MOVE` (`23-smooth-move.as`) l'appelle à chaque image.
+- Auras (`clips/auras/1.swf` niveau 100, `2.swf` niveau 200) : re-timées aussi. Le serveur envoie le numéro (champ 14 de `GM`,
+  `PlayerSprite`) ; le client ne les montre que de face, à l'arrêt (`staticF`, direction 2), hors combat, option « Aura » cochée.
 - Mesurer la fluidité image par image, sans client : `python3 scripts/measure-smoothness.py` (numpy, sans `-I` ; usage en tête ;
   60 = fluide, 20 = cadence d'origine). Médianes classes / monstres : course 58 / 57, attaque 42 / 48, coup reçu 26 / 32, mort 48 / 51.
   La note ignore la vitesse : un sprite non re-timé paraît fluide parce qu'il joue 3 fois trop vite.

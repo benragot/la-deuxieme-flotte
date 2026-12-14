@@ -13,13 +13,14 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Parchemin d'une autre classe refusé au lieu d'être gâché | `ITEM_USE_CONDITIONS` |
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
-| 1 ou 2 défis par combat, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
+| 2 défis par combat, 3 en donjon, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
 | Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `temporix` : aussi par le Gardien de l'Infini, au Palais des Lacs ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
 
-Sans option (code commun) : banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
+Sans option (code commun) : aura des niveaux 100 et 200 (visible de face, à l'arrêt, hors combat ; `PlayerSprite`), banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
 
 ## Défis de combat (13/12)
-Nombre tiré au hasard (1 ou 2) parmi les défis **réalisables** avec les combattants présents (`PvmChallenge`) :
+2 défis par combat, 3 en donjon (salle = groupe avec téléportation de victoire, `WIN_FIGHT_TELEPORT_MAP_ID`), tirés au hasard parmi
+les défis **réalisables** avec les combattants présents (`PvmChallenge`) ; moins seulement si les combattants n'en permettent pas assez :
 - ordre croissant ou décroissant : niveaux de monstres différents ; cible désignée : au moins 2 monstres ;
 - garçons ou filles qui achèvent : les deux sexes dans l'équipe ; petits d'abord, mules : niveaux différents ;
 - un monstre par joueur : au moins autant de monstres que de joueurs ; défis d'équipe : jamais en solo ;

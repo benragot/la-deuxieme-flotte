@@ -109,6 +109,8 @@ public final class PlayerSprite implements Sprite {
         final Colors colors = exploration.player().spriteInfo().colors();
         final String accessories = exploration.player().spriteInfo().accessories().toString();
         final int restrictions = exploration.restrictions().toInt();
+        final int level = exploration.player().properties().experience().level();
+        final int aura = level >= 200 ? 2 : (level >= 100 ? 1 : 0); // File of clips/auras, only shown when the player faces the camera
         final String lastResult = constantPart;
 
         int newHash = 17 * id;
@@ -121,6 +123,7 @@ public final class PlayerSprite implements Sprite {
         newHash = 31 * newHash + colors.hashCode();
         newHash = 31 * newHash + accessories.hashCode();
         newHash = 31 * newHash + restrictions;
+        newHash = 31 * newHash + aura;
 
         if (lastResult != null && newHash == constPartHash) {
             return lastResult;
@@ -137,7 +140,7 @@ public final class PlayerSprite implements Sprite {
             ";" + // @todo alignment
             colors.toHexString(";") + ";" +
             accessories + ";" +
-            ";" + // @todo aura
+            (aura == 0 ? "" : aura) + ";" +
             ";;" + // @todo emote; emote timer
             ";;" + // @todo guild; guild emblem
             Integer.toString(restrictions, 36) + ";"

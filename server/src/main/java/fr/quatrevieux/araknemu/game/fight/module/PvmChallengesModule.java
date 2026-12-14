@@ -38,6 +38,7 @@ import fr.quatrevieux.araknemu.game.fight.map.BattlefieldCell;
 import fr.quatrevieux.araknemu.game.fight.map.FightCell;
 import fr.quatrevieux.araknemu.game.fight.state.ActiveState;
 import fr.quatrevieux.araknemu.game.fight.state.FightState;
+import fr.quatrevieux.araknemu.game.fight.team.MonsterGroupTeam;
 import fr.quatrevieux.araknemu.game.fight.turn.FightTurn;
 import fr.quatrevieux.araknemu.game.fight.turn.action.Action;
 import fr.quatrevieux.araknemu.game.fight.turn.action.cast.Cast;
@@ -71,7 +72,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Give one or two challenges to the players on each PvM fight.
+ * Give two challenges to the players on each PvM fight, three in dungeons.
  * Each completed challenge increases the experience and the drops of the fight.
  *
  * Only feasible challenges are given (see {@link PvmChallenge#feasible(PvmChallengeFacts)}).
@@ -132,7 +133,7 @@ public final class PvmChallengesModule implements FightModule {
     public void stateChanged(FightState newState) {
         // Wait for the end of the initialisation of the fight, so the client is ready to show the challenges
         if (enabled && newState instanceof ActiveState) {
-            start(select(new PvmChallengeFacts(fight)));
+            start(select(new PvmChallengeFacts(fight), isDungeon() ? 3 : 2));
         }
     }
 
@@ -235,22 +236,38 @@ public final class PvmChallengesModule implements FightModule {
     }
 
     /**
-     * Select one or two feasible challenges
+     * Only the groups of the dungeon rooms teleport the winners (to the next room)
      */
-    List<PvmChallenge> select(PvmChallengeFacts facts) {
-        final List<PvmChallenge> feasible = random.shuffle(
-            Arrays.stream(PvmChallenge.values()).filter(challenge -> challenge.feasible(facts)).collect(Collectors.toList())
-        );
-        final List<PvmChallenge> selected = new ArrayList<>();
-        final int count = random.rand(1, 2);
+    private boolean isDungeon() {
+        return fight.teams().stream()
+            .filter(MonsterGroupTeam.class::isInstance)
+            .anyMatch(team -> !((MonsterGroupTeam) team).group().winFightTeleportPosition().isNull())
+        ;
+    }
 
-        for (PvmChallenge challenge : feasible) {
-            if (selected.size() < count && selected.stream().allMatch(challenge::compatible)) {
-                selected.add(challenge);
+    /**
+     * Select feasible challenges. There can be less than requested if the fighters do not allow more compatible challenges
+     */
+    List<PvmChallenge> select(PvmChallengeFacts facts, int count) {
+        final List<PvmChallenge> feasible = Arrays.stream(PvmChallenge.values()).filter(challenge -> challenge.feasible(facts)).collect(Collectors.toList());
+        List<PvmChallenge> best = Collections.emptyList();
+
+        // The first challenges can exclude too many others (i.e. BARBARIAN) : try again with another order
+        for (int i = 0; i < 20 && best.size() < count; ++i) {
+            final List<PvmChallenge> selected = new ArrayList<>();
+
+            for (PvmChallenge challenge : random.shuffle(feasible)) {
+                if (selected.size() < count && selected.stream().allMatch(challenge::compatible)) {
+                    selected.add(challenge);
+                }
+            }
+
+            if (selected.size() > best.size()) {
+                best = selected;
             }
         }
 
-        return selected;
+        return best;
     }
 
     void start(List<PvmChallenge> challenges) {

@@ -20,6 +20,7 @@
 package fr.quatrevieux.araknemu.game.fight.module;
 
 import fr.quatrevieux.araknemu.data.constant.Characteristic;
+import fr.quatrevieux.araknemu.data.value.Position;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightBaseCase;
 import fr.quatrevieux.araknemu.game.fight.castable.FightCastScope;
@@ -39,11 +40,13 @@ import fr.quatrevieux.araknemu.game.fight.state.InitialiseState;
 import fr.quatrevieux.araknemu.game.fight.state.NullState;
 import fr.quatrevieux.araknemu.game.fight.state.PlacementState;
 import fr.quatrevieux.araknemu.game.fight.state.StatesFlow;
+import fr.quatrevieux.araknemu.game.fight.team.MonsterGroupTeam;
 import fr.quatrevieux.araknemu.game.fight.turn.action.cast.CastFailed;
 import fr.quatrevieux.araknemu.game.fight.turn.action.event.FightActionStarted;
 import fr.quatrevieux.araknemu.game.fight.turn.action.factory.ActionsFactory;
 import fr.quatrevieux.araknemu.game.fight.type.PvmType;
 import fr.quatrevieux.araknemu.game.handler.fight.ShowChallengeTarget;
+import fr.quatrevieux.araknemu.game.monster.group.MonsterGroup;
 import fr.quatrevieux.araknemu.game.spell.Spell;
 import fr.quatrevieux.araknemu.game.spell.SpellConstraints;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
@@ -54,6 +57,7 @@ import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -143,15 +147,27 @@ class PvmChallengesModuleTest extends FightBaseCase {
     }
 
     @Test
-    void shouldGiveOneOrTwoChallengesOnStart() throws Exception {
-        fight = createPvmFight();
+    void shouldGiveTwoChallengesOnStart() throws Exception {
+        assertEquals(2, challengesOnStart(createPvmFight()));
+    }
+
+    @Test
+    void shouldGiveThreeChallengesInDungeon() throws Exception {
+        final Fight dungeon = createPvmFight();
+        final Field field = MonsterGroup.class.getDeclaredField("winFightTeleportPosition");
+        field.setAccessible(true);
+        field.set(((MonsterGroupTeam) dungeon.team(1)).group(), new Position(10340, 125));
+
+        assertEquals(3, challengesOnStart(dungeon));
+    }
+
+    private long challengesOnStart(Fight fight) {
         fight.register(new PvmChallengesModule(fight, true));
         assertTrue(fight.state() instanceof PlacementState);
         requestStack.clear();
         fight.nextState();
 
-        final long count = requestStack.channel.getMessages().stream().filter(message -> message.toString().startsWith("Gd")).count();
-        assertTrue(count == 1 || count == 2);
+        return requestStack.channel.getMessages().stream().filter(message -> message.toString().startsWith("Gd")).count();
     }
 
     /**
@@ -182,22 +198,16 @@ class PvmChallengesModuleTest extends FightBaseCase {
         start();
 
         final PvmChallengeFacts facts = new PvmChallengeFacts(fight);
-        boolean one = false;
-        boolean two = false;
 
         for (int i = 0; i < 500; ++i) {
-            final List<PvmChallenge> selected = module.select(facts);
+            final List<PvmChallenge> selected = module.select(facts, 3);
 
+            assertEquals(3, selected.size());
             assertTrue(selected.stream().allMatch(challenge -> challenge.feasible(facts)));
-            one |= selected.size() == 1;
-            two |= selected.size() == 2;
-
-            if (selected.size() == 2) {
-                assertTrue(selected.get(0).compatible(selected.get(1)));
-            }
+            assertTrue(selected.get(0).compatible(selected.get(1)));
+            assertTrue(selected.get(0).compatible(selected.get(2)));
+            assertTrue(selected.get(1).compatible(selected.get(2)));
         }
-
-        assertTrue(one && two);
     }
 
     @Test
