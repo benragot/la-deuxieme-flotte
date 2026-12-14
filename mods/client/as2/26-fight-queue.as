@@ -66,6 +66,50 @@ _global.LDDF.register("fight-queue", function(loader)
       return p;
    };
    // Appelle obj.fn(args) comme si le joueur était déjà dans l'état prévu (appel synchrone)
+   // Lancers en attente comptés dans les limites du sort (par tour, par cible, délai de relance), sur des copies :
+   // renvoie les vrais compteurs, à remettre ensuite
+   Q.counters = ["_aSpellsCountByTurn", "_oSpellsCountByTurn_Counter", "_aSpellsCountByPlayer", "_oSpellsCountByPlayer_Counter", "_aSpellsDelay", "dispatchEvent"];
+   Q.countCasts = function(sm)
+   {
+      var old = new Object();
+      var i = 0;
+      while (i < this.counters.length)
+      {
+         var name = this.counters[i];
+         old[name] = sm[name];
+         if (name.charAt(1) == "a")
+         {
+            sm[name] = old[name].slice(0);
+         }
+         else if (name.charAt(1) == "o")
+         {
+            sm[name] = new Object();
+            for (var k in old[name])
+            {
+               sm[name][k] = old[name][k];
+            }
+         }
+         i++;
+      }
+      sm.dispatchEvent = function()
+      {
+      };
+      var all = this.items;
+      if (this.sent.type == 2 && this.sent.counted != true && this.busy())
+      {
+         all = [this.sent].concat(all);
+      }
+      i = 0;
+      while (i < all.length)
+      {
+         if (all[i].type == 2)
+         {
+            this.origAddLaunched.apply(sm, [{spell:all[i].spell, spriteOnID:all[i].target, remainingTurn:all[i].spell.delayBetweenLaunch}]);
+         }
+         i++;
+      }
+      return old;
+   };
    Q.under = function(obj, fn, args)
    {
       if (!this.canPlay() || !this.busy() && this.items.length == 0)
@@ -87,6 +131,8 @@ _global.LDDF.register("fight-queue", function(loader)
       }
       d._ap = p.ap;
       d._mp = p.mp;
+      var sm = api.datacenter.Player.SpellsManager;
+      var casts = this.countCasts(sm);
       try
       {
          r = fn.apply(obj, args);
@@ -94,6 +140,10 @@ _global.LDDF.register("fight-queue", function(loader)
       catch (e)
       {
          err = e;
+      }
+      for (var k in casts)
+      {
+         sm[k] = casts[k];
       }
       d._ap = old.ap;
       d._mp = old.mp;
@@ -130,7 +180,7 @@ _global.LDDF.register("fight-queue", function(loader)
       {
          var path = _global.ank.battlefield.utils.Pathfinding.pathFind(map, d.cellNum, a.cell, {bAllDirections:false, nMaxLength:d.MP});
          var s = path == null ? undefined : _global.ank.battlefield.utils.Compressor.compressPath(path);
-         if (s == undefined || map.getCellData(a.cell).spriteOnID != undefined)
+         if (s == undefined || path[path.length - 1].num != a.cell || map.getCellData(a.cell).spriteOnID != undefined)
          {
             this.drop("Actions en attente annulées : le chemin n'est plus libre.");
             return undefined;
@@ -182,12 +232,19 @@ _global.LDDF.register("fight-queue", function(loader)
       {
          var a = Q.next != undefined ? Q.next : {ap:0, mp:0};
          var d = _global.API.datacenter.Player.data;
-         Q.sent = {type:a.type, cell:a.cell, ap:a.ap, mp:a.mp, ap0:d.AP, mp0:d.MP};
+         Q.sent = {type:a.type, cell:a.cell, spell:a.spell, target:a.target, ap:a.ap, mp:a.mp, ap0:d.AP, mp0:d.MP};
       }
       Q.next = undefined;
       return Q.origSendActions.apply(this, arguments);
    };
    // Cases actives pendant ses propres actions (natif : INTERACTION_CELL_NONE jusqu'au GAF)
+   var SM = _global.dofus.managers.SpellsManager.prototype;
+   Q.origAddLaunched = SM.addLaunchedSpell;
+   SM.addLaunchedSpell = function()
+   {
+      _global.LDDF.fightQueue.sent.counted = true;
+      return _global.LDDF.fightQueue.origAddLaunched.apply(this, arguments);
+   };
    Q.origStart = A.onActionsStart;
    A.onActionsStart = function(sExtraData)
    {
@@ -264,6 +321,12 @@ _global.LDDF.register("fight-queue", function(loader)
       return P.InteractionsManager.calculatePath(g.mapHandler, num, true, true, false, P.canMoveInAllDirections);
    };
    // Occupant de la case dans l'état prévu (après un déplacement en attente, le joueur y sera)
+   // Case d'arrivée = fin du chemin, pas la case cliquée : vers une case fermée, le client s'arrête devant l'obstacle.
+   // Un chemin n'inclut pas la case de départ.
+   Q.move = function(p)
+   {
+      return {type:1, cell:p.length > 0 ? p[p.length - 1].num : _global.API.datacenter.Player.data.cellNum, ap:0, mp:p.length > 0 ? p.length : 0};
+   };
    Q.occupant = function(map, num)
    {
       return map.getCellData(num).spriteOnID;
@@ -285,16 +348,18 @@ _global.LDDF.register("fight-queue", function(loader)
       {
          if (!waiting)
          {
-            // Déplacement direct : seul son coût est noté (un chemin n'inclut pas la case de départ)
+            // Déplacement direct : seul son coût est noté
+            // Le client ignore un déplacement demandé moins de 800 ms après le précédent (CLICK_MIN_DELAY)
+            basics.gfx_lastActionTime = 0;
             var direct = basics.interactionsManager_path;
-            Q.next = {type:1, cell:mcCell.num, ap:0, mp:direct == undefined ? 0 : direct.length};
+            Q.next = Q.move(direct);
             var r = Q.origRelease.apply(this, arguments);
             Q.next = undefined;
             return r;
          }
          if (Q.under(Q, Q.path, [this, mcCell.num]) && basics.interactionsManager_path.length > 0)
          {
-            Q.push({type:1, cell:mcCell.num, ap:0, mp:basics.interactionsManager_path.length});
+            Q.push(Q.move(basics.interactionsManager_path));
          }
          delete basics.interactionsManager_path;
          return true;

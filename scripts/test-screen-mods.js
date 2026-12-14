@@ -56,4 +56,10 @@ assert.strictEqual(at(380), 100); assert.ok(s.depth < 100000);
 assert.strictEqual(at(325, 210), 100, "devant le bâtiment");
 at(325); now += 2000; wall._visible = false; tick(); assert.strictEqual(s._mcGfx._alpha, 100, "décor masqué (combat)");
 wall._visible = true; at(325); new G.ank.battlefield.SpriteHandler().setSpriteGhostView(true); assert.strictEqual(s._mcGfx._alpha, 100, "option native");
+// Carte pleine : 50 personnages en mouvement, 500 décors ; au plus 4 calculs par image, tous revus en moins d'une demi-seconde
+items = {}; for (let i = 0; i < 50; i++) items[i] = new Sprite(150, 250 + i, 280)._oData;
+let calls = 0; const ghost = G.LDDF.ghost, original = ghost.hiddenPoints; ghost.hiddenPoints = function () { calls++; return original.apply(this, arguments); };
+ghost.waiting = []; now += 2000; const seen = new Set();
+for (let f = 0; f < 30; f++) { calls = 0; now += 17; for (const k in items) items[k].mc._x += 1; tick(); assert.ok(calls <= 4); for (const k in items) if (items[k].mc._lddfT) seen.add(k); }
+assert.strictEqual(seen.size, 50);
 console.log("ok  transparence : seulement derrière la partie opaque du décor, retirée à la sortie");

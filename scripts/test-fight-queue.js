@@ -22,12 +22,12 @@ function setup() {
   const Game = { isFight: true, isRunning: true, isSpectator: false, interactionType: 1, setInteractionType(t) { this.interactionType = { move: 1, spell: 2, cc: 3 }[t]; } };
   const Basics = {};
   const Player = { data: me, ID: "1", isCurrentPlayer: true, RangeModerator: 0, canMoveInAllDirections: false, currentUseObject: null };
-  const pathFind = (m, a, b, o) => { if (Math.abs(b - a) > o.nMaxLength) return null; const r = []; for (let i = a; i != b; ) r.push(i += Math.sign(b - a)); return r; }; // sans la case de départ, comme le client
+  const pathFind = (m, a, b, o) => { if (Math.abs(b - a) > o.nMaxLength) return null; const r = []; for (let i = a; i != b; ) r.push({ num: (i += Math.sign(b - a)) }); return r; }; // sans la case de départ, comme le client
   Player.InteractionsManager = { setState: noop, calculatePath(m, cell, release) {
     if (cell == me.cellNum || map.getCellData(cell).spriteOnID !== undefined) return false;
     if (!release) Basics.interactionsManager_path = pathFind(m, me.cellNum, cell, { nMaxLength: me.MP });
     return release && Basics.interactionsManager_path != null; } };
-  Player.SpellsManager = {
+  Player.SpellsManager = { _aSpellsCountByTurn: [], _aSpellsCountByPlayer: [], _aSpellsDelay: [],
     checkCanLaunchSpell(id) { const ok = me.AP >= SPELLS[id].apCost; if (!ok) Basics.spellManager_errorMsg = "PA"; return ok; },
     checkCanLaunchSpellOnCell(m, s, c) { const d = Math.abs(c.num - me.cellNum); return d >= s.rangeMin && d <= s.rangeMax && this.checkCanLaunchSpell(s.ID); } };
   const DB = proto({
@@ -35,10 +35,11 @@ function setup() {
       if (Game.interactionType == 1) Player.InteractionsManager.calculatePath(map, mc.num, false);
       else Basics.gfx_canLaunch = Player.SpellsManager.checkCanLaunchSpellOnCell(map, Player.currentUseObject, map.getCellData(mc.num)); },
     onCellRelease(mc) {
-      if (Game.interactionType == 1) { if (Player.InteractionsManager.calculatePath(map, mc.num, true)) me.GameActionsManager.transmittingMove(1, [Basics.interactionsManager_path.join(",")]); return; }
+      if (Game.interactionType == 1) { if (Player.InteractionsManager.calculatePath(map, mc.num, true)) me.GameActionsManager.transmittingMove(1, [Basics.interactionsManager_path.map((c) => c.num).join(",")]); return; }
       if (Basics.gfx_canLaunch) me.GameActionsManager.transmittingOther(Game.interactionType == 2 ? 300 : 303, Game.interactionType == 2 ? [Player.currentUseObject.ID, mc.num] : [mc.num]);
       else if (Basics.spellManager_errorMsg) errors.push(Basics.spellManager_errorMsg);
       delete Basics.spellManager_errorMsg; Player.currentUseObject = null; Game.setInteractionType("move"); } });
+  const SM = proto({ addLaunchedSpell: noop });
   const GM = proto({ switchToSpellLaunch(s, isSpell) { Player.currentUseObject = s; Basics.gfx_canLaunch = false; Game.setInteractionType(isSpell ? "spell" : "cc"); } });
   const MS = proto({ click: noop });
   ms = new MS(); ms.currentTab = "Spells";
@@ -47,8 +48,8 @@ function setup() {
   B.api = gm.api = api; B.mapHandler = map; B.setInteraction = noop;
   G = { API: api,
     LDDF: { register: (n, fn) => fn(), addTicker: (n, fn) => ticks.push(fn) },
-    ank: { battlefield: { Constants: {}, utils: { Pathfinding: { pathFind }, Compressor: { compressPath: (p) => p.join(",") } } } },
-    dofus: { aks: { GameActions: Acts }, managers: { GameManager: GM },
+    ank: { battlefield: { Constants: {}, utils: { Pathfinding: { pathFind }, Compressor: { compressPath: (p) => p.map((c) => c.num).join(",") } } } },
+    dofus: { aks: { GameActions: Acts }, managers: { GameManager: GM, SpellsManager: SM },
       graphics: { battlefield: { DofusBattlefield: DB }, gapi: { controls: { MouseShortcuts: MS } } } } };
   for (const f of ["26-fight-queue.as", "27-self-cast.as"])
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../mods/client/as2", f), "utf8"),

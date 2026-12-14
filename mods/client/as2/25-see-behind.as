@@ -69,15 +69,15 @@ _global.LDDF.register("see-behind", function(loader)
       var h = Math.max(20, Math.min(90, mc._y - b.yMin));
       var w = Math.max(6, Math.min(24, (b.xMax - b.xMin) / 3));
       var front = new Array();
-      var i = 0;
-      while (i < this.tiles.length)
+      var i = this.tiles.length - 1;
+      while (i >= 0 && this.tiles[i].num > d.cellNum)   // triées par case : seulement celles de devant
       {
          var t = this.tiles[i];
-         if (t.num > d.cellNum && t.mc._visible && t.b.xMax > mc._x - w && t.b.xMin < mc._x + w && t.b.yMax > mc._y - h && t.b.yMin < mc._y)
+         if (t.mc._visible && t.b.xMax > mc._x - w && t.b.xMin < mc._x + w && t.b.yMax > mc._y - h && t.b.yMin < mc._y)
          {
             front.push(t);
          }
-         i++;
+         i--;
       }
       var n = 0;
       var p = 0;
@@ -125,49 +125,77 @@ _global.LDDF.register("see-behind", function(loader)
          }
       }
    };
+   // Un passage toutes les 50 ms, 4 personnages au plus par image : sur une carte pleine de monde le calcul s'étale
+   // au lieu de faire perdre des images.
+   G.waiting = new Array();
    G.update = function()
    {
       var now = getTimer();
       var g = _global.API.gfx;
-      if (now < this.next || g.bGhostView || !g._bMapBuild)
+      if (g.bGhostView || !g._bMapBuild)
       {
+         this.waiting = new Array();
          return undefined;
       }
-      this.next = now + 50;
-      if (this.tiles == undefined)
+      if (this.waiting.length == 0)
       {
-         this.readTiles(g);
-      }
-      var alpha = _global.ank.battlefield.Constants.GHOSTVIEW_SPRITE_ALPHA;
-      var items = _global.API.datacenter.Sprites.getItems();
-      var k;
-      for (k in items)
-      {
-         var d = items[k];
-         var mc = d.mc;
-         if (mc._mcGfx != undefined && d.allowGhostMode && d.isVisible)
+         if (now < this.next)
          {
-            // Immobile sur une carte inchangée : recalculé 1 fois par seconde (tuiles masquées, sprite chargé après coup)
-            if (mc._x != mc._lddfX || mc._y != mc._lddfY || mc._lddfV != this.version || !(now < mc._lddfT))
-            {
-               mc._lddfX = mc._x;
-               mc._lddfY = mc._y;
-               mc._lddfV = this.version;
-               mc._lddfT = now + 1000;
-               var n = this.hiddenPoints(g, mc, d);
-               // Entrée à 3 points, sortie à 1 : pas de clignotement au bord d'un décor
-               if (mc._lddfGhost ? n <= 1 : n >= 3)
-               {
-                  this.toggle(mc, !mc._lddfGhost);
-               }
-            }
-            // Sprite redessiné (monture, équipement) : son opacité est revenue à 100
-            if (mc._lddfGhost && mc._mcGfx._alpha > alpha)
-            {
-               mc.setAlpha(alpha);
-            }
+            return undefined;
+         }
+         this.next = now + 50;
+         if (this.tiles == undefined)
+         {
+            this.readTiles(g);
+         }
+         var items = _global.API.datacenter.Sprites.getItems();
+         for (var k in items)
+         {
+            this.waiting.push(items[k]);
          }
       }
+      var left = 4;
+      while (left > 0 && this.waiting.length > 0)
+      {
+         if (this.check(g, this.waiting.pop(), now))
+         {
+            left--;
+         }
+      }
+   };
+   // Renvoie vrai si le calcul a été fait (immobile sur une carte inchangée : 1 fois par seconde, tuiles masquées ou sprite chargé après coup)
+   G.check = function(g, d, now)
+   {
+      var mc = d.mc;
+      if (mc._mcGfx == undefined || !d.allowGhostMode || !d.isVisible)
+      {
+         return false;
+      }
+      var alpha = _global.ank.battlefield.Constants.GHOSTVIEW_SPRITE_ALPHA;
+      // Sprite redessiné (monture, équipement) : son opacité est revenue à 100
+      if (mc._lddfGhost && mc._mcGfx._alpha > alpha)
+      {
+         mc.setAlpha(alpha);
+      }
+      if (mc._x == mc._lddfX && mc._y == mc._lddfY && mc._lddfV == this.version && now < mc._lddfT)
+      {
+         return false;
+      }
+      mc._lddfX = mc._x;
+      mc._lddfY = mc._y;
+      mc._lddfV = this.version;
+      mc._lddfT = now + 1000;
+      var n = this.hiddenPoints(g, mc, d);
+      // Entrée à 3 points, sortie à 1 : pas de clignotement au bord d'un décor
+      if (mc._lddfGhost ? n <= 1 : n >= 3)
+      {
+         this.toggle(mc, !mc._lddfGhost);
+         if (mc._lddfGhost && mc._mcGfx._alpha > alpha)
+         {
+            mc.setAlpha(alpha);
+         }
+      }
+      return true;
    };
 
    var S = _global.ank.battlefield.mc.Sprite.prototype;
