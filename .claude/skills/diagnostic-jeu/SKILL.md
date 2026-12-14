@@ -26,9 +26,8 @@ Pièges déjà connus, à lire selon le symptôme : `client-flash.md`, `serveur-
 make status
 grep -nE "ERROR|WARN|Exception" logs/server.log | tail -30
 ```
-Si besoin des paquets : demander à l'humain l'autorisation de redémarrer en debug, puis
-`make stop` et lancer `./scripts/start-server.sh --debug` **en arrière-plan** ; l'humain reproduit ;
-lire `server/logs/network-debug.log` autour du moment (Recv `<<` = client, Send `>>` = serveur).
+Paquets de jeu, combats compris : toujours enregistrés, lire `server/logs/game.log` du checkout principal autour du
+moment (Recv `<<` = client, Send `>>` = serveur ; jours passés : `zgrep` sur `server/logs/AAAA-MM/game-*.log.gz`).
 Ignorer les paquets bénins listés dans `CLAUDE.md` (`Ak0`, `Ag`, `CWJ`, `CWV`, `ScreenInfo`).
 
 ## 3. Remonter au code

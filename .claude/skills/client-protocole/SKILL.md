@@ -12,7 +12,7 @@ Lire `.claude/rules/protocole-scripts.md`. Base existante : `scripts/dofusbot/ne
 Ne pas deviner le format d'un paquet. Deux sources :
 - le code Araknemu : parseur `network/game/in/**` (format attendu) et `network/game/out/**` (`toString()` des
   paquets envoyés) ;
-- une capture réelle : l'humain joue avec le serveur en `--debug`, on lit `server/logs/network-debug.log`.
+- une capture réelle : l'humain joue, on lit `server/logs/game.log`.
 
 ## 2. Écrire le script
 - Fichier `scripts/<nom>.py`, docstring avec usage, arguments `utilisateur mot_de_passe` par défaut `test test`.

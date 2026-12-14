@@ -27,8 +27,8 @@ Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre s
 - Compte de test : `test` / `test`. Ne pas modifier le personnage de l'humain (« Agygu ») dans un script
   qui agit (déplacement, combat, achat) : créer/utiliser un personnage de test dédié.
 - `Ak0`, `Ag`, `CWJ`, `CWV`, `ScreenInfo` sans effet = normal.
-- Pour voir ce que le vrai client envoie : `make debug` puis lire `server/logs/network-debug.log`
-  (Recv `<<` / Send `>>`). C'est la référence pour reproduire un flux.
+- Pour voir ce que le vrai client envoie : lire `server/logs/game.log`, toujours actif
+  (Recv `<<` / Send `>>` ; connexion au realm : `make debug` et `network-debug.log`). C'est la référence pour reproduire un flux.
 - Un script de smoke sort avec code 0/1 et une ligne `OK : …` / `ÉCHEC : …` lisible.
 - Bot (`scripts/bot.py` + paquet `scripts/dofusbot/`) : compte `bot`/`bot` (créé en base si absent), Cra
   « Bot-Cra » créé par `AA`. Python système 3.9 : `from __future__ import annotations` obligatoire pour `int | None`.

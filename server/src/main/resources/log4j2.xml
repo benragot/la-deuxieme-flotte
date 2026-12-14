@@ -88,7 +88,8 @@
         </Console>
     </Appenders>
     <Loggers>
-        <Logger name="fr.quatrevieux.araknemu.game.GameService">
+        <!-- DEBUG : paquets de jeu (combats compris) dans logs/game.log. Pas RealmService : ses paquets contiennent le mot de passe. -->
+        <Logger name="fr.quatrevieux.araknemu.game.GameService" level="DEBUG">
             <AppenderRef ref="game" level="TRACE" />
         </Logger>
         <Logger name="fr.quatrevieux.araknemu.realm.RealmService">
@@ -98,7 +99,7 @@
             <AppenderRef ref="admin" level="INFO" />
         </Logger>
         <Root level="INFO">
-            <AppenderRef ref="STDOUT" level="TRACE"/>
+            <AppenderRef ref="STDOUT" level="INFO"/>
             <AppenderRef ref="errors" level="ERROR" />
         </Root>
     </Loggers>

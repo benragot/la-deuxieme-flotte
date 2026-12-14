@@ -4,7 +4,7 @@ Leçons tirées de la première session (jalons 0 à 3). Elles complètent les g
 
 ## Preuves avant action
 - Un bug signalé « en jeu » se diagnostique avec trois sources réelles : `logs/server.log` (ou `server/logs/`),
-  `server/logs/network-debug.log` (`make debug` / `start-server.sh --debug`), et le code Java du handler concerné.
+  `server/logs/game.log` (tous les paquets de jeu, combats compris ; jours passés : `server/logs/AAAA-MM/game-*.log.gz`), et le code Java du handler concerné.
   Pas de correctif « au feeling ».
 - Avant d'annoncer un résultat chiffré (« 147 clés récupérables »), **valider sur un échantillon par la vraie
   chaîne** (ex. déchiffrer avec `decrypt_map_data` + checksum, booter le serveur). Leçon : un test de jeu de
