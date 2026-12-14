@@ -40,6 +40,9 @@ ENV
 }
 
 write_units() {
+    # Java installé ci-dessus, pas une version plus ancienne déjà présente sur la machine
+    local java_home; java_home=$(ls -d /usr/lib/jvm/java-{17,21}-openjdk-* 2>/dev/null | head -1 || true)
+    [[ -x "$java_home/bin/java" ]] || die "Java introuvable dans /usr/lib/jvm"
     cat > /etc/systemd/system/dofus.service <<UNIT
 [Unit]
 Description=Serveur Dofus
@@ -50,6 +53,7 @@ Requires=mariadb.service
 [Service]
 User=dofus
 EnvironmentFile=$ENV_FILE
+Environment=JAVA_HOME_17=$java_home
 ExecStart=$ROOT/scripts/start-server.sh
 Restart=always
 RestartSec=5
