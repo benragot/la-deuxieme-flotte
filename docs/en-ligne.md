@@ -1,0 +1,51 @@
+# Jouer en ligne avec des amis
+
+Deux commandes sur le Mac : une pour le serveur, une pour le zip à donner aux amis. Essayé avec 50 joueurs à la fois.
+
+## 1. Louer le serveur
+Un petit serveur Linux (« VPS »), système **Ubuntu 24.04** (22.04 marche aussi ; Debian 12 devrait, non essayé), **2 Go de mémoire**,
+1 ou 2 processeurs, 20 Go de disque. L'hébergeur donne une adresse (ex. `203.0.113.7`) et un accès `root`. Choisir la connexion par **clé SSH** : sans clé,
+le mot de passe est demandé à chaque étape. S'il propose un pare-feu, ouvrir les ports TCP **22, 4444 et 5555**, rien d'autre.
+
+## 2. Installer (et plus tard mettre à jour) le serveur
+Dans le dossier du projet, avec le jeu voulu actif (`make use F=temporix`, ou `FLAVOR=temporix` devant la commande) :
+```bash
+./scripts/deploy-server.sh root@203.0.113.7
+```
+La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Le serveur redémarre seul après
+un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas envoyés : chacun repart de zéro.
+
+| Commande (après `./scripts/deploy-server.sh root@…`) | Effet |
+|---|---|
+| `compte pierre` ou `compte pierre unMotDePasse` | crée le compte, ou change son mot de passe (tiré au hasard si absent) |
+| `comptes` | liste des comptes et personnages |
+| `mj pierre` / `joueur pierre` | donne / retire les droits de maître de jeu (téléportation par la carte) |
+| `status`, `logs`, `restart`, `stop`, `start` | état et joueurs connectés, messages, redémarrer, arrêter, démarrer |
+| `sauvegarde` | sauvegarde immédiate (sinon chaque nuit ; 14 gardées dans `/var/backups/dofus`) |
+
+Pas d'inscription libre : seuls les comptes créés ici peuvent entrer. Le client 1.29 envoie le mot de passe presque en clair :
+en prendre un qui ne sert nulle part ailleurs. Le compte `test` n'existe pas sur ce serveur.
+
+## 3. Donner le client aux amis
+```bash
+./scripts/package-client.sh 203.0.113.7
+```
+Crée `build/<jeu>-client.zip` (environ 260 Mo), à faire passer directement aux amis. C'est le client d'Ankama : ne pas le publier
+(ni site, ni dépôt GitHub, qui est public). Chacun décompresse, puis :
+
+| Système | Installer et jouer |
+|---|---|
+| Windows | double-clic sur `Jouer.bat` |
+| Mac | dans le Terminal : `sh ~/Downloads/Dofus-TemporiX/jouer.sh` |
+| Linux (PC 64 bits) | `sh jouer.sh` ; s'il manque des bibliothèques, la commande à taper est affichée |
+
+Le premier lancement télécharge le lecteur chez Adobe et vérifie sa signature (empreinte sous Linux). Après une mise à jour qui change le client
+(mods, textes, sorts), refaire le zip et le redonner.
+
+Pour jouer soi-même sur le serveur en ligne depuis le Mac du projet : utiliser aussi ce zip ; `make temporix` reste sur le serveur local.
+
+## Comment c'est vérifié
+- `.github/workflows/en-ligne.yml` (GitHub Actions, à chaque changement de ces scripts) : `scripts/test-deploy.sh` installe sur Ubuntu 22.04 et
+  24.04, crée un compte et un personnage, met à jour, tue le serveur ; et lance les lanceurs du client sous Linux, Mac et Windows avec
+  un faux client (celui d'Ankama ne peut pas y être).
+- Charge : 20 robots (`scripts/bot.py run`) en même temps sur un serveur de test ; mémoire : voir plus bas.

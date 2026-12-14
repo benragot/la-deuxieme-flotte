@@ -40,6 +40,8 @@ Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre s
   `GE…` fin, puis renvoyer `GC1` + `GI` pour revenir en exploration. Équipe d'un sprite de combat = dernier champ non vide.
 - Banque : `DC<id PNJ>` -> `DQ318…|259;…` -> `DR318|259` -> `DV` + `ECK5` -> `EMO+<objet>|<qté>` -> `EV`.
 - `net.select_or_create` renvoie aussi le paquet `ASK` (niveau, inventaire) : le transmettre à `Bot.on_packet`.
+- Charge : `scripts/test-load.py` (usage en tête) lance N robots sur un serveur de **test** ; 50 robots de niveau 60 ont révélé des joueurs bloqués à la
+  sortie des maisons d'Astrub (case d'arrivée fermée, `ValidateWalkable`). Créer les robots serveur **arrêté** (`--prepare`).
 - Répondre `GT` à chaque `GTR` en combat, sinon 4 s d'attente par tour.
 - Un téléport ne part qu'en **fin** de déplacement : arrivé sur un déclencheur, il faut en sortir puis y revenir. Case praticable =
   `movement > 1`.

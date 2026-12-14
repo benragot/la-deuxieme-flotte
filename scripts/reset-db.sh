@@ -14,7 +14,7 @@ echo "==> Flavor $FLAVOR ($FLAVOR_TITLE) : base $DB_NAME"
 
 SEED="${SEED:-$ROOT/build/seed-araknemu.sql}"
 SCHEMA="$SERVER/resources/db/000-init_mysql.sql"
-TEST_USER="${TEST_USER:-test}"
+TEST_USER="${TEST_USER-test}"   # vide = aucun compte de test (serveur en ligne : scripts/server-linux.sh)
 TEST_PASS="${TEST_PASS:-test}"
 TEST_PERMISSIONS="${TEST_PERMISSIONS:-1}"   # 1 = ACCESS : maître de jeu (téléportation par la carte, console)
 
@@ -76,7 +76,7 @@ done
 echo "==> Mise à niveau (tables et état des quêtes)"
 "$ROOT/scripts/migrate-db.sh"
 
-if [[ $KEEP_PLAYERS == 0 ]]; then
+if [[ $KEEP_PLAYERS == 0 && -n "$TEST_USER" ]]; then
 echo "==> Compte de test '$TEST_USER'"
 mariadb "$DB_NAME" <<SQL
 INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
@@ -91,5 +91,5 @@ done
 if [[ $KEEP_PLAYERS == 1 ]]; then
     echo "OK : données de jeu rechargées dans $DB_NAME (comptes et personnages conservés)"
 else
-    echo "OK : base $DB_NAME prête (compte $TEST_USER / $TEST_PASS)"
+    echo "OK : base $DB_NAME prête${TEST_USER:+ (compte $TEST_USER / $TEST_PASS)}"
 fi

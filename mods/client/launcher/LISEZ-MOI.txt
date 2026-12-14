@@ -1,0 +1,7 @@
+1. Décompresse tout le fichier zip dans un dossier à toi.
+2. Lance le jeu (le premier lancement télécharge le lecteur, 10 à 16 Mo) :
+   - Windows : double-clic sur Jouer.bat
+     (si un écran bleu apparaît : « Informations complémentaires » puis « Exécuter quand même »)
+   - Mac et Linux : ouvre un terminal, tape   sh   puis un espace, fais glisser le fichier jouer.sh dedans, Entrée.
+3. Si une petite fenêtre demande d'enregistrer des données : accepte.
+4. Entre le nom de compte et le mot de passe reçus.

@@ -1,0 +1,74 @@
+# Vérifie ce qui ne peut pas l'être sur le Mac du projet : installation du serveur sous Linux, lanceurs du client sous les trois systèmes.
+name: en-ligne
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/en-ligne.yml, scripts/server-linux.sh, scripts/deploy-server.sh, scripts/start-server.sh, scripts/env.sh,
+            scripts/reset-db.sh, scripts/migrate-db.sh, server/config.ini.example, 'mods/client/launcher/**']
+permissions:
+  contents: read
+
+jobs:
+  serveur:
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-22.04, ubuntu-24.04]}
+    runs-on: ${{ matrix.os }}
+    env: {FLAVOR: temporix}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17, cache: maven, cache-dependency-path: server/pom.xml}
+      - name: Données de jeu et serveur
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/StarLoco/StarLoco-Game reference/starloco-game
+          git -C reference/starloco-game checkout -q 038dd961
+          python3 -I scripts/convert_starloco.py | tail -3
+          (cd server && mvn -q -B package -DskipTests '-P!checkerframework')
+      - name: Accès SSH root à cette machine, comme à un serveur loué
+        run: |
+          sudo systemctl stop mysql 2>/dev/null || true
+          sudo apt-get install -y -qq openssh-server >/dev/null; sudo systemctl start ssh
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          sudo mkdir -p /root/.ssh; sudo tee /root/.ssh/authorized_keys < ~/.ssh/id_ed25519.pub >/dev/null; sudo chmod 600 /root/.ssh/authorized_keys
+          ssh-keyscan -H 127.0.0.1 >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Installation, compte, entrée en jeu
+        run: ./scripts/test-deploy.sh root@127.0.0.1
+
+  client:
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-24.04, macos-latest, windows-latest]}
+    runs-on: ${{ matrix.os }}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Faux client (un SWF vide), dans un dossier avec espace et accent
+        run: |
+          mkdir -p "jeu été/client"; cp mods/client/launcher/* "jeu été/"
+          printf 'FWS\x08\x15\x00\x00\x00\x08\x00\x00\x14\x01\x00\x40\x00\x00\x00' > "jeu été/client/loader.swf"
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          cd "jeu été"
+          sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb >/dev/null
+          sh jouer.sh --installer
+          cat ~/.macromedia/Flash_Player/#Security/FlashPlayerTrust/dofus-amis.cfg
+          export DISPLAY=:9; Xvfb :9 & sleep 2; sh jouer.sh; sleep 5; pgrep -a flashplayer
+      - name: Mac
+        if: runner.os == 'macOS'
+        run: |
+          cd "jeu été"; sh jouer.sh --installer
+          cat ~/Library/Preferences/Macromedia/Flash\ Player/#Security/FlashPlayerTrust/dofus-amis.cfg
+          codesign -dv "lecteur/Flash Player.app"; test ! -e lecteur/tmp
+      - name: Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd "jeu été"
+          call Jouer.bat -Installer < nul || exit 1
+          type "%APPDATA%\Macromedia\Flash Player\#Security\FlashPlayerTrust\dofus-amis.cfg"
+          call Jouer.bat < nul || exit 1
+          ping -n 6 127.0.0.1 > nul
+          tasklist /fi "imagename eq flashplayer.exe" | find "flashplayer"

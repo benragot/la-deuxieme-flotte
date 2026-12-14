@@ -79,6 +79,7 @@ make patch-client | unpatch-client     # correctifs et mods du client (docs/clie
 make flavor-client                     # crée et patche le client du jeu actif
 make gm                                # compte test maître de jeu (téléportation par double-clic sur la carte)
 FLAVOR=flotte DB_NAME=araknemu_flotte_test ./scripts/test-server.sh start|stop 14444   # serveur de TEST isolé (jeu = port + 1111)
+./scripts/deploy-server.sh root@IP | package-client.sh IP   # serveur en ligne et zip du client pour les amis (docs/en-ligne.md)
 python3 -I scripts/bot.py run --fights 10   # bot autonome (make bot-run FIGHTS=…)
 head -60 scripts/<outil>               # usage complet des autres outils (pas --help : plusieurs le prennent pour un lancement)
 ```

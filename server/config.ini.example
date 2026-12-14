@@ -12,15 +12,15 @@ password.defaultHash = argon2, plain
 ; Base de la flavor active (flavors/<nom>/flavor.env, exportée par scripts/start-server.sh)
 realm.type = mysql
 realm.host = 127.0.0.1
-realm.user = araknemu_clean
-realm.password = araknemu_clean
+realm.user = ${DB_USER:-araknemu_clean}
+realm.password = ${DB_PASSWORD:-araknemu_clean}
 realm.dbname = ${DB_NAME:-araknemu_clean}
 realm.poolSize = 8
 
 game.type = mysql
 game.host = 127.0.0.1
-game.user = araknemu_clean
-game.password = araknemu_clean
+game.user = ${DB_USER:-araknemu_clean}
+game.password = ${DB_PASSWORD:-araknemu_clean}
 game.dbname = ${DB_NAME:-araknemu_clean}
 game.poolSize = 8
 
@@ -50,7 +50,8 @@ player.item.dofusLinked = ${DOFUS_LINKED:-false}
 ; Concasseur (briser des équipements en runes) et modèle du Bouclier de l'Infini (0 = désactivé)
 player.crusher.enabled = ${CRUSHER:-false}
 player.infinityShield.item = ${INFINITY_SHIELD_ITEM:-0}
-server.ip = 127.0.0.1
+; Adresse donnée aux clients pour rejoindre le jeu : IP publique sur un serveur distant (scripts/server-linux.sh)
+server.ip = ${SERVER_IP:-127.0.0.1}
 server.timezone = Europe/Paris
 id = 1
 

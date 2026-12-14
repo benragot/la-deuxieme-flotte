@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Serveur en ligne (Debian 12+ ou Ubuntu 22.04+, 2 Go de mémoire). S'exécute SUR le serveur, en root ; depuis le Mac, tout
+# passe par scripts/deploy-server.sh, qui envoie le projet dans /opt/dofus et lance ces mêmes commandes.
+#   install                          installe ou met à jour (comptes et personnages conservés) et démarre
+#   start | stop | restart | status | logs
+#   compte <nom> [mot de passe]      crée un compte, ou change son mot de passe (aléatoire si absent)
+#   comptes                          liste des comptes
+#   mj <nom> | joueur <nom>          donne ou retire les droits de maître de jeu
+#   sauvegarde                       sauvegarde la base (faite aussi chaque nuit ; 14 gardées dans /var/backups/dofus)
+set -euo pipefail
+ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+die() { echo "ERREUR : $*" >&2; exit 1; }
+[[ "$(uname -s)" == Linux && $EUID == 0 ]] || die "à lancer en root sur le serveur Linux (depuis le Mac : scripts/deploy-server.sh)"
+CMD="${1:-}"; shift || true
+
+install_packages() {
+    command -v apt-get >/dev/null || die "système non géré : il faut Debian ou Ubuntu"
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    local java=openjdk-17-jre-headless
+    [[ -n "$(apt-cache policy $java | sed -n 's/.*Candidate: [^(]/&/p')" ]] || java=openjdk-21-jre-headless   # Debian 13
+    apt-get install -y -qq "$java" mariadb-server argon2 lsof python3 >/dev/null
+    systemctl enable -q --now mariadb
+}
+
+write_env() {
+    [[ "${SERVER_IP:-}" =~ ^[A-Za-z0-9.-]+$ ]] || die "SERVER_IP (adresse publique du serveur) absente ou invalide"
+    [[ "${FLAVOR:-}" =~ ^[a-z0-9-]+$ && -f "$ROOT/flavors/$FLAVOR/flavor.env" ]] || die "jeu inconnu : ${FLAVOR:-}"
+    local password
+    password="$(sed -n 's/^DB_PASSWORD=//p' "$ENV_FILE" 2>/dev/null || true)"
+    (umask 077; cat > "$ENV_FILE.new" <<ENV
+FLAVOR=$FLAVOR
+SERVER_IP=$SERVER_IP
+DB_PASSWORD=${password:-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')}
+JAVA_MEMORY=-Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError
+ENV
+    )
+    mv "$ENV_FILE.new" "$ENV_FILE"
+}
+
+write_units() {
+    cat > /etc/systemd/system/dofus.service <<UNIT
+[Unit]
+Description=Serveur Dofus
+After=network-online.target mariadb.service
+Wants=network-online.target
+Requires=mariadb.service
+
+[Service]
+User=dofus
+EnvironmentFile=$ENV_FILE
+ExecStart=$ROOT/scripts/start-server.sh
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    cat > /etc/systemd/system/dofus-backup.service <<UNIT
+[Unit]
+Description=Sauvegarde du serveur Dofus
+
+[Service]
+Type=oneshot
+ExecStart=$ROOT/scripts/server-linux.sh sauvegarde
+UNIT
+    cat > /etc/systemd/system/dofus-backup.timer <<UNIT
+[Unit]
+Description=Sauvegarde du serveur Dofus chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 05:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+    systemctl daemon-reload
+    systemctl enable -q dofus.service
+    systemctl enable -q --now dofus-backup.timer
+}
+
+wait_ready() {
+    echo -n "Démarrage"
+    for _ in $(seq 1 180); do
+        if systemctl is-active -q dofus && lsof -nP -iTCP:4444 -sTCP:LISTEN >/dev/null && lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null; then
+            echo " OK : serveur prêt sur $SERVER_IP (ports 4444 et 5555)"; return; fi
+        echo -n .; sleep 1
+    done
+    echo; journalctl -u dofus -n 30 --no-pager >&2; die "le serveur n'a pas démarré"
+}
+
+backup() {
+    mkdir -p -m 700 "$BACKUPS"
+    local file; file="$BACKUPS/$DB_NAME-$(date +%Y%m%d-%H%M%S).sql.gz"
+    (umask 077; mariadb-dump --single-transaction "$DB_NAME" | gzip > "$file.tmp")
+    mv "$file.tmp" "$file"
+    ls -1t "$BACKUPS/$DB_NAME"-*.sql.gz | tail -n +15 | xargs -r rm --
+    find "$ROOT/server/logs" -name '*.gz' -mtime +14 -delete 2>/dev/null || true
+    echo "Sauvegarde : $file"
+}
+
+if [[ "$CMD" == install ]]; then
+    install_packages
+    write_env
+else
+    [[ -f "$ENV_FILE" ]] || die "serveur pas encore installé"
+fi
+# Lu ligne par ligne, comme systemd : JAVA_MEMORY contient des espaces
+while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
+# shellcheck source=/dev/null
+source "$ROOT/scripts/env.sh"
+
+account_name() { [[ "${1:-}" =~ ^[A-Za-z0-9_-]{3,20}$ ]] || die "nom de compte : 3 à 20 lettres, chiffres, - ou _"; }
+
+case "$CMD" in
+install)
+    id -u dofus >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin dofus
+    mkdir -p "$SERVER/logs"; chown -R dofus: "$SERVER/logs"
+    # start-server.sh complète config.ini (sync-config.sh) : le fichier et son dossier restent à root, déjà complets
+    cp "$SERVER/config.ini.example" "$SERVER/config.ini"
+    systemctl stop dofus 2>/dev/null || true
+    # Aucun compte = base neuve, ou première installation interrompue : on repart de zéro sans rien perdre
+    if [[ "$(mariadb -N "$DB_NAME" -e 'SELECT COUNT(*) FROM ACCOUNT' 2>/dev/null || echo 0)" -gt 0 ]]; then
+        backup
+        "$ROOT/scripts/reset-db.sh" --no-convert --keep-players >/dev/null
+    else
+        TEST_USER= "$ROOT/scripts/reset-db.sh" --no-convert >/dev/null
+    fi
+    # Connexion locale sans mot de passe de l'utilisateur système « dofus », pour migrate-db.sh au démarrage
+    mariadb -e "CREATE USER IF NOT EXISTS 'dofus'@'localhost' IDENTIFIED VIA unix_socket; GRANT ALL ON \`$DB_NAME\`.* TO 'dofus'@'localhost'"
+    write_units
+    if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then ufw allow 4444/tcp >/dev/null; ufw allow 5555/tcp >/dev/null; fi
+    systemctl restart dofus
+    wait_ready ;;
+start|restart) systemctl "$CMD" dofus; wait_ready ;;
+stop) systemctl stop dofus; echo "Serveur arrêté" ;;
+status)
+    systemctl --no-pager -n 0 status dofus || true
+    echo "Joueurs connectés : $(ss -Htn state established '( sport = :5555 )' | wc -l)"
+    free -h | head -2 ;;
+logs) journalctl -u dofus -n 100 --no-pager ;;
+compte)
+    account_name "${1:-}"; password="${2:-$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')}"
+    [[ "$password" =~ ^[A-Za-z0-9_.-]{6,50}$ ]] || die "mot de passe : 6 à 50 lettres, chiffres, . - ou _"
+    hash="$(printf %s "$password" | argon2 "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" -id -t 4 -k 65536 -p 8 -e)"
+    mariadb "$DB_NAME" -e "INSERT INTO ACCOUNT (USERNAME, PASSWORD, PSEUDO, PERMISSIONS, QUESTION, ANSWER)
+        VALUES ('$1', '$hash', '$1', 0, 'DELETE?', 'DELETE') ON DUPLICATE KEY UPDATE PASSWORD = '$hash'"
+    echo "Compte prêt : $1 / $password" ;;
+comptes) mariadb -t "$DB_NAME" -e "SELECT USERNAME compte, IF(PERMISSIONS, 'oui', '') maitre_de_jeu,
+        (SELECT GROUP_CONCAT(PLAYER_NAME) FROM PLAYER P WHERE P.ACCOUNT_ID = A.ACCOUNT_ID) personnages FROM ACCOUNT A" ;;
+mj) account_name "${1:-}"; "$ROOT/scripts/set-account-permissions.sh" "$1" 1 ;;
+joueur) account_name "${1:-}"; "$ROOT/scripts/set-account-permissions.sh" "$1" 0 ;;
+sauvegarde) backup ;;
+*) sed -n '2,11p' "$0"; exit 2 ;;
+esac

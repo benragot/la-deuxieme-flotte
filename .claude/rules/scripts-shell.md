@@ -24,3 +24,6 @@ paths:
 - `start-server.sh` appelle `sync-config.sh` (toute clé de `config.ini.example` absente de `config.ini` est insérée **dans sa section**,
   jamais écrasée : en fin de fichier elle tombait dans `[admin]` et le serveur l'ignorait) et `migrate-db.sh` (idempotent).
 - `start-client.sh` vide le cache de langue, commun à tous les jeux, quand le client est fermé.
+- `scripts/server-linux.sh`, `env.sh`, `start-server.sh`, `reset-db.sh`, `migrate-db.sh` tournent aussi sous Linux (serveur en ligne, `docs/en-ligne.md`) :
+  pas de `sed -i ''`, `cp -c`, `open` dans ces fichiers. Archive faite sur le Mac : `COPYFILE_DISABLE=1`, sinon des `._x.sql` sont exécutés.
+- Test shell : `! commande` n'arrête pas un script `set -e` ; écrire `if commande; then … exit 1; fi`.

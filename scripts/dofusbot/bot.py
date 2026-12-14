@@ -266,7 +266,7 @@ class Bot:
             raise net.ProtocolError("position du personnage absente des sprites (GM)")
 
     def occupied(self, except_ids=()) -> set[int]:
-        return {cell for sid, (cell, _, _) in self.sprites.items() if sid not in except_ids}
+        return {cell for sid, (cell, t, _) in self.sprites.items() if sid not in except_ids and t < 0}  # un joueur (type > 0) ne bloque pas
 
     def move_to(self, goal: int, allow_occupied_goal: bool = False) -> bool:
         """Chemin A* vers goal, confirmation serveur (GA<id>;1;…) puis acquittement GKK<id>.

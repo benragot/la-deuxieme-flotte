@@ -35,6 +35,6 @@ export_server_options() {
     for var in $(sed -n -E 's/^[^;#]*=.*\$\{([A-Z_]+):-.*/\1/p' "$SERVER/config.ini.example" | sort -u); do
         [[ -n "${!var+x}" ]] || continue
         export "${var?}"
-        SERVER_OPTIONS+=" $var=${!var}"
+        [[ "$var" == DB_PASSWORD ]] || SERVER_OPTIONS+=" $var=${!var}"   # affichées dans les logs
     done
 }
