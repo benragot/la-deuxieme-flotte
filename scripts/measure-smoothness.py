@@ -14,8 +14,8 @@ Chaque animation est posée dans un SWF jetable qui dure N images, rendu par ffd
              tout le mouvement 1 image sur 3 = 20. Une accélération normale ne coûte presque rien (fenêtre courte).
   nouvelles : part des images différentes de la précédente, x 60.
   gel : plus longue suite d'images identiques entre deux mouvements, en ms.
-walk* / run* donnent deux lignes : le corps seul, puis le corps qui avance à l'écran comme dans le jeu. Le client déplace les
-personnages par une minuterie de 40 ms (ank.utils.CyclicTimer._nInterval), pas à chaque image : --move-interval la simule.
+walk* / run* donnent deux lignes : le corps seul, puis le corps qui avance à l'écran, à chaque image (MOD_SMOOTH_MOVE=1).
+Sans ce mod, le client avance par une minuterie de 40 ms (ank.utils.CyclicTimer) : --move-interval 40 la simule.
 
 Limites : ffdec n'exécute pas le code. Les sorts dont des particules bougent par script sont signalés « code » (ces particules
 ne sont pas mesurées). La cadence réelle de l'ordinateur ne l'est pas non plus : /console puis /fps en jeu.
@@ -225,7 +225,7 @@ def main():
     ap.add_argument("--ffdec", type=Path, default=os.environ.get("FFDEC_JAR", ROOT / "tools/ffdec/ffdec-cli.jar"))
     ap.add_argument("--out", type=Path, help="dossier du rapport index.html")
     ap.add_argument("--max-frames", type=int, default=90, help="images rendues au plus par animation (90 = 1,5 s)")
-    ap.add_argument("--move-interval", type=float, default=40, help="ms entre deux pas d'un déplacement (0 = chaque image)")
+    ap.add_argument("--move-interval", type=float, default=0, help="ms entre deux pas d'un déplacement (0 = chaque image)")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
     if args.self_test:

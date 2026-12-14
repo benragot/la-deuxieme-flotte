@@ -26,6 +26,8 @@ Depuis un worktree, pointer vers le checkout principal :
 | `FIX_CHAT_SCROLL` | 1 | correctif du chat qui remonte en haut |
 | `FIX_SPRITE_GHOSTS` | 1 | copies figées d'un monstre affichées loin de lui (sprites 1089, 1460, 1507, 1632, 9001, 9077) |
 | `MOD_FPS60` | 1 | 60 FPS : en-tête de loader/core/soma, sprites re-timés ×3 et interpolés, chiffres de dégâts recalés (pièges : `.claude/rules/client-flash.md`) |
+| `SPRITE_INTERPOLATE` | * | sprites dont les images intermédiaires sont calculées : `*` = tous (personnages, monstres, montures), ou une liste (`10,11`) |
+| `MOD_SMOOTH_MOVE` | 1 | déplacements à chaque image au lieu de toutes les 40 ms, même vitesse (`23-smooth-move.as`) |
 | `SPELL_ANIM_SPEED` | 0.85 | animations de sorts 15 % plus lentes (1 = vitesse 60 FPS) ; particules par code et 32 sorts à scripts inchangés |
 | `MOD_FIGHT_SLOW_MOVE` / `FIGHT_MOVE_FACTOR` | 1 / 0.75 | déplacements en combat 25 % plus lents |
 | `MOD_DEBUG_CONSOLE` | 1 | `/console` puis `/fps` en jeu pour tout compte (diagnostic local) |

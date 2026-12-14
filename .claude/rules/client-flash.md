@@ -106,17 +106,17 @@ Leçons :
   pas `min(dt, 50 ms)` : à 20 FPS les images de combat de plus de 50 ms les ralentissaient, d'où `MOD_FIGHT_SLOW_MOVE` ×0,75),
   mais les timelines (sprites, sorts) et le code `onEnterFrame` (chiffres de dégâts `ank.battlefield.mc.Points`, option
   `--points`) vont ×3 : d'où le re-timing. Gfx de carte et interface sont laissés tels quels (plus rapides).
-- `--interpolate` : les 24 sprites des 12 classes, gfx = classe×10 + sexe. Gain modeste : ~15 % des changements sont des
-  remplacements de dessin, non interpolables. ~35 sprites et 32 sorts à scripts de frames ne sont pas re-timés.
-- Originaux dans `clips.fps-orig/`. Re-timing (~4 min) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code
+- `SPRITE_INTERPOLATE=*` : images intermédiaires calculées pour tous les sprites (avant le 14/12/2026 : les 12 classes seulement). Les
+  remplacements de dessin ne sont pas interpolables (coup reçu). `gotoAndStop(_totalframes)` et les étiquettes restent valables après
+  re-timing (pas d'interpolation de bouclage dans ces fichiers) ; seul `1058` (numéro d'image) et 32 sorts ne sont pas re-timés.
+- Originaux dans `clips.fps-orig/`. Re-timing (~10 min par client) sauté si `clips.fps-orig/clips_{sprites,spells}.stamp` correspond (code
   du script et de `swf.py` + réglages + nom/taille des fichiers) ; supprimer le tampon pour forcer, `--restore` l'efface.
   `make unpatch-client` restaure aussi les animations.
-- **Les déplacements ne sont pas à 60 images/s** : `basicMove` est appelé par `ank.utils.CyclicTimer` (`_nInterval` = 40 ms), donc
-  la position change au plus 25 fois par seconde, à intervalles irréguliers (2 ou 3 images).
-- Mesurer la fluidité image par image, sans client : `python3 scripts/measure-smoothness.py` (numpy, sans `-I` ; usage en tête).
-  Au 14/12/2026 (60 = fluide, 20 = cadence d'origine), médianes : course des classes 58, des monstres 20 ; attaque 42 / 18 ; coup reçu
-  26 / 18. Monstres interpolés à l'essai : course 57, attaque 48, mort 50, coup reçu 32. La note ignore la vitesse : un sprite non
-  re-timé (1265, 1267, 1432, 1434…) paraît fluide parce qu'il joue 3 fois trop vite.
+- Déplacements : `basicMove` est appelé par `ank.utils.CyclicTimer`, minuterie de 40 ms d'origine (25 pas par seconde) ;
+  `MOD_SMOOTH_MOVE` (`23-smooth-move.as`) l'appelle à chaque image.
+- Mesurer la fluidité image par image, sans client : `python3 scripts/measure-smoothness.py` (numpy, sans `-I` ; usage en tête ;
+  60 = fluide, 20 = cadence d'origine). Médianes classes / monstres : course 58 / 57, attaque 42 / 48, coup reçu 26 / 32, mort 48 / 51.
+  La note ignore la vitesse : un sprite non re-timé paraît fluide parce qu'il joue 3 fois trop vite.
 - Mesurer les vrais FPS : `/console` puis `/fps` en jeu (`MOD_DEBUG_CONSOLE`).
 
 ## Téléportation par la carte (native, compte maître de jeu)

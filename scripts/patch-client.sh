@@ -27,11 +27,9 @@ if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scro
 # Avant le 60 FPS, qui régénère les sprites (une seule fois de plus quand ce correctif vient d'être appliqué).
 if flag FIX_SPRITE_GHOSTS; then python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR"
 else python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR" --restore; fi
-# Sprites des 12 classes (gfx = classe x 10 + sexe : 10,11 Féca ... 110,111 Sacrieur, 120,121 Pandawa) : interpolés.
-CLASS_SPRITES=10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100,101,110,111,120,121
 if flag MOD_FPS60; then
-    step "Animations à 60 images/s (3 à 5 minutes la 1re fois, puis sautée tant que rien n'a changé)"
-    python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$CLASS_SPRITES" \
+    step "Animations à 60 images/s (environ 10 minutes la 1re fois, puis sautée tant que rien n'a changé)"
+    python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$(value SPRITE_INTERPOLATE)" \
         --points --points-slowdown 1.5 --points-size 22 --spell-speed "$(value SPELL_ANIM_SPEED)"
 else python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --restore; fi
 if flag MOD_FIGHT_SLOW_MOVE; then

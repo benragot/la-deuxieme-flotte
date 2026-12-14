@@ -9,7 +9,7 @@
    each original frame, so animations keep their duration (without it a running character takes k
    strides per step):
      * hold: the k-1 extra frames repeat the image (same 20 distinct images per second);
-     * interpolation (--interpolate 10,11,...,120,121 = sprite file names; patch-client.sh passes the 12 classes): the extra frames are NEW images
+     * interpolation (--interpolate "*" for all, or sprite file names: 10,11; mods.env: SPRITE_INTERPOLATE): the extra frames are NEW images
        for every part that is only moved/rotated/scaled/recoloured between two frames (PlaceObject2
        move tags): translation, axis lengths and angles, colour transform are interpolated
        on a Catmull-Rom curve through the neighbouring frames. Parts that
@@ -17,7 +17,7 @@
        (no script on it) is interpolated towards the first one.
    Frame scripts stay on the first copy of their frame; frame labels stay valid; ActionGotoFrame
    (n -> k(n-1)+1) and numeric GotoFrame2 arguments are remapped. Files whose scripts use frame
-   numbers otherwise (_totalframes, _currentframe, gotoAndStop/gotoAndPlay methods, stream sound)
+   numbers otherwise (spells: _totalframes, _currentframe, gotoAndStop/gotoAndPlay; sprites: SKIP_SPRITES; stream sound)
    are left untouched and reported.
    Originals are kept in client/clips.fps-orig/ (output is always regenerated from them: idempotent).
 
@@ -52,7 +52,10 @@ RETIME_DIR = "clips/sprites"
 BACKUP_DIR = "clips.fps-orig"
 SPELL_DIR = "clips/spells"  # spell animations (icons/ excluded)
 PROGRESS_EVERY = 5.0  # seconds between two progress lines while re-timing
-SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay")
+SKIP_MARKERS = (b"_totalframes", b"_currentframe", b"gotoAndStop", b"gotoAndPlay")  # spells
+# Sprites: all 35 files using these names were read (14/12/2026); only this one passes a frame number, the others use
+# gotoAndStop(_totalframes) or a frame label, which stay valid.
+SKIP_SPRITES = ("1058.swf",)
 
 # --------------------------------------------------------------------------------------------- SWF
 
@@ -251,9 +254,9 @@ class Stats:
         self.skipped = []
 
 
-def retime_sprite(body, k, interpolate, stats):
+def retime_sprite(body, k, interpolate, stats, wrap=True):
     """DefineSprite body -> new body with k frames per original frame (k int, or float: see
-    frame_start), or None if unsafe."""
+    frame_start), or None if unsafe. wrap=False: the last frame stays as is (scripts stop on it)."""
     sid, count = struct.unpack("<HH", body[:4])
     frames, cur = [], []
     for code, hs, bs, ln in swf.iter_tags(body, 4, len(body)):
@@ -327,7 +330,7 @@ def retime_sprite(body, k, interpolate, stats):
 
     out = bytearray(body[:2] + struct.pack("<H", frame_start(len(frames), k)))
     last = len(frames) - 1
-    loops = not any(code == 12 for code, _, _ in frames[last])
+    loops = wrap and not any(code == 12 for code, _, _ in frames[last])
     for i, fr in enumerate(frames):
         n = frame_start(i + 1, k) - frame_start(i, k)
         for code, raw, tb in fr:
@@ -365,15 +368,16 @@ def retime_sprite(body, k, interpolate, stats):
 
 def retime_swf(raw, k, interpolate, stats, name, root=False):
     sig, version, body = swf.read_swf(raw)
-    if any(m in body for m in SKIP_MARKERS):
+    if any(m in body for m in SKIP_MARKERS) if root else Path(name).name in SKIP_SPRITES:
         stats.skipped.append(f"{name}: frame numbers used by scripts")
         return None
+    wrap = b"_totalframes" not in body
     start = swf.rate_offset(body) + 4
     out = bytearray(body[:start])
     changed = False
     for code, hs, bs, ln in swf.iter_tags(body):
         if code == 39:
-            new = retime_sprite(body[bs:bs + ln], k, interpolate, stats)
+            new = retime_sprite(body[bs:bs + ln], k, interpolate, stats, wrap)
             if new is not None:
                 out += swf.tag(39, new, force_long=True)
                 changed = True
@@ -435,8 +439,7 @@ def retime_all(client, k, interpolate_names, check, folder=RETIME_DIR, recursive
         rel = path.relative_to(client)
         backup = backup_root / rel
         source = backup.read_bytes() if backup.exists() else path.read_bytes()
-        interp = ((interpolate_names == "*" or path.stem in interpolate_names)
-                  and path.parent == client / folder)
+        interp = interpolate_names == "*" or (path.stem in interpolate_names and path.parent == client / folder)
         if check:
             if not backup.exists() or path.read_bytes() == source:
                 continue  # never re-timed, or left untouched on purpose (reported when patching)
@@ -593,7 +596,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 1 if the client is not patched as asked")
     ap.add_argument("--restore", action="store_true", help="put the original 20 FPS and sprites back")
     ap.add_argument("--retime", action="store_true", help=f"re-time {RETIME_DIR} (k = fps/20 frames each)")
-    ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111")
+    ap.add_argument("--interpolate", default="", help="sprite files to interpolate, e.g. 110,111, or * for all")
     ap.add_argument("--spell-speed", type=float, default=1.0,
                     help=f"spell animations ({SPELL_DIR}/*.swf, played at --fps, i.e. fps/20 times faster than "
                          "original): 0.85 = 15 %% slower; frames interpolated (1.0 = untouched)")
@@ -634,7 +637,7 @@ def main():
         wrong += patch_points(client, int(k) if k == int(k) else k, args.points_slowdown, args.points_size,
                               check=args.check)
     if args.retime:
-        names = {n.strip() for n in args.interpolate.split(",") if n.strip()}
+        names = "*" if args.interpolate == "*" else {n.strip() for n in args.interpolate.split(",") if n.strip()}
         wrong += retime_all(client, int(k), names, args.check)
     if args.spell_speed == 1.0 and not args.check:
         spell_backup = client / BACKUP_DIR / SPELL_DIR
