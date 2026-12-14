@@ -47,5 +47,6 @@ Pour jouer soi-même sur le serveur en ligne depuis le Mac du projet : utiliser 
 ## Comment c'est vérifié
 - `.github/workflows/en-ligne.yml` (GitHub Actions, à chaque changement de ces scripts) : `scripts/test-deploy.sh` installe sur Ubuntu 22.04 et
   24.04, crée un compte et un personnage, met à jour, tue le serveur ; et lance les lanceurs du client sous Linux, Mac et Windows avec
-  un faux client (celui d'Ankama ne peut pas y être).
-- Charge : 20 robots (`scripts/bot.py run`) en même temps sur un serveur de test ; mémoire : voir plus bas.
+  un faux client (celui d'Ankama ne peut pas y être) qui doit réussir à se connecter, depuis un dossier avec espace et accent.
+- Charge (`scripts/test-load.py`, sur le Mac) : 50 robots pendant 30 minutes, 3351 combats, 5 coupures brutales ; 0 erreur, réponse du serveur
+  en 2 ms au pire, environ 500 Mo de mémoire. Sur un serveur loué, le réseau ajoute son propre délai.

@@ -37,7 +37,7 @@ if args.prepare:   # serveur arrêté : il garde les personnages en mémoire
         sys.exit("Serveur de test lancé : l'arrêter d'abord")
     xp = db.query("SELECT EXPERIENCE FROM PLAYER_XP WHERE PLAYER_LEVEL = 60")[0][0]
     # Cartes d'Astrub avec des monstres, réparties entre les robots
-    maps = [int(m) for m, in db.query("SELECT DISTINCT M.id FROM maps M JOIN MAP_TRIGGER T ON T.MAP_ID = M.id WHERE M.SUBAREA_ID = 95 ORDER BY M.id")]
+    maps = [int(m) for m, in db.query("SELECT DISTINCT M.id FROM maps M JOIN MONSTER_GROUP_POSITION T ON T.MAP_ID = M.id WHERE M.SUBAREA_ID = 95 ORDER BY M.id")]
     rng = random.Random(1)
     for name in names:
         user = db.sql_str(f"charge{name}")

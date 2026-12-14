@@ -344,6 +344,7 @@ class Bot:
             route = self.world.route(self.map.id, self.cell, goals, banned)
             if not route:
                 self.log(f"  aucune route depuis {self.map.id} (case {self.cell})")
+                time.sleep(1)   # l'appelant réessaie : sans pause, 10 Go de journal en 30 min
                 return False
             trig = route[0]
             if self.take_trigger(trig):

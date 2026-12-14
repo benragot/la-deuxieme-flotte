@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/en-ligne.yml, scripts/server-linux.sh, scripts/deploy-server.sh, scripts/start-server.sh, scripts/env.sh,
-            scripts/reset-db.sh, scripts/migrate-db.sh, server/config.ini.example, 'mods/client/launcher/**']
+            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, server/config.ini.example, 'mods/client/launcher/**']
 permissions:
   contents: read
 
@@ -15,6 +15,7 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-22.04, ubuntu-24.04]}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     env: {FLAVOR: temporix}
     steps:
       - uses: actions/checkout@v5
@@ -41,34 +42,30 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-24.04, macos-latest, windows-latest]}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v5
-      - name: Faux client (un SWF vide), dans un dossier avec espace et accent
+      - name: Faux client (il ouvre une connexion, comme le vrai), dans un dossier avec espace et accent
         run: |
-          mkdir -p "jeu été/client"; cp mods/client/launcher/* "jeu été/"
-          printf 'FWS\x08\x15\x00\x00\x00\x08\x00\x00\x14\x01\x00\x40\x00\x00\x00' > "jeu été/client/loader.swf"
+          mkdir -p "jeu été/client" "interdit"; cp mods/client/launcher/* "jeu été/"
+          PY=$(command -v python3 || command -v python); $PY scripts/test-launcher.py swf "jeu été/client/loader.swf"
+          cp "jeu été/client/loader.swf" interdit/
       - name: Linux
         if: runner.os == 'Linux'
         run: |
-          cd "jeu été"
           sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb >/dev/null
-          sh jouer.sh --installer
-          cat ~/.macromedia/Flash_Player/#Security/FlashPlayerTrust/dofus-amis.cfg
-          export DISPLAY=:9; Xvfb :9 & sleep 2; sh jouer.sh; sleep 5; pgrep -a flashplayer
+          export DISPLAY=:9; Xvfb :9 2>/dev/null & sleep 2; export DISPLAY=:9
+          sh "jeu été/jouer.sh" --installer
+          python3 scripts/test-launcher.py attend oui & sleep 1; sh "jeu été/jouer.sh"; wait $!
+          pkill flashplayer; "jeu été/lecteur/flashplayer" "$PWD/interdit/loader.swf" & python3 scripts/test-launcher.py attend non
       - name: Mac
         if: runner.os == 'macOS'
         run: |
-          cd "jeu été"; sh jouer.sh --installer
-          cat ~/Library/Preferences/Macromedia/Flash\ Player/#Security/FlashPlayerTrust/dofus-amis.cfg
-          codesign -dv "lecteur/Flash Player.app"; test ! -e lecteur/tmp
+          sh "jeu été/jouer.sh" --installer; test ! -e "jeu été/lecteur/tmp"
+          python3 scripts/test-launcher.py attend oui & P=$!; sleep 1; sh "jeu été/jouer.sh"; wait $P
       - name: Windows
         if: runner.os == 'Windows'
-        shell: cmd
         run: |
-          cd "jeu été"
-          call Jouer.bat -Installer < nul || exit 1
-          type "%APPDATA%\Macromedia\Flash Player\#Security\FlashPlayerTrust\dofus-amis.cfg"
-          call Jouer.bat < nul || exit 1
-          ping -n 6 127.0.0.1 > nul
-          tasklist /fi "imagename eq flashplayer.exe" | find "flashplayer"
+          (cd "jeu été"; cmd //c "Jouer.bat -Installer" < /dev/null)
+          python scripts/test-launcher.py attend oui & P=$!; sleep 2; (cd "jeu été"; cmd //c Jouer.bat < /dev/null); wait $P

@@ -256,7 +256,7 @@ _global.LDDF.register("fight-queue", function(loader)
       }
       return _global.LDDF.fightQueue.origStart.apply(this, arguments);
    };
-   // GA;0 = action refusée par le serveur : le client natif restait « en cours » jusqu'à la fin du tour
+   // GA;0 = action refusée par le serveur : la suite prévue n'a plus de sens. Le clear() est une sécurité : sur un refus simple le client se libère seul
    Q.origActions = A.onActions;
    A.onActions = function(sExtraData)
    {

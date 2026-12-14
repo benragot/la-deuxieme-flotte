@@ -43,11 +43,13 @@ Linux)
 *) echo "Système non géré : sous Windows, double-clique sur Jouer.bat" >&2; exit 1 ;;
 esac
 
-# Autorise ce dossier, et lui seul, à se connecter au serveur
-mkdir -p "$TRUST"; printf '%s/client/\n' "$DIR" > "$TRUST/dofus-amis.cfg"
+# Autorise ce dossier, et lui seul, à se connecter au serveur (avec BOM : sinon un chemin accentué, « Téléchargements », est mal lu)
+mkdir -p "$TRUST"; printf '\357\273\277%s/client/\n' "$DIR" > "$TRUST/dofus-amis.cfg"
+# Sur Mac, le lecteur compare les accents sous forme décomposée
+[ "$(uname -s)" != Darwin ] || printf '%s/client/\n' "$DIR" | iconv -f UTF-8 -t UTF-8-MAC >> "$TRUST/dofus-amis.cfg"
 [ "${1:-}" != --installer ] || { echo "Prêt. Pour jouer : sh jouer.sh"; exit 0; }
 # Copie des textes du jeu, refaite au lancement : périmée, elle affiche « undefined »
-if ! pgrep -i "flash.\{0,1\}player" >/dev/null; then
+if ! pgrep -i "flash.?player" >/dev/null; then
     find "$CONF/#SharedObjects" -path '*/localhost/*' \( -name ANKLANGSO.sol -o -name 'ANKXTRASO*.sol' \) -type f -delete 2>/dev/null || true
 fi
 case "$APP" in

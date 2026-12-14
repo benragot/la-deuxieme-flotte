@@ -27,3 +27,6 @@ paths:
 - `scripts/server-linux.sh`, `env.sh`, `start-server.sh`, `reset-db.sh`, `migrate-db.sh` tournent aussi sous Linux (serveur en ligne, `docs/en-ligne.md`) :
   pas de `sed -i ''`, `cp -c`, `open` dans ces fichiers. Archive faite sur le Mac : `COPYFILE_DISABLE=1`, sinon des `._x.sql` sont exécutés.
 - Test shell : `! commande` n'arrête pas un script `set -e` ; écrire `if commande; then … exit 1; fi`.
+- Lanceurs des amis (`mods/client/launcher/`), vérifiés avec le vrai lecteur Adobe : le fichier FlashPlayerTrust doit être en UTF-8 **avec BOM**
+  (sinon un chemin accentué, « Téléchargements », bloque la connexion), et sur Mac les accents y sont sous forme décomposée (`UTF-8-MAC`).
+  Windows : pas de `Start-Process -ArgumentList` (espace ajouté après le chemin, le jeu ne s'ouvre pas) mais `& $app $loader`.

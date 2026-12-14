@@ -31,5 +31,6 @@ try {
         Get-ChildItem -LiteralPath $cache -Recurse -File |
             Where-Object { $_.FullName -match '\\localhost\\' -and $_.Name -match '^(ANKLANGSO|ANKXTRASO.*)\.sol$' } | Remove-Item -Force
     }
-    Start-Process -FilePath $app -ArgumentList ('"' + $loader + '"')
+    # Pas Start-Process : il ajoute un espace après le chemin, et le lecteur n'ouvre alors pas le jeu
+    & $app $loader
 } catch { Write-Host "ERREUR : $_" -ForegroundColor Red; exit 1 }

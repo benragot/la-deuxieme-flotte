@@ -106,7 +106,7 @@ backup() {
     (umask 077; mariadb-dump --single-transaction "$DB_NAME" | gzip > "$file.tmp")
     mv "$file.tmp" "$file"
     ls -1t "$BACKUPS/$DB_NAME"-*.sql.gz | tail -n +15 | xargs -r rm --
-    find "$ROOT/server/logs" -name '*.gz' -mtime +14 -delete 2>/dev/null || true
+    find "$ROOT/server/logs" -name '*.gz' -mtime +7 -delete 2>/dev/null || true
     echo "Sauvegarde : $file"
 }
 
