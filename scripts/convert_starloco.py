@@ -74,6 +74,10 @@ NOT_SELF = 2  # SpellEffectTarget.NOT_SELF
 # -3 PM pendant 2 tours) ne tue que les invocations ; le glyphe du Kaskargo, posé sous ses pieds, l'épargne.
 SPELL_TARGET_FIXES = {823: "2;8;0;2", 946: "2;2;2;2;2"}
 
+# PA / PM ajoutés par StarLoco à des objets qui n'en donnent pas en Dofus Rétro (fiches solomonk.fr, 14/12 ; autres effets
+# identiques) : {objet: effet retiré}, 6f = +PA, 80 = +PM. Exemplaires déjà possédés : scripts/migrate-db.sh (même liste).
+FAKE_ITEM_EFFECTS = {6988: "6f", 8270: "6f", 8272: "80", 8277: "6f", 8280: "6f", 8283: "6f", 8284: "6f", 8366: "6f"}
+
 # Salles du Chêne Mou : StarLoco y met les versions « Irascible » (991, 992), bouche-trous à 200 PV et sans stats.
 # Vraies salles de Dofus Rétro (xixou.io/guides/donjons/donjon-du-chene-mou) : versions normales (253, 651).
 DUNGEON_ROOMS = {
@@ -959,6 +963,9 @@ def main() -> int:
         if iid in learn_spell:
             effects = f"25c#0#0#{learn_spell[iid]:x}#0d0+0"
             s.fix("parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604")
+        if iid in FAKE_ITEM_EFFECTS:
+            effects = ",".join(e for e in effects.split(",") if not e.startswith(FAKE_ITEM_EFFECTS[iid] + "#"))
+            s.fix("PA ou PM absent de Dofus Rétro retiré")
         if iid <= 0:
             s.drop("id <= 0"); continue
         if client_items is not None and iid not in client_items:

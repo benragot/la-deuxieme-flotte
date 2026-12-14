@@ -5,6 +5,7 @@
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
 #   1b'. PLAYER_WAYPOINT (zaaps découverts par personnage, TemporiX)
+#   1b''. PA / PM en trop venus de StarLoco (Minotot, Sulik, Cape du Petit Chapon Rouge, 14/12) retirés du modèle et des exemplaires
 #   1c. flotte : +1 PA ajouté aux amulettes (îles 2-8) et +1 PM aux bottes (îles 3-8) déjà possédées ; dégâts
 #       des armes possédées alignés sur le modèle (armes feu renforcées le 5/12) ; fruits élémentaires déjà possédés :
 #       effet d'élément (700) ajouté, sinon le client n'affiche aucun effet
@@ -18,6 +19,31 @@ CREATE TABLE IF NOT EXISTS PLAYER_QUEST (PLAYER_ID INTEGER, QUEST_ID INTEGER, FI
 CREATE TABLE IF NOT EXISTS PLAYER_FRUIT (PLAYER_ID INTEGER PRIMARY KEY, ITEM_TEMPLATE_ID INTEGER, ITEM_EFFECTS TEXT);
 CREATE TABLE IF NOT EXISTS PLAYER_WAYPOINT (PLAYER_ID INTEGER, MAP_ID INTEGER, PRIMARY KEY (PLAYER_ID, MAP_ID));
 CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER PRIMARY KEY, STEP_ID INTEGER, DIALOG_ID INTEGER, OBJECTIVES VARCHAR(255));
+SQL
+
+# PA / PM en trop (même liste que FAKE_ITEM_EFFECTS de convert_starloco.py). Une seule fois : le modèle encore faux sert de
+# témoin et est corrigé dans la même transaction. Un exemplaire perd 1, un rayonnant (effet 7d0) perd les 2 (1 x 1,5 arrondi) ;
+# les objets de test (create-character.py) gardent donc leur +1 ajouté.
+mariadb "$DB_NAME" <<'SQL'
+START TRANSACTION;
+CREATE TEMPORARY TABLE FAKE_EFFECT AS
+    SELECT ITEM_TEMPLATE_ID, CONCAT(',', F.EFFECT, '#1#0#0#0d0+1,') ONE, CONCAT(',', F.EFFECT, '#2#0#0#0d0+2,') TWO
+    FROM ITEM_TEMPLATE T JOIN (
+        SELECT 6988 ID, '6f' EFFECT UNION SELECT 8270, '6f' UNION SELECT 8272, '80' UNION SELECT 8277, '6f'
+        UNION SELECT 8280, '6f' UNION SELECT 8283, '6f' UNION SELECT 8284, '6f' UNION SELECT 8366, '6f'
+    ) F ON F.ID = T.ITEM_TEMPLATE_ID
+    WHERE CONCAT(',', T.ITEM_EFFECTS, ',') LIKE CONCAT('%,', F.EFFECT, '#1#0#0#0d0+1,%');
+UPDATE PLAYER_ITEM P JOIN FAKE_EFFECT F USING (ITEM_TEMPLATE_ID)
+    SET P.ITEM_EFFECTS = TRIM(BOTH ',' FROM IF(P.ITEM_EFFECTS NOT LIKE '%7d0#%' AND LOCATE(TWO, CONCAT(',', P.ITEM_EFFECTS, ',')),
+        REPLACE(CONCAT(',', P.ITEM_EFFECTS, ','), TWO, ONE),
+        REPLACE(REPLACE(CONCAT(',', P.ITEM_EFFECTS, ','), TWO, ','), ONE, ',')));
+UPDATE BANK_ITEM P JOIN FAKE_EFFECT F USING (ITEM_TEMPLATE_ID)
+    SET P.ITEM_EFFECTS = TRIM(BOTH ',' FROM IF(P.ITEM_EFFECTS NOT LIKE '%7d0#%' AND LOCATE(TWO, CONCAT(',', P.ITEM_EFFECTS, ',')),
+        REPLACE(CONCAT(',', P.ITEM_EFFECTS, ','), TWO, ONE),
+        REPLACE(REPLACE(CONCAT(',', P.ITEM_EFFECTS, ','), TWO, ','), ONE, ',')));
+UPDATE ITEM_TEMPLATE T JOIN FAKE_EFFECT F USING (ITEM_TEMPLATE_ID)
+    SET T.ITEM_EFFECTS = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', T.ITEM_EFFECTS, ','), ONE, ','));
+COMMIT;
 SQL
 
 if [[ "$FLAVOR" == flotte ]]; then

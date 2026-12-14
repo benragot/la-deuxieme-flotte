@@ -10,7 +10,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `SUBAREA` | 377 | 377 | 0 | - |
 | `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 2, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort de zone lancé sur soi : le lanceur n'est plus touché: 123, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
-| `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 260, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
+| `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | PA ou PM absent de Dofus Rétro retiré: 8, effet non supporté retiré: 260, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
 | `maps` | 9360 | 9175 | 185 | clé retrouvée (cryptanalyse ou scripts Lua StarLoco): 321, date et mapData alignées sur la version client: 339, places invalides vidées: 3, sous-zone du donjon des Forgerons rétablie: 21 |
 | `MAP_TRIGGER` | 23795 | 23324 | 471 | arrivée recalée sur la case praticable la plus proche: 81 |
 | `MONSTER_TEMPLATE` | 1388 | 1341 | 47 | grade vide (-1) en fin de liste ignoré: 97, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |

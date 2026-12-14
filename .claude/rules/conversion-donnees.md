@@ -47,6 +47,9 @@ paths:
   et drops conditionnels ignorés.
 - PNJ : items de boutique dédoublonnés (sinon clé dupliquée → FATAL au preload) ; seule la question initiale
   est assignée, lue par carte si StarLoco donne `carte,question|…`. Conditions évaluées seulement si `npc.dialog.conditions`.
+- **Effets d'objets** : le client ne les contient pas et StarLoco a ajouté des PA/PM (6 pièces Minotot, Sulik, Cape du Petit Chapon
+  Rouge). Vérité = fiche solomonk.fr (`/fr/equipement/<id>/x`) ; comparer deux jeux entre eux ne prouve rien (même source).
+  Correction : `FAKE_ITEM_EFFECTS` + même liste dans `migrate-db.sh` (exemplaires possédés). PA/PM comparés le 14/12 sur 165 objets.
 - Drops et PNJ : 1.39 connaît des objets **absents du client** (ex. 11539-11761, panoplies Qu'Tan/Ilyzaelle). Un personnage qui en
   possède un est **déconnecté par le client** à l'entrée en jeu (« Connexion interrompue avec le serveur », aucune erreur
   serveur). `create-character.py` les écarte ; le convertisseur ne les filtre pas (drops/PNJ possibles).
