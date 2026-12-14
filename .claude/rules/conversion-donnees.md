@@ -40,7 +40,9 @@ paths:
   Groupes : `id,minLvl,maxLvl xN` ; `MAX_SIZE <= 0` = composition fixe ; cellule `-1` = spawn aléatoire.
   Un groupe n'est valide que sur une carte dont les places de combat sont praticables **pour les deux équipes**
   (sinon « No spawn position available on map … » au boot).
-- IA : noms de classes `AiFactory` en majuscules (AGGRESSIVE, RUNAWAY, SUPPORT, FIXED, …).
+- IA : noms de classes `AiFactory` en majuscules (AGGRESSIVE, RUNAWAY, SUPPORT, FIXED, …). Types StarLoco : 2 = fonce sur l'ennemi,
+  3 = attaque, soigne puis recule (TACTICAL) ; RUNAWAY ne soigne jamais.
+- `statsInfos` StarLoco = dommages;% dommages;soins;invocations max → caractéristiques 18, 21, 22, **17** (sans la 17, un monstre n'invoque rien).
 - Drops : `MONSTER_REWARD_ITEM.RATE` entier (pourcentage) borné `[1, 100]` ; monstre 0 (drops globaux)
   et drops conditionnels ignorés.
 - PNJ : items de boutique dédoublonnés (sinon clé dupliquée → FATAL au preload) ; seule la question initiale
@@ -69,6 +71,10 @@ paths:
   not found` dans `server/logs/errors.log`, et rien côté client). Restent ~160 invocations mortes : sorts WIP et 3 sorts de
   monstres corrompus (Tournesol Affamé, Robot Masse d'arme, Coffre Piégé).
 - Parchemins de sort : StarLoco apprend le sort par `objectsactions` ; le convertisseur le met dans l'effet 604.
+
+- **Cibles d'effets** : le client ne les donne pas. Sort de zone d'un monstre lancé sur soi (portée 0) sans cible StarLoco = lanceur
+  exclu (`SELF_HARM_EFFECTS`) ; cas déduits à la main dans `SPELL_TARGET_FIXES` (Mominotor, glyphe du Kaskargo).
+- Monstres « Irascibles » 989-992 = bouche-trous à 200 PV, sans stats : salles du Chêne Mou refaites dans `DUNGEON_ROOMS`.
 
 ## Cartes (le client fait foi)
 - Une carte n'est gardée que si `client/data/maps/{id}_{date}X.swf` existe ; date et `mapData` viennent du

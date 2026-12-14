@@ -46,6 +46,10 @@ public final class MoveBackSimulator implements EffectSimulator {
         final Decoder<BattlefieldCell> decoder = new Decoder<>(ai.map());
 
         for (FighterData target : effect.targets()) {
+            if (from.equals(target.cell())) {
+                continue;
+            }
+
             int distance = effect.effect().min();
             final Direction direction = from.coordinate().directionTo(target.cell());
             BattlefieldCell destination = target.cell();

@@ -74,6 +74,11 @@ public final class MoveBackApplier {
      * @param distance The move back distance
      */
     public void apply(Fighter caster, FightCell from, Fighter target, @NonNegative int distance) {
+        // The caster is in its own effect area : there is no direction to push it
+        if (from.equals(target.cell())) {
+            return;
+        }
+
         final Direction direction = from.coordinate().directionTo(target.cell());
         FightCell destination = target.cell();
 

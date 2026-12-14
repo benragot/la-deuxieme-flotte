@@ -141,10 +141,15 @@ public final class EffectsHandler implements CastConstraintValidator<Castable> {
                 continue;
             }
 
-            if (spellEffect.duration() == 0) {
-                handler.handle(cast, effect);
-            } else {
-                handler.buff(cast, effect);
+            try {
+                if (spellEffect.duration() == 0) {
+                    handler.handle(cast, effect);
+                } else {
+                    handler.buff(cast, effect);
+                }
+            } catch (UnsupportedOperationException e) {
+                // One unsupported effect must not freeze the turn (e.g. Kackitu of Rat Noir : kill with a duration)
+                logger.warn("Unsupported effect {} when casting {} : {}. Ignoring...", effectId, cast.action(), e.getMessage());
             }
 
             // Do not apply next effects if the fight is finished

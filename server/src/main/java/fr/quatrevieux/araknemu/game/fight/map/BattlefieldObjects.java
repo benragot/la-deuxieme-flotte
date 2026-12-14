@@ -23,6 +23,7 @@ import fr.quatrevieux.araknemu.game.fight.fighter.Fighter;
 import fr.quatrevieux.araknemu.game.fight.turn.FightTurn;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -120,15 +121,15 @@ public final class BattlefieldObjects implements Iterable<BattlefieldObject> {
      * @see BattlefieldObject#onStartTurnInArea(Fighter) To apply start turn effects
      */
     public void onStartTurn(Fighter fighter) {
-        for (Iterator<BattlefieldObject> it = iterator(); it.hasNext();) {
-            final BattlefieldObject object = it.next();
+        // Use a copy : a triggered object can kill a fighter, which removes its objects
+        for (BattlefieldObject object : new ArrayList<>(objects)) {
+            if (!objects.contains(object)) {
+                continue;
+            }
 
-            if (fighter.equals(object.caster())) {
-                if (!object.refresh()) {
-                    it.remove();
-                    object.disappear();
-                    continue;
-                }
+            if (fighter.equals(object.caster()) && !object.refresh()) {
+                remove(object);
+                continue;
             }
 
             // Only living fighters on area can trigger objects
@@ -147,13 +148,14 @@ public final class BattlefieldObjects implements Iterable<BattlefieldObject> {
      * @see BattlefieldObject#onEndTurnInArea(Fighter) To apply end turn effects
      */
     public void onEndTurn(Fighter fighter) {
-        for (BattlefieldObject object : this) {
+        // Use a copy : a triggered object can kill a fighter, which removes its objects
+        for (BattlefieldObject object : new ArrayList<>(objects)) {
             // Fighter is dead, stop triggering objects
             if (fighter.dead()) {
                 break;
             }
 
-            if (object.isOnArea(fighter)) {
+            if (objects.contains(object) && object.isOnArea(fighter)) {
                 object.onEndTurnInArea(fighter);
             }
         }

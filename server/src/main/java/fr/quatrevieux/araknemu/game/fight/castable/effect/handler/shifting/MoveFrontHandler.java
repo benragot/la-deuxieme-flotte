@@ -57,6 +57,12 @@ public final class MoveFrontHandler implements EffectHandler {
 
     private void apply(FighterData caster, FightCell from, Fighter target, int distance) {
         final FightCell startCell = target.cell();
+
+        // The caster is in its own effect area : there is no direction to attract it
+        if (from.equals(startCell)) {
+            return;
+        }
+
         final Direction direction = startCell.coordinate().directionTo(from);
 
         FightCell destination = startCell;

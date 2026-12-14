@@ -1105,12 +1105,14 @@ public final class GameModule implements ContainerModule {
             simulator.register(120, new AlterActionPointsSimulator(200));
             simulator.register(168, new AlterActionPointsSimulator(-200));
             simulator.register(101, new RemovePointsSimulator(Characteristic.ACTION_POINT, Characteristic.RESISTANCE_ACTION_POINT, 200));
+            simulator.register(84,  new RemovePointsSimulator(Characteristic.ACTION_POINT, Characteristic.RESISTANCE_ACTION_POINT, 200)); // AP steal
 
             // MP
             simulator.register(78,  new AlterCharacteristicSimulator(200));
             simulator.register(128, new AlterCharacteristicSimulator(200));
             simulator.register(169, new AlterCharacteristicSimulator(-200));
             simulator.register(127, new RemovePointsSimulator(Characteristic.MOVEMENT_POINT, Characteristic.RESISTANCE_MOVEMENT_POINT, 200));
+            simulator.register(77,  new RemovePointsSimulator(Characteristic.MOVEMENT_POINT, Characteristic.RESISTANCE_MOVEMENT_POINT, 200)); // MP steal
 
             // Characteristics boost
             simulator.register(110, new AlterCharacteristicSimulator()); // vitality
@@ -1133,6 +1135,12 @@ public final class GameModule implements ContainerModule {
             simulator.register(212, new AlterCharacteristicSimulator(5)); // %res air
             simulator.register(213, new AlterCharacteristicSimulator(5)); // %res fire
             simulator.register(214, new AlterCharacteristicSimulator(5)); // %res neutral
+            simulator.register(220, new AlterCharacteristicSimulator(5)); // counter damage
+            simulator.register(240, new AlterCharacteristicSimulator(5)); // res earth
+            simulator.register(241, new AlterCharacteristicSimulator(5)); // res water
+            simulator.register(242, new AlterCharacteristicSimulator(5)); // res air
+            simulator.register(243, new AlterCharacteristicSimulator(5)); // res fire
+            simulator.register(244, new AlterCharacteristicSimulator(5)); // res neutral
             simulator.register(606, new AlterCharacteristicSimulator()); // Wisdom not dispellable
             simulator.register(607, new AlterCharacteristicSimulator()); // Strength not dispellable
             simulator.register(608, new AlterCharacteristicSimulator()); // Luck not dispellable
@@ -1149,14 +1157,16 @@ public final class GameModule implements ContainerModule {
             simulator.register(155, new AlterCharacteristicSimulator(-1)); // -intelligence
             simulator.register(156, new AlterCharacteristicSimulator(-1)); // -wisdom
             simulator.register(157, new AlterCharacteristicSimulator(-1)); // -strength
+            simulator.register(162, new AlterCharacteristicSimulator(-5)); // -AP dodge
+            simulator.register(163, new AlterCharacteristicSimulator(-5)); // -MP dodge
             simulator.register(171, new AlterCharacteristicSimulator(-5)); // -critical
             simulator.register(179, new AlterCharacteristicSimulator(-8)); // -heal
             simulator.register(186, new AlterCharacteristicSimulator(-2)); // -percent damage
-            simulator.register(215, new AlterCharacteristicSimulator(5)); // - %res earth
-            simulator.register(216, new AlterCharacteristicSimulator(5)); // - %res water
-            simulator.register(217, new AlterCharacteristicSimulator(5)); // - %res air
-            simulator.register(218, new AlterCharacteristicSimulator(5)); // - %res fire
-            simulator.register(219, new AlterCharacteristicSimulator(5)); // - %res neutral
+            simulator.register(215, new AlterCharacteristicSimulator(-5)); // - %res earth
+            simulator.register(216, new AlterCharacteristicSimulator(-5)); // - %res water
+            simulator.register(217, new AlterCharacteristicSimulator(-5)); // - %res air
+            simulator.register(218, new AlterCharacteristicSimulator(-5)); // - %res fire
+            simulator.register(219, new AlterCharacteristicSimulator(-5)); // - %res neutral
 
             // Steal characteristics
             simulator.register(267, new StealCharacteristicSimulator()); // vitality
@@ -1184,6 +1194,7 @@ public final class GameModule implements ContainerModule {
             simulator.register(114, new MultiplyDamageSimulator(300));
             simulator.register(180, new InvokeDoubleSimulator());
             simulator.register(181, new InvokeMonsterSimulator(container.get(MonsterService.class), simulator));
+            simulator.register(185, new InvokeMonsterSimulator(container.get(MonsterService.class), simulator)); // static invocation
             simulator.register(405, new InvokeMonsterSimulator(container.get(MonsterService.class), simulator));
             simulator.register(5, new MoveBackSimulator());
             simulator.register(765, new SwitchPositionOnAttackSimulator());

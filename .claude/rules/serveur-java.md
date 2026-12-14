@@ -64,6 +64,8 @@ paths:
   `GTF`, `GTR<id>` puis attente du `GT` de chaque joueur, sinon le `GTM` vide les files d'actions du client (dégâts perdus,
   glissades). Un `GT` tardif est ignoré. La durée serveur d'un `Move` (300 ms × (cases + 1)) est plus courte que l'animation du
   client ×0,75 (~660 ms/case) : ne pas s'y fier.
+- Une exception pendant un tour fige le combat : `EffectsHandler` ignore et journalise (`Unsupported effect`) un effet non géré.
+  Glyphes et pièges : parcourir une **copie** de la liste (un mort retire les siens).
 - IA scriptées (`GeneratorBuilder`, `AbstractScriptingAiBuilderFactory`) : `clone()` ne doit pas partager la liste d'actions entre
   monstres (pipeline qui grossit à chaque combat), et un `whether` imbriqué ne doit pas remonter au niveau supérieur.
 - Un handler d'effet sans `buff` (`RemoveStateHandler#buff`, `TeleportHandler#buff`, sorts 11 et 954) levait une exception qui **figeait**

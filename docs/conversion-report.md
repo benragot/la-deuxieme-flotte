@@ -8,7 +8,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `ITEM_TYPE` | 114 | 114 | 0 | - |
 | `AREA` | 53 | 53 | 0 | - |
 | `SUBAREA` | 377 | 377 | 0 | - |
-| `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 1, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
+| `SPELL` | 2036 | 2034 | 2 | SPELL_TARGET tronqué à 32 caractères: 2, effet de sort sans handler Araknemu (conservé): 31, effet de sort à paramètres invalides retiré: 6, invocation vers monstre absent (laissée telle quelle): 26, liste d'états multi-champs normalisée: 627, portée max < min corrigée: 46, sort de zone lancé sur soi : le lanceur n'est plus touché: 123, sort du client : SPELL_TARGET StarLoco retiré (effets différents): 15, sort du client : portée max < min corrigée: 15, sort inconnu du client 1.29.1 (données StarLoco gardées): 311, sort remplacé par les données de solomonk.fr: 22, sort remplacé par les données du client 1.29.1: 1723, zones d'effet réalignées: 62 |
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | effet non supporté retiré: 260, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
 | `maps` | 9360 | 9175 | 185 | clé retrouvée (cryptanalyse ou scripts Lua StarLoco): 321, date et mapData alignées sur la version client: 339, places invalides vidées: 3, sous-zone du donjon des Forgerons rétablie: 21 |
@@ -16,7 +16,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `MONSTER_TEMPLATE` | 1388 | 1341 | 47 | grade vide (-1) en fin de liste ignoré: 97, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |
 | `MONSTER_REWARD` | 1388 | 1341 | 47 | - |
 | `MONSTER_REWARD_ITEM` | 4576 | 4295 | 281 | taux < 1% relevé à 1: 928, taux > 100% borné à 100: 1 |
-| `MONSTER_GROUP` | 5106 | 5096 | 10 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 4, niveau sans grade correspondant retiré: 508 |
+| `MONSTER_GROUP` | 5106 | 5096 | 10 | intervalle de niveau recalé sur les grades: 4, monstre absent retiré du groupe: 4, niveau sans grade correspondant retiré: 508, salle de donjon corrigée (DUNGEON_ROOMS): 4 |
 | `MONSTER_GROUP_POSITION` | 5106 | 5096 | 10 | - |
 | `NPC_QUESTION` | 5668 | 5667 | 1 | donjon : réponse d'un autre donjon remplacée par l'entrée de cette carte: 1, donjon : réponse sans action (DV/trousseau) remplacée par l'entrée de cette carte: 2 |
 | `NPC_RESPONSE_ACTION` | 5326 | 4958 | 368 | donjon (15) converti en REM_OBJECT + TELEPORT + LEAVE: 39, donjon proposé hors de sa carte : téléport retiré (StarLoco refuse aussi): 1 |
@@ -119,7 +119,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - Drops : StarLoco a un taux décimal par grade ; Araknemu un taux entier unique. On prend le max des grades, arrondi et borné à [1, 100] — les drops très rares (< 1 %) sont donc relevés à 1 %.
 - Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.
 - Groupes de monstres aléatoires : un groupe par carte (cellule -1 = aléatoire), taille max = `maxSize`, nombre de groupes = `numgroup`, respawn 60 s. Groupes fixes (`mobgroups_fix`) : composition exacte (MAX_SIZE 0).
-- IA StarLoco → Araknemu : 0→FIXED, 1→AGGRESSIVE, 2→RUNAWAY, 3→SUPPORT, 4→AGGRESSIVE.
+- IA StarLoco → Araknemu : 0→FIXED, 1→AGGRESSIVE, 2→AGGRESSIVE, 3→TACTICAL, autres→AGGRESSIVE.
 - Réponses PNJ : type 1 → NEXT/LEAVE (DV), 0 → TELEPORT, -1 → BANK ; les autres actions StarLoco sont ignorées (la réponse est alors masquée par Araknemu si elle n'a plus d'action).
 - Triggers : seules les téléportations sur case (ActionID 0 / EventID 1) sont reprises ; 81 téléportations arrivaient sur une cellule non praticable de la carte cible : arrivée recalée sur la cellule praticable la plus proche (distance isométrique).
 - Effets de sorts sans handler de combat Araknemu conservés : Araknemu les ignore au lancement (log), les retirer décalerait les cibles `SPELL_TARGET` indexées par position.

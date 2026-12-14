@@ -181,6 +181,30 @@ class BattlefieldObjectsTest extends GameBaseCase {
     }
 
     @Test
+    void objectsCanBeRemovedWhenTriggered() {
+        Fighter fighter = Mockito.mock(Fighter.class);
+        Mockito.when(fighter.cell()).thenReturn(map.get(123));
+
+        BattlefieldObject first = Mockito.mock(BattlefieldObject.class);
+        BattlefieldObject removed = Mockito.mock(BattlefieldObject.class);
+        Mockito.when(first.isOnArea(fighter)).thenReturn(true);
+        Mockito.when(removed.isOnArea(fighter)).thenReturn(true);
+        Mockito.doAnswer(i -> { objects.remove(removed); return null; }).when(first).onStartTurnInArea(fighter);
+        Mockito.doAnswer(i -> { objects.remove(removed); return null; }).when(first).onEndTurnInArea(fighter);
+
+        objects.add(first);
+        objects.add(removed);
+        objects.onStartTurn(fighter);
+
+        objects.add(removed);
+        objects.onEndTurn(fighter);
+
+        Mockito.verify(first).onEndTurnInArea(fighter);
+        Mockito.verify(removed, Mockito.never()).onStartTurnInArea(fighter);
+        Mockito.verify(removed, Mockito.never()).onEndTurnInArea(fighter);
+    }
+
+    @Test
     void onEndTurnShouldCallObjectIfFighterInArea() {
         BattlefieldObject bo = Mockito.mock(BattlefieldObject.class);
         Mockito.when(bo.cell()).thenReturn(map.get(123));

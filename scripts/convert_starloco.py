@@ -60,7 +60,28 @@ MAX_SPELL_LEARN_LEVEL = 100  # au-delà : sorts "Dopeul" (niveau 200) absents de
 B64 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
 B64_INDEX = {c: i for i, c in enumerate(B64)}
 
-AI_BY_TYPE = {0: "FIXED", 1: "AGGRESSIVE", 2: "RUNAWAY", 3: "SUPPORT", 4: "AGGRESSIVE"}
+# Types de StarLoco (fight/ia/type/IA1..3.java) : 1 = attaque au hasard, 2 = fonce sur l'ennemi, 3 = attaque, soigne puis
+# recule ; les autres (boss, dopeuls) : AGGRESSIVE. 1 (Branche Invocatrice) : LUNATIC d'Araknemu n'invoque pas.
+AI_BY_TYPE = {0: "FIXED", 1: "AGGRESSIVE", 2: "AGGRESSIVE", 3: "TACTICAL"}
+
+# Effets nuisibles : un sort de monstre lancé sur soi (portée 0) avec une zone ne touche pas son lanceur si StarLoco
+# n'a rempli aucune cible. Sans cela le Chêne Mou se poussait, se drainait et sautait son propre tour.
+# 141 (tuer) exclu volontairement : l'IA lancerait sans risque des sorts qui tuent toute l'équipe (Mominotor).
+SELF_HARM_EFFECTS = {5, 6, 77, 82, 84, *range(85, 90), *range(91, 102), 116, 127, 140, 145, *range(152, 158),
+                     162, 163, 168, 169, 171, 186, *range(215, 220), *range(267, 272)}
+NOT_SELF = 2  # SpellEffectTarget.NOT_SELF
+# Cibles absentes de StarLoco, déduites des effets du client : la Malédiction du Mominotor (dégâts, tuer, puis apparence et
+# -3 PM pendant 2 tours) ne tue que les invocations ; le glyphe du Kaskargo, posé sous ses pieds, l'épargne.
+SPELL_TARGET_FIXES = {823: "2;8;0;2", 946: "2;2;2;2;2"}
+
+# Salles du Chêne Mou : StarLoco y met les versions « Irascible » (991, 992), bouche-trous à 200 PV et sans stats.
+# Vraies salles de Dofus Rétro (xixou.io/guides/donjons/donjon-du-chene-mou) : versions normales (253, 651).
+DUNGEON_ROOMS = {
+    8714: ["260,110,110"] + ["253,72,84"] * 4 + ["651,80,92"] * 3,
+    9121: ["253,72,84"] * 2 + ["651,80,92"] * 6,
+    9122: ["258,130,130"] + ["253,72,84"] * 4 + ["651,80,92"] * 3,
+    9125: ["260,110,110"] + ["258,130,130"] * 2 + ["253,72,84"] * 3 + ["651,80,92"] * 2,
+}
 
 
 # --------------------------------------------------------------------------------------------
@@ -804,6 +825,7 @@ def main() -> int:
     # au lieu de 6 PA 1-5, niveaux d'apprentissage, effets…) : tout sort connu du client prend ses niveaux et son
     # nom ; StarLoco ne fournit plus que le sprite d'animation et les cibles d'effets (SPELL_TARGET).
     client_spells = load_client_spells()
+    class_spells = {x for spells_ in (load_client_class_spells() or {}).values() for x in spells_}
     from_client: set[int] = set()
     site_spells = load_site_spells()
     from_site: set[int] = set()
@@ -874,6 +896,15 @@ def main() -> int:
         spell_levels[sid] = len(levels)
         target = re.sub(r"\s", "", str(r[10] or ""))
         target = target if re.fullmatch(r"(\d+(;\d+)*)?", target) else ""
+        if target in ("", "0") and sid not in class_spells:
+            f = levels[0].split("|")
+            effects_ = [int(e.split(",")[0]) for e in f[0].split(";") if e]
+            if f[4] == "0":
+                masks = [NOT_SELF if e in SELF_HARM_EFFECTS and f[15][2 * i] != "P" else 0 for i, e in enumerate(effects_)]
+                if any(masks):
+                    target = ";".join(map(str, masks))
+                    s.fix("sort de zone lancé sur soi : le lanceur n'est plus touché")
+        target = SPELL_TARGET_FIXES.get(sid, target)
         if len(target) > 32:  # SPELL_TARGET VARCHAR(32) ; les effets au-delà prennent la cible par défaut (0)
             parts_t = target.split(";")
             while len(";".join(parts_t)) > 32:
@@ -1103,7 +1134,7 @@ def main() -> int:
                 c = OrderedDict()
                 # ids Araknemu (Characteristic.id() = ordinal + 8), sérialisés en base 32
                 for cid_, val in ((8, ap), (9, mp), (10, f), (12, sag), (13, cha), (14, agi), (15, intel),
-                                  (16, int(info[0])), (21, int(info[1])), (28, res[5]), (29, res[6]),
+                                  (17, int(info[3])), (18, int(info[0])), (21, int(info[1])), (22, int(info[2])), (28, res[5]), (29, res[6]),
                                   (31, res[0]), (35, res[1]), (47, res[2]), (39, res[3]), (43, res[4])):
                     if val:
                         c[cid_] = val
@@ -1245,6 +1276,9 @@ def main() -> int:
     for r in sorted(game["mobgroups_fix"], key=lambda x: (x[0], x[1])):
         s.source += 1; sp_.source += 1
         mid, cid, data, donjon, _salle, timer = r
+        if mid in DUNGEON_ROOMS:
+            data = ";".join(DUNGEON_ROOMS[mid])
+            s.fix("salle de donjon corrigée (DUNGEON_ROOMS)")
         if mid not in map_infos or cid not in map_infos[mid].walkable or not map_infos[mid].fightable:
             s.drop("groupe fixe : carte/cellule invalide ou carte sans placements"); sp_.drop("groupe fixe écarté"); continue
         if (mid, cid) in positions:
@@ -1610,7 +1644,7 @@ def main() -> int:
         "Drops globaux StarLoco (monstre 0, ex. parchemins) ignorés : non supportés par Araknemu.",
         "Groupes de monstres aléatoires : un groupe par carte (cellule -1 = aléatoire), taille max = `maxSize`, "
         "nombre de groupes = `numgroup`, respawn 60 s. Groupes fixes (`mobgroups_fix`) : composition exacte (MAX_SIZE 0).",
-        "IA StarLoco → Araknemu : 0→FIXED, 1→AGGRESSIVE, 2→RUNAWAY, 3→SUPPORT, 4→AGGRESSIVE.",
+        "IA StarLoco → Araknemu : 0→FIXED, 1→AGGRESSIVE, 2→AGGRESSIVE, 3→TACTICAL, autres→AGGRESSIVE.",
         "Réponses PNJ : type 1 → NEXT/LEAVE (DV), 0 → TELEPORT, -1 → BANK ; les autres actions StarLoco sont "
         "ignorées (la réponse est alors masquée par Araknemu si elle n'a plus d'action).",
         "Triggers : seules les téléportations sur case (ActionID 0 / EventID 1) sont reprises ; "

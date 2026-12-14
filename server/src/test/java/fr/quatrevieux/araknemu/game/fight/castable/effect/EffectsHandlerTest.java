@@ -166,6 +166,25 @@ class EffectsHandlerTest extends FightBaseCase {
     }
 
     @Test
+    void applyUnsupportedBuffShouldBeIgnored() {
+        Spell spell = Mockito.mock(Spell.class);
+        SpellEffect effect = Mockito.mock(SpellEffect.class);
+        SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
+
+        Mockito.when(effect.effect()).thenReturn(141); // kill : do not supports duration
+        Mockito.when(effect.duration()).thenReturn(1);
+        Mockito.when(effect.target()).thenReturn(SpellEffectTarget.DEFAULT);
+        Mockito.when(effect.area()).thenReturn(new CellArea());
+        Mockito.when(spell.constraints()).thenReturn(constraints);
+        Mockito.when(constraints.freeCell()).thenReturn(false);
+
+        handler.apply(makeCastScope(player.fighter(), spell, effect, other.fighter().cell()));
+
+        assertFalse(other.fighter().dead());
+        Mockito.verify(logger).warn(Mockito.startsWith("Unsupported effect"), Mockito.<Object>any(), Mockito.any(), Mockito.any());
+    }
+
+    @Test
     void applyDamage() {
         SpellEffect effect = Mockito.mock(SpellEffect.class);
         Spell spell = Mockito.mock(Spell.class);

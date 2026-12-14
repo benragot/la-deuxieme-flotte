@@ -29,6 +29,8 @@ import fr.quatrevieux.araknemu.game.spell.Spell;
 import fr.quatrevieux.araknemu.game.spell.SpellConstraints;
 import fr.quatrevieux.araknemu.game.spell.effect.SpellEffect;
 import fr.quatrevieux.araknemu.game.spell.effect.area.CellArea;
+import fr.quatrevieux.araknemu.game.spell.effect.area.CrossArea;
+import fr.quatrevieux.araknemu.data.value.EffectArea;
 import fr.quatrevieux.araknemu.game.spell.effect.target.SpellEffectTarget;
 import fr.quatrevieux.araknemu.network.game.out.fight.action.ActionEffect;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -162,6 +166,36 @@ class MoveFrontHandlerTest extends FightBaseCase {
 
         requestStack.assertEmpty();
         assertSame(fight.map().get(191), enemies.get(0).cell());
+    }
+
+    @Test
+    void applyShouldIgnoreCasterInItsOwnArea() {
+        configureFight(fb -> fb
+            .addSelf(b -> b.cell(277))
+            .addEnemy(b -> b.player(other).cell(221))
+        );
+
+        caster = player.fighter();
+
+        SpellEffect effect = Mockito.mock(SpellEffect.class);
+        Spell spell = Mockito.mock(Spell.class);
+        SpellConstraints constraints = Mockito.mock(SpellConstraints.class);
+
+        Mockito.when(effect.area()).thenReturn(new CrossArea(new EffectArea(EffectArea.Type.CROSS, 12)));
+        Mockito.when(effect.target()).thenReturn(SpellEffectTarget.DEFAULT);
+        Mockito.when(effect.min()).thenReturn(12);
+        Mockito.when(spell.constraints()).thenReturn(constraints);
+        Mockito.when(constraints.freeCell()).thenReturn(false);
+
+        FightCell lastCell = other.fighter().cell();
+        int life = caster.life().current();
+
+        FightCastScope scope = makeCastScope(caster, spell, effect, caster.cell());
+        handler.handle(scope, scope.effects().get(0));
+
+        assertSame(fight.map().get(277), caster.cell());
+        assertEquals(life, caster.life().current());
+        assertNotSame(lastCell, other.fighter().cell());
     }
 
     private void configureFight(Consumer<FightBuilder> configurator) {

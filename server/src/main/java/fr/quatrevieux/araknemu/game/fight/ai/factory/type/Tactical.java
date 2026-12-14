@@ -44,6 +44,7 @@ public final class Tactical extends AbstractAiBuilderFactory {
         builder
             .boostSelf(simulator)
             .attackFromBestCell(simulator)
+            .attractEnemy()
             .when(Predicates.hasLessThanPercentLife(50), cond -> cond.success(gb -> gb.heal(simulator)))
             .invoke(simulator)
             .debuff(simulator)
