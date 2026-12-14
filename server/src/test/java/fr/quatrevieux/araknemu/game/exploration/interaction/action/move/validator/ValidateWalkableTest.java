@@ -75,6 +75,26 @@ class ValidateWalkableTest extends GameBaseCase {
     }
 
     @Test
+    void startCellNonWalkableIsKept() throws SQLException, ContainerException {
+        ExplorationPlayer player = explorationPlayer();
+
+        Move move = new Move(
+            player,
+            new Path<ExplorationMapCell>(
+                new Decoder<>(player.map()),
+                Arrays.asList(
+                    new PathStep(map.get(278), Direction.EAST),
+                    new PathStep(map.get(279), Direction.EAST)
+                )
+            ),
+            new PathValidator[] {new ValidateWalkable()}
+        );
+
+        assertEquals(false, map.get(278).walkable());
+        assertEquals(2, validator.validate(move, move.path()).size());
+    }
+
+    @Test
     void onPlayerMovingWithValidPath() throws SQLException, ContainerException, PathException {
         ExplorationPlayer player = explorationPlayer();
 

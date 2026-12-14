@@ -29,6 +29,7 @@ import fr.quatrevieux.araknemu.game.exploration.map.cell.ExplorationMapCell;
 public final class ValidateWalkable implements PathValidator {
     @Override
     public Path<ExplorationMapCell> validate(Move move, Path<ExplorationMapCell> path) {
-        return path.keepWhile(step -> step.cell().walkable());
+        // The start cell is always kept: some teleports drop the player on a non walkable cell, he must be able to leave it
+        return path.keepWhile(step -> step.cell().equals(path.start()) || step.cell().walkable());
     }
 }
