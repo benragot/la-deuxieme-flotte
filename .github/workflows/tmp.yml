@@ -1,0 +1,37 @@
+name: tmp
+on: {push: {branches: ['ci-trace*']}}
+jobs:
+  t:
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set +e
+          PY=$(command -v python3 || command -v python)
+          mkdir -p t/client; cp mods/client/launcher/* t/
+          $PY scripts/test-launcher.py swf-clic t/client/loader.swf; $PY scripts/make-rightclick-swf.py --test t/client
+          if [ $RUNNER_OS = Linux ]; then
+            sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool imagemagick x11-apps >/dev/null
+            Xvfb :9 -screen 0 1024x768x24 2>/dev/null & sleep 2; export DISPLAY=:9
+            sh t/jouer.sh --installer
+            for f in jeu loader; do
+              $PY scripts/test-launcher.py attend $([ $f = jeu ] && echo oui || echo non) > out.txt & P=$!
+              t/lecteur/flashplayer "$PWD/t/client/$f.swf" & F=$!; sleep 4
+              W=$(xdotool search --pid $F | tail -1); eval $(xdotool getwindowgeometry --shell $W); echo "fenetre $X,$Y ${WIDTH}x$HEIGHT"
+              xdotool mousemove $((X + WIDTH / 2)) $((Y + HEIGHT / 2)) sleep 0.3 click 3; sleep 2
+              xwd -root | convert xwd:- ecran-$f.png; wait $P; echo "RESULTAT $f $(cat out.txt)"; kill $F; sleep 1
+            done
+          else
+            (cd t; cmd //c "Jouer.bat -Installer" < /dev/null)
+            for f in jeu loader; do
+              $PY scripts/test-launcher.py attend $([ $f = jeu ] && echo oui || echo non) > out.txt & P=$!
+              (cd t; powershell -NoProfile -File ../clic.ps1 "$(cygpath -w "$PWD/client/$f.swf")" "ecran-$f.png"); mv t/ecran-$f.png .
+              wait $P; echo "RESULTAT $f $(cat out.txt)"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'ecran-${{ matrix.os }}', path: 'ecran*.png'}

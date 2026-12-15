@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Fabrique jeu.swf : un lanceur AS3 de quelques centaines d'octets qui charge le jeu (loader.swf, AS2) et capte le clic droit.
+
+Le menu du lecteur Flash (clic droit) ne peut pas être supprimé en AS2. En AS3 (Flash Player 11.2+), écouter l'événement
+« rightClick » sur la scène le supprime. Ce lanceur l'écoute, puis prévient le jeu par LocalConnection « _lddf_rc » (méthode
+« rc ») ; le mod 27-self-cast.as regarde alors ce qui est sous la souris.
+Le compilateur AS3 d'Adobe n'étant pas disponible, le bytecode (ABC) est écrit ici directement.
+
+  python3 -I scripts/make-rightclick-swf.py <loader.swf> <jeu.swf>    dimensions, cadence et fond copiés de loader.swf
+  python3 -I scripts/make-rightclick-swf.py --test <dossier>          lanceur de test 400x400, 20 images/s, qui charge loader.swf
+"""
+import struct
+import sys
+import zlib
+
+
+def u30(n):
+    out = b""
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        if n:
+            out += bytes([b | 0x80])
+        else:
+            return out + bytes([b])
+
+
+def s(text):
+    data = text.encode()
+    return u30(len(data)) + data
+
+
+class Pool:
+    """Constantes de l'ABC : index 0 réservé partout."""
+    def __init__(self):
+        self.strings, self.namespaces, self.multinames = [], [], []
+
+    def string(self, text):
+        if text not in self.strings:
+            self.strings.append(text)
+        return self.strings.index(text) + 1
+
+    def ns(self, kind, name):
+        key = (kind, self.string(name))
+        if key not in self.namespaces:
+            self.namespaces.append(key)
+        return self.namespaces.index(key) + 1
+
+    def qname(self, package, name):
+        key = (0x07, self.ns(0x16, package), self.string(name))   # QName, espace de noms public du paquet
+        if key not in self.multinames:
+            self.multinames.append(key)
+        return self.multinames.index(key) + 1
+
+    def encode(self):
+        out = u30(0) + u30(0) + u30(0)   # int, uint, double
+        out += u30(len(self.strings) + 1) + b"".join(s(t) for t in self.strings)
+        out += u30(len(self.namespaces) + 1) + b"".join(bytes([k]) + u30(n) for k, n in self.namespaces)
+        out += u30(0)                    # ns_set
+        out += u30(len(self.multinames) + 1) + b"".join(bytes([k]) + u30(a) + u30(b) for k, a, b in self.multinames)
+        return out
+
+
+def abc():
+    p = Pool()
+    Q = p.qname
+    flash = {"Sprite": "flash.display", "Loader": "flash.display", "URLRequest": "flash.net", "LocalConnection": "flash.net",
+             "Object": "", "EventDispatcher": "flash.events", "DisplayObject": "flash.display",
+             "InteractiveObject": "flash.display", "DisplayObjectContainer": "flash.display"}
+    cls = {k: Q(v, k) for k, v in flash.items()}
+    main, on_rc = Q("", "LddfMain"), Q("", "onRightClick")
+    prop = {k: Q("", k) for k in ("stage", "addEventListener", "addChild", "load", "send", "allowDomain")}
+    rc_event, url, lc_name = p.string("rightClick"), p.string("loader.swf"), p.string("_lddf_rc")
+    rc_method = p.string("rc")
+
+    def op(code, *args):
+        return bytes([code]) + b"".join(u30(a) for a in args)
+
+    getlocal0, getlocal1, pushscope, returnvoid, popscope = b"\xd0", b"\xd1", b"\x30", b"\x47", b"\x1d"
+    # Méthodes : 0 initialisation du script, 1 constructeur de classe, 2 constructeur d'instance, 3 onRightClick(event)
+    methods = [(0, b""), (0, b""), (0, b""), (1, b"")]
+    bodies = []
+    script = (getlocal0 + pushscope + op(0x65, 0)            # getscopeobject 0
+              + b"".join(op(0x60, cls[c]) + pushscope for c in ("Object", "EventDispatcher", "DisplayObject",
+                                                              "InteractiveObject", "DisplayObjectContainer", "Sprite"))
+              + op(0x60, cls["Sprite"]) + op(0x58, 0)        # getlex Sprite ; newclass 0
+              + popscope * 6 + op(0x68, main) + returnvoid)  # initproperty LddfMain
+    bodies.append((0, 3, 1, 1, 8, script))
+    bodies.append((1, 1, 1, 8, 9, getlocal0 + pushscope + returnvoid))
+    ctor = (getlocal0 + pushscope + getlocal0 + op(0x49, 0)                       # super()
+            + getlocal0 + op(0x66, prop["stage"]) + op(0x2c, rc_event)            # stage.addEventListener("rightClick", onRightClick)
+            + getlocal0 + op(0x66, on_rc) + op(0x4f, prop["addEventListener"], 2)
+            + op(0x5d, cls["Loader"]) + op(0x4a, cls["Loader"], 0) + b"\xd5"      # var l = new Loader()
+            + getlocal0 + getlocal1 + op(0x4f, prop["addChild"], 1)               # addChild(l)
+            + getlocal1 + op(0x5d, cls["URLRequest"]) + op(0x2c, url) + op(0x4a, cls["URLRequest"], 1)
+            + op(0x4f, prop["load"], 1) + returnvoid)                            # l.load(new URLRequest("loader.swf"))
+    bodies.append((2, 4, 2, 9, 10, ctor))
+    handler = (getlocal0 + pushscope + op(0x5d, cls["LocalConnection"]) + op(0x4a, cls["LocalConnection"], 0)
+               + op(0x2c, lc_name) + op(0x2c, rc_method) + op(0x4f, prop["send"], 2) + returnvoid)
+    bodies.append((3, 3, 2, 9, 10, handler))
+
+    out = struct.pack("<HH", 16, 46) + p.encode()
+    out += u30(len(methods)) + b"".join(u30(n) + u30(0) + u30(0) * n + u30(0) + b"\0" for n, _ in methods)
+    out += u30(0)   # métadonnées
+    out += u30(1)   # une classe : LddfMain extends Sprite, méthode onRightClick
+    out += u30(main) + u30(cls["Sprite"]) + b"\x00" + u30(0) + u30(2) + u30(1) + u30(on_rc) + b"\x01" + u30(0) + u30(3)
+    out += u30(1) + u30(0)                                      # class_info : cinit, pas de trait
+    out += u30(1) + u30(0) + u30(1) + u30(main) + b"\x04" + u30(1) + u30(0)   # script : trait classe LddfMain
+    out += u30(len(bodies))
+    for m, stack, local, init, maxs, code in bodies:
+        out += u30(m) + u30(stack) + u30(local) + u30(init) + u30(maxs) + u30(len(code)) + code + u30(0) + u30(0)
+    return out
+
+
+def tag(code, data):
+    if len(data) < 0x3F:
+        return struct.pack("<H", code << 6 | len(data)) + data
+    return struct.pack("<HI", code << 6 | 0x3F, len(data)) + data
+
+
+def header_of(path):
+    """Rectangle, cadence et couleur de fond d'un SWF (compressé ou non)."""
+    raw = open(path, "rb").read()
+    body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
+    nbits = body[0] >> 3
+    rect_len = (5 + 4 * nbits + 7) // 8
+    pos, background = rect_len + 4, b"\0\0\0"
+    while pos < len(body):
+        code_len = struct.unpack_from("<H", body, pos)[0]
+        code, length, pos = code_len >> 6, code_len & 0x3F, pos + 2
+        if length == 0x3F:
+            length, pos = struct.unpack_from("<I", body, pos)[0], pos + 4
+        if code == 9:
+            background = body[pos:pos + 3]
+            break
+        if code in (0, 1):
+            break
+        pos += length
+    return body[:rect_len + 4], background
+
+
+def build(header, background):
+    tags = (tag(69, struct.pack("<I", 0x08))                     # FileAttributes : AS3
+            + tag(9, background)
+            + tag(82, struct.pack("<I", 1) + b"\0" + abc())     # DoABC
+            + tag(76, struct.pack("<H", 1) + struct.pack("<H", 0) + b"LddfMain\0")   # classe du document
+            + tag(1, b"") + tag(0, b""))
+    body = header + tags
+    return b"FWS" + bytes([15]) + struct.pack("<I", 8 + len(body)) + body
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--test":
+        nbits = 14   # 400 px = 8000 twips
+        bits = f"{nbits:05b}" + "0" * nbits + f"{8000:0{nbits}b}" + "0" * nbits + f"{8000:0{nbits}b}"
+        bits += "0" * (-len(bits) % 8)
+        header = int(bits, 2).to_bytes(len(bits) // 8, "big") + struct.pack("<HH", 20 << 8, 1)
+        open(sys.argv[2] + "/jeu.swf", "wb").write(build(header, b"\xff\xff\xff"))
+    else:
+        open(sys.argv[2], "wb").write(build(*header_of(sys.argv[1])))
