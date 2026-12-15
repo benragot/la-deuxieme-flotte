@@ -56,6 +56,9 @@ puis la modification est faite.
 | `retour-version` | remet la version d'avant la dernière mise à jour (même annonce), personnages conservés |
 | `rapatrier` | **sur le Mac** : copie les nouvelles sauvegardes du serveur dans `backups/online/` du dossier du projet (jamais envoyé sur GitHub) ; `./scripts/check-backup.sh backups/online/<fichier>` vérifie qu'une sauvegarde se recharge |
 | `restaurer <sauvegarde>` (`restaurer <sauvegarde> 0` : sans attendre) | remet **toute** la base à la date de la sauvegarde (tous les joueurs) ; l'état actuel est sauvegardé avant ; joueurs prévenus 10 min avant |
+| `sante` | version, serveur en marche ou non, joueurs connectés, mémoire, disque, âge de la dernière sauvegarde, erreurs des dernières 24 h |
+| `bilan` | joueurs actifs sur 7 jours, niveaux, kamas ; comptes qui ont gagné le plus de kamas et d'objets depuis la veille (bug ou triche) |
+| `logs-jeu Pierrot` (`logs-jeu Pierrot 300` : 300 lignes) | paquets échangés avec un joueur aujourd'hui, pour comprendre un bug qu'il signale |
 | `journal` | dernières actions d'administration, une ligne chacune (`journal 100` : les 100 dernières) |
 
 Le **Maître du Jeu** est un compte réservé (`maitre-du-jeu`, personnage « Le-Gardien »), créé à l'installation avec un mot de passe

@@ -30,6 +30,15 @@ Paquets de jeu, combats compris : toujours enregistrés, lire `server/logs/game.
 moment (Recv `<<` = client, Send `>>` = serveur ; jours passés : `zgrep` sur `server/logs/AAAA-MM/game-*.log.gz`).
 Ignorer les paquets bénins listés dans `CLAUDE.md` (`Ak0`, `Ag`, `CWJ`, `CWV`, `ScreenInfo`).
 
+**Bug signalé par un ami sur le serveur en ligne** (skill `admin-en-ligne`) : mêmes preuves, lues à distance depuis le dossier du projet :
+```bash
+./scripts/deploy-server.sh sante                   # erreurs des 24 h (paquets bénins filtrés), mémoire, joueurs
+./scripts/deploy-server.sh logs                    # sortie du serveur (journalctl)
+./scripts/deploy-server.sh logs-jeu Pierrot 300    # paquets de ce joueur (server/logs/game.log du serveur)
+./scripts/deploy-server.sh fiche Pierrot           # état du personnage en base
+```
+Le code est le même que sur le Mac : reproduire ensuite sur un serveur de test local (`test-server.sh`) avant de corriger.
+
 ## 3. Remonter au code
 - Paquet entrant → parseur dans `server/src/main/java/fr/quatrevieux/araknemu/network/game/in/**`
   → handler dans `game/handler/**` → service métier.

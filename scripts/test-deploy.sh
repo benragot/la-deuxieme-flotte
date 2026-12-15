@@ -104,6 +104,11 @@ $S comptes | grep Pierrot
 $S journal | grep "compte pierre$"
 if $S journal | grep -E "motdepasse1|nouveau22"; then echo "ÉCHEC : mot de passe dans le journal" >&2; exit 1; fi
 
+echo "=== Surveillance"
+$S sante | tee sante.txt; grep "^Joueurs connectés : 0" sante.txt; grep "^Dernière sauvegarde : araknemu" sante.txt; grep "^Erreurs sur 24 h" sante.txt
+$S bilan | grep Pierrot
+$S logs-jeu Pierrot 5 | grep "player="
+
 echo "=== Rien d'autre n'est ouvert : la base n'écoute que sur la machine"
 if ssh "$HOST" ss -Hltn | awk '{print $4}' | grep ':3306$' | grep -vE '^(127\.0\.0\.1|\[::1\]):'; then echo "ÉCHEC : base ouverte au réseau" >&2; exit 1; fi
 if ssh "$HOST" journalctl -u dofus | grep DB_PASSWORD; then echo "ÉCHEC : mot de passe de la base dans les logs" >&2; exit 1; fi
