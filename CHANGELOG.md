@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.0.1 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - Carte du monde et minimap : survol, coordonnées et double-clic (téléportation) de nouveau actifs partout, l'ouest
   de la carte ne réagissait plus avec l'écran large.
 
