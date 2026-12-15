@@ -24,7 +24,8 @@ Les scripts Python parlent le protocole Dofus 1.29.1 directement : c'est notre s
   `AX<id>` → `AYK ip:port;ticket`.
 - Jeu (5555) : `HG` → `AT<ticket>` → `ATK0` → `AL` → `ALK…|nb|id;nom;…` → `AS<id>` → `ASK…` → `GC1`
   (entrée en jeu ; le serveur envoie notamment `Ow<poids>|<max>` et les sprites de la carte).
-- Chiffrement du mot de passe : `HASH[(a//16 + b) % 64] + HASH[(a%16 + b) % 64]` avec la clé `HC`.
+- Chiffrement du mot de passe : `HASH[(a//16 + b) % 64] + HASH[(a%16 + b) % 64]` avec la clé `HC`. Mot de passe de **32 caractères au plus**
+  (clé `HC` de 32, `ConnectionKey`) : au-delà, `crypt` échoue (le Maître du Jeu en avait 48 le 15/12).
 - Compte de test : `test` / `test`. Ne pas modifier le personnage de l'humain (« Agygu ») dans un script
   qui agit (déplacement, combat, achat) : créer/utiliser un personnage de test dédié.
 - `Ak0`, `Ag`, `CWJ`, `CWV`, `ScreenInfo` sans effet = normal.

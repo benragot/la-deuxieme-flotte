@@ -42,7 +42,7 @@ write_env() {
 FLAVOR=$FLAVOR
 SERVER_IP=$SERVER_IP
 DB_PASSWORD=${password:-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')}
-GM_PASSWORD=${gm_password:-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')}
+GM_PASSWORD=${gm_password:-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')}
 JAVA_MEMORY=-Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError
 ENV
     )
@@ -208,7 +208,8 @@ status)
 logs) journalctl -u dofus -n 100 --no-pager ;;
 compte)
     account_name "${1:-}"; password="${2:-$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')}"
-    [[ "$password" =~ ^[A-Za-z0-9_.-]{6,50}$ ]] || die "mot de passe : 6 à 50 lettres, chiffres, . - ou _"
+    # 32 au plus : le protocole chiffre chaque caractère avec un caractère de la clé du realm (ConnectionKey, 32 caractères)
+    [[ "$password" =~ ^[A-Za-z0-9_.-]{6,32}$ ]] || die "mot de passe : 6 à 32 lettres, chiffres, . - ou _"
     set_account "$1" "$password"
     echo "Compte prêt : $1 / $password" ;;
 comptes) mariadb -t "$DB_NAME" -e "SELECT USERNAME compte, IF(PERMISSIONS, 'oui', '') maitre_de_jeu,
