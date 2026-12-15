@@ -22,7 +22,7 @@ print("personnage créé et en jeu :", net.select_or_create(net.connect_game("pi
 PY
 characters | grep Pierrot
 echo "=== Maître du Jeu : annonce reçue dans le chat d'un joueur, liste des joueurs, expulsion"
-if characters | grep -i maitre; then echo "ÉCHEC : le Maître du Jeu apparaît dans « comptes »" >&2; exit 1; fi
+if characters | grep -iE "maitre-du-jeu|Le-Gardien"; then echo "ÉCHEC : le Maître du Jeu apparaît dans « comptes »" >&2; exit 1; fi
 if $S "$HOST" compte maitre-du-jeu motdepasse1; then echo "ÉCHEC : compte du Maître du Jeu modifiable" >&2; exit 1; fi
 python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Test du Gardien : l'arène à 21 h" -- \
     bash -c "$S $HOST en-ligne | grep -x Pierrot && $S $HOST annonce \"Test du Gardien : l'arène à 21 h\""
@@ -43,6 +43,24 @@ $S "$HOST" supprimer-compte paul --expulser | grep "Paulo"; kill $HOLD 2>/dev/nu
 refused paul motdepasse2
 if characters | grep Paulo; then echo "ÉCHEC : Paulo existe encore" >&2; exit 1; fi
 characters | grep Pierrot
+echo "=== Personnages : fiche, kamas, restaurer, donner, débloquer, renommer, vider, supprimer"
+$S "$HOST" fiche Pierrot | grep Pierrot
+$S "$HOST" kamas Pierrot +5000 | grep " 5000 kamas"
+saved="$($S "$HOST" sauvegarde | sed -n 's|^Sauvegarde : .*/||p')"; $S "$HOST" sauvegardes | grep "$saved"
+$S "$HOST" kamas Pierrot -999999 | grep " 0 kamas"
+$S "$HOST" restaurer-perso Pierrot "$saved"; $S "$HOST" fiche Pierrot | grep -w 5000
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "OAKO" -- \
+    bash -c "$S $HOST debloquer Pierrot | grep Teleport && $S $HOST donner Pierrot 39 2"
+if $S "$HOST" donner Pierrot 39; then echo "ÉCHEC : objet donné hors ligne" >&2; exit 1; fi
+$S "$HOST" debloquer Pierrot | grep "prochaine connexion"
+$S "$HOST" fiche Pierrot | grep "Petite Amulette du Hibou"
+$S "$HOST" vider-inventaire Pierrot | grep "supprimé"; $S "$HOST" vider-banque pierre
+$S "$HOST" renommer Pierrot Pierrette; characters | grep Pierrette; $S "$HOST" renommer Pierrette Pierrot
+python3 -I -c 'import sys; sys.path.insert(0, "scripts"); from dofusbot import net
+net.select_or_create(net.connect_game("pierre", "motdepasse1", host="127.0.0.1"), "Pierrou")'
+characters | grep Pierrou; $S "$HOST" supprimer-perso Pierrou
+if characters | grep Pierrou; then echo "ÉCHEC : Pierrou existe encore" >&2; exit 1; fi
+characters | grep Pierrot; $S "$HOST" journal | grep "supprimer-perso Pierrou"
 $S "$HOST" mj pierre && characters | grep -i "pierre.*oui" && $S "$HOST" joueur pierre
 
 echo "=== Redémarrage annoncé : annulé, puis mené à terme ; le joueur connecté est prévenu"

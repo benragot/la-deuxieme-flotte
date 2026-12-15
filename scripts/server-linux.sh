@@ -18,6 +18,17 @@
 #   debannir <compte>                lève le bannissement
 #   infos-compte <compte>            personnages, niveaux, dernière connexion, banni ou non, maître de jeu ou non
 #   supprimer-compte <compte> [--expulser]   supprime le compte et tout ce qui lui appartient (sauvegarde avant)
+# Personnages : refus si le joueur est connecté, sauf --expulser (prévenu, déconnecté, puis modifié)
+#   fiche <perso>                    compte, niveau, classe, kamas, position, inventaire
+#   debloquer <perso>                renvoie à son point de sauvegarde (zaap, ou départ du jeu) ; connecté : téléporté
+#   donner <perso> <id ou nom d'objet> [quantité]   par le jeu (jets normaux) : le joueur doit être connecté
+#   kamas <perso> <+N|-N>            ajoute ou retire des kamas
+#   vider-inventaire <perso>         supprime les objets non portés (sauvegarde avant)
+#   vider-banque <compte>            vide la banque du compte, objets et kamas (sauvegarde avant)
+#   renommer <perso> <nouveau nom>   règles de nom du jeu (Pierrot, Jean-Pierre…)
+#   supprimer-perso <perso>          supprime le personnage et ses objets (sauvegarde avant)
+#   restaurer-perso <perso> <sauvegarde>   remet ce seul personnage comme dans une sauvegarde (liste : sauvegardes)
+#   sauvegardes                      liste des sauvegardes du serveur
 set -euo pipefail
 ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
@@ -136,10 +147,15 @@ while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
 source "$ROOT/scripts/env.sh"
 
 # Règle d'administration : toute commande qui change quelque chose laisse une ligne (jamais de mot de passe)
-if [[ " status logs comptes journal en-ligne infos-compte " != *" $CMD "* ]]; then
+if [[ " status logs comptes journal en-ligne infos-compte fiche sauvegardes " != *" $CMD "* ]]; then
     args="$*"; [[ "$CMD" == compte ]] && args="${1:-}"
     echo "$(date '+%F %T') ${SUDO_USER:-root} $CMD $args" >> "$JOURNAL"
 fi
+
+# --expulser, où qu'il soit : voir ensure_offline
+EXPULSER=0; args=()
+for a in "$@"; do if [[ "$a" == --expulser ]]; then EXPULSER=1; else args+=("$a"); fi; done
+set -- "${args[@]}"
 
 account_name() {
     [[ "${1:-}" =~ ^[A-Za-z0-9_-]{3,20}$ ]] || die "nom de compte : 3 à 20 lettres, chiffres, - ou _"
@@ -183,12 +199,10 @@ account_id() { local id; id="$(sql "SELECT ACCOUNT_ID FROM ACCOUNT WHERE USERNAM
 # Personnages encore connectés parmi ceux donnés : refus, ou avec --expulser (1er argument = 1) prévenus puis expulsés.
 # Un personnage chargé en mémoire écraserait à sa déconnexion ce que l'on écrit en base.
 ensure_offline() {
-    local kick="$1" name connected=()
-    shift
-    local online; online="$(online_players)"
+    local name connected=() online; online="$(online_players)"
     for name in "$@"; do grep -qxF "$name" <<<"$online" && connected+=("$name"); done
     [[ ${#connected[@]} -gt 0 ]] || return 0
-    [[ "$kick" == 1 ]] || die "connecté en ce moment : ${connected[*]} (ajouter --expulser pour le déconnecter d'abord)"
+    [[ "$EXPULSER" == 1 ]] || die "connecté en ce moment : ${connected[*]} (ajouter --expulser pour le déconnecter d'abord)"
     for name in "${connected[@]}"; do
         gm "@$name msg --color C10000 Le Maître du Jeu doit modifier ton compte : déconnexion dans 5 secondes." >/dev/null
     done
@@ -196,6 +210,8 @@ ensure_offline() {
     for name in "${connected[@]}"; do gm "@$name kick Modification par le Maître du Jeu, reconnecte-toi dans une minute." >/dev/null; done
     sleep 2   # écriture du personnage à la déconnexion
 }
+player_id() { local id; id="$(sql "SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = '$1'")"; [[ -n "$id" ]] || die "personnage inconnu : $1"; echo "$id"; }
+is_online() { online_players | grep -qxF "$1"; }
 # Supprime en une transaction les personnages qui vérifient la condition (sur PLAYER) et tout ce qui leur appartient :
 # chaque table qui a une colonne PLAYER_ID, lue dans la base (une table ajoutée plus tard est couverte d'office).
 delete_players_sql() {
@@ -307,7 +323,7 @@ infos-compte)
 supprimer-compte)
     account_name "${1:-}"; name="$1"; id="$(account_id "$1")"
     mapfile -t players < <(sql "SELECT PLAYER_NAME FROM PLAYER WHERE ACCOUNT_ID = $id")
-    ensure_offline "$([[ "${2:-}" == --expulser ]] && echo 1 || echo 0)" "${players[@]}"
+    ensure_offline "${players[@]}"
     backup
     {   delete_players_sql "ACCOUNT_ID = $id"
         for t in $(sql "SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '$DB_NAME' AND COLUMN_NAME = 'ACCOUNT_ID' AND TABLE_NAME NOT IN ('ACCOUNT', 'PLAYER')"); do
@@ -316,6 +332,69 @@ supprimer-compte)
         echo "DELETE FROM ACCOUNT WHERE ACCOUNT_ID = $id; COMMIT;"
     } | mariadb "$DB_NAME"
     echo "Compte $name supprimé, avec ${#players[@]} personnage(s)${players[*]:+ : ${players[*]}}" ;;
+fiche)
+    player_name "${1:-}"; id="$(player_id "$1")"
+    mariadb -t "$DB_NAME" -e "SELECT PLAYER_NAME personnage, USERNAME compte, PLAYER_LEVEL niveau, R.RACE_NAME classe, PLAYER_KAMAS kamas,
+            CONCAT('[', M.MAP_X, ',', M.MAP_Y, '] carte ', P.MAP_ID, ' case ', P.CELL_ID) position,
+            CONCAT('carte ', SAVED_MAP_ID, ' case ', SAVED_CELL_ID) point_de_sauvegarde
+        FROM PLAYER P JOIN ACCOUNT A USING (ACCOUNT_ID) LEFT JOIN PLAYER_RACE R ON R.RACE_ID = P.RACE LEFT JOIN maps M ON M.id = P.MAP_ID
+        WHERE PLAYER_ID = $id;
+        SELECT I.ITEM_TEMPLATE_ID id, T.ITEM_NAME objet, QUANTITY quantite, IF(POSITION >= 0, 'porté', '') porte
+        FROM PLAYER_ITEM I LEFT JOIN ITEM_TEMPLATE T USING (ITEM_TEMPLATE_ID) WHERE PLAYER_ID = $id ORDER BY POSITION < 0, T.ITEM_NAME"
+    is_online "$1" && echo "(connecté : la base a l'état de sa dernière sauvegarde)" || true ;;
+debloquer)
+    player_name "${1:-}"; id="$(player_id "$1")"
+    # Point de sauvegarde (zaap) ; à la création il vaut le départ du jeu (PLAYER_RACE, propre à chaque jeu)
+    read -r map cell <<<"$(sql "SELECT IF(SAVED_MAP_ID > 0, SAVED_MAP_ID, R.MAP_ID), IF(SAVED_MAP_ID > 0, SAVED_CELL_ID, R.CELL_ID)
+        FROM PLAYER P JOIN PLAYER_RACE R ON R.RACE_ID = P.RACE WHERE PLAYER_ID = $id")"
+    if is_online "$1"; then gm "@$1 goto map $map cell $cell"
+    else sql "UPDATE PLAYER SET MAP_ID = $map, CELL_ID = $cell WHERE PLAYER_ID = $id"; echo "$1 sera sur la carte $map à sa prochaine connexion"; fi ;;
+donner)
+    player_name "${1:-}"; player_id "$1" >/dev/null; quantity="${3:-1}"
+    [[ "$quantity" =~ ^[0-9]+$ && "$quantity" -ge 1 && "$quantity" -le 1000 ]] || die "quantité : 1 à 1000"
+    if [[ "${2:-}" =~ ^[0-9]+$ ]]; then item="$2"; name="$(sql "SELECT ITEM_NAME FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID = $2")"
+    else
+        [[ "${2:-}" =~ ^[[:alnum:]\ \'-]+$ ]] || die "objet : son numéro ou son nom exact"
+        mapfile -t found < <(sql "SELECT CONCAT(ITEM_TEMPLATE_ID, ' ', ITEM_NAME) FROM ITEM_TEMPLATE WHERE ITEM_NAME = '$(sed "s/'/''/g" <<<"$2")' LIMIT 10")
+        [[ ${#found[@]} == 1 ]] || die "objet « $2 » : ${#found[@]} trouvé(s)${found[*]:+ (${found[*]})} ; donner son numéro"
+        item="${found[0]%% *}"; name="${found[0]#* }"
+    fi
+    [[ -n "$name" ]] || die "objet inconnu : $2"
+    # Création par le jeu (getitem) : jets tirés comme un vrai butin ; une ligne SQL écrite à la main n'en aurait pas
+    is_online "$1" || die "$1 doit être connecté : l'objet est créé par le jeu"
+    gm "@$1 getitem $item $quantity" && echo "$quantity × $name donné(s) à $1" ;;
+kamas)
+    player_name "${1:-}"; id="$(player_id "$1")"
+    [[ "${2:-}" =~ ^[+-][0-9]{1,9}$ ]] || die "montant : +5000 ou -5000"
+    ensure_offline "$1"
+    sql "UPDATE PLAYER SET PLAYER_KAMAS = GREATEST(0, PLAYER_KAMAS + ($2)) WHERE PLAYER_ID = $id"
+    echo "$1 a maintenant $(sql "SELECT PLAYER_KAMAS FROM PLAYER WHERE PLAYER_ID = $id") kamas" ;;
+vider-inventaire)
+    player_name "${1:-}"; id="$(player_id "$1")"; ensure_offline "$1"; backup
+    echo "$(sql "SELECT COUNT(*) FROM PLAYER_ITEM WHERE PLAYER_ID = $id AND POSITION < 0") objet(s) supprimé(s) de l'inventaire de $1 (objets portés gardés)"
+    sql "DELETE FROM PLAYER_ITEM WHERE PLAYER_ID = $id AND POSITION < 0" ;;
+vider-banque)
+    account_name "${1:-}"; id="$(account_id "$1")"
+    mapfile -t players < <(sql "SELECT PLAYER_NAME FROM PLAYER WHERE ACCOUNT_ID = $id")
+    ensure_offline "${players[@]}"; backup
+    sql "DELETE FROM BANK_ITEM WHERE ACCOUNT_ID = $id; UPDATE BANK SET BANK_KAMAS = 0 WHERE ACCOUNT_ID = $id"
+    echo "Banque du compte $1 vidée" ;;
+renommer)
+    player_name "${1:-}"; id="$(player_id "$1")"
+    # Règle de création d'Araknemu (player.name.regex, longueur 2 à 20)
+    [[ "${2:-}" =~ ^[A-Z][a-z]+(-[A-Z]?[a-z]+)?$ && ${#2} -le 20 ]] || die "nom : Pierrot, Jean-Pierre… (2 à 20 lettres, une majuscule au début)"
+    [[ -z "$(sql "SELECT 1 FROM PLAYER WHERE PLAYER_NAME = '$2'")" ]] || die "le nom $2 est déjà pris"
+    ensure_offline "$1"
+    sql "UPDATE PLAYER SET PLAYER_NAME = '$2' WHERE PLAYER_ID = $id"; echo "$1 s'appelle maintenant $2" ;;
+supprimer-perso)
+    player_name "${1:-}"; id="$(player_id "$1")"; ensure_offline "$1"; backup
+    { delete_players_sql "PLAYER_ID = $id"; echo "COMMIT;"; } | mariadb "$DB_NAME"; echo "$1 supprimé" ;;
+restaurer-perso)
+    player_name "${1:-}"; file="$BACKUPS/$(basename "${2:-}")"
+    [[ -n "${2:-}" && -f "$file" ]] || die "sauvegarde inconnue : ${2:-} (liste : sauvegardes)"
+    ensure_offline "$1"; backup
+    "$ROOT/scripts/restore-player.sh" "$DB_NAME" "$file" "$1" ;;
+sauvegardes) ls -1sht "$BACKUPS" 2>/dev/null | tail -n +2 || echo "Aucune sauvegarde" ;;
 journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
-*) sed -n '2,22p' "$0"; exit 2 ;;
+*) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 2 ;;
 esac

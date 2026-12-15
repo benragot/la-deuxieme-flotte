@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Serveur en ligne : personnages, `fiche`, `debloquer`, `donner`, `kamas`, `vider-inventaire`, `vider-banque`, `renommer`, `supprimer-perso`, `restaurer-perso` (un seul personnage depuis une sauvegarde), `sauvegardes`.
+
 - Serveur en ligne : comptes sans redémarrage, `bannir`, `debannir`, `infos-compte`, `supprimer-compte` (sauvegarde avant ; refuse si le joueur est connecté, sauf `--expulser`).
 
 - Serveur en ligne : redémarrages et mises à jour **annoncés** aux joueurs connectés (10 min avant, rappels à 5 et 1 min, personnages enregistrés), `redemarrer`, `annuler-redemarrage`, `retour-version`.
