@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.0.2 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - Client : plus de lanceur `jeu.swf` ; icônes d'objets de nouveau dans leurs cases et sorts plus grisés à tort en combat.
   Le clic droit sur un sort rouvre un menu (« lancer sur soi » dedans) ; Maj + clic lance toujours le sort sur soi.
 
