@@ -29,6 +29,7 @@
 #   supprimer-perso <perso>          supprime le personnage et ses objets (sauvegarde avant)
 #   restaurer-perso <perso> <sauvegarde>   remet ce seul personnage comme dans une sauvegarde (liste : sauvegardes)
 #   sauvegardes                      liste des sauvegardes du serveur
+#   restaurer <sauvegarde> [minutes] remet TOUTE la base comme dans la sauvegarde (état actuel sauvegardé avant ; annonce)
 set -euo pipefail
 ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
@@ -394,6 +395,18 @@ restaurer-perso)
     [[ -n "${2:-}" && -f "$file" ]] || die "sauvegarde inconnue : ${2:-} (liste : sauvegardes)"
     ensure_offline "$1"; backup
     "$ROOT/scripts/restore-player.sh" "$DB_NAME" "$file" "$1" ;;
+restaurer)
+    file="$BACKUPS/$(basename "${1:-}")"
+    [[ -n "${1:-}" && -f "$file" ]] || die "sauvegarde inconnue : ${1:-} (liste : sauvegardes)"
+    gzip -t "$file" || die "sauvegarde abîmée : $file"
+    prepare_stop "${2:-10}" "Retour du serveur à la sauvegarde du $(date -r "$file" '+%d/%m à %H:%M')"
+    systemctl stop dofus
+    backup
+    # Base recréée : une table ajoutée depuis (migrate-db.sh) ne garde pas de lignes plus récentes que la sauvegarde
+    mariadb -e "DROP DATABASE \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\`"
+    gzip -dc "$file" | mariadb "$DB_NAME"
+    echo "Base remise comme dans $(basename "$file")"
+    systemctl start dofus; wait_ready ;;
 sauvegardes) ls -1sht "$BACKUPS" 2>/dev/null | tail -n +2 || echo "Aucune sauvegarde" ;;
 journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
 *) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 2 ;;

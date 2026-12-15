@@ -84,6 +84,14 @@ echo "=== Retour à la version précédente : personnages conservés"
 $S "$HOST" retour-version 0
 characters | grep Pierrot; python3 -I scripts/smoke-game.py pierre motdepasse1
 
+echo "=== Sauvegardes : rapatriées sur le « Mac » et vérifiées, puis toute la base restaurée"
+saved="$($S "$HOST" sauvegarde | sed -n 's|^Sauvegarde : .*/||p')"
+$S "$HOST" compte temoin motdepasse3; login temoin motdepasse3
+$S "$HOST" rapatrier | grep "copiée"; test -s "backups/online/$saved"
+sudo ./scripts/check-backup.sh "backups/online/$saved"
+$S "$HOST" restaurer "$saved" 0
+refused temoin motdepasse3; login pierre motdepasse1; characters | grep Pierrot
+
 echo "=== Plantage : le serveur revient seul"
 ssh "$HOST" 'pkill -9 -u dofus java'; sleep 4
 for _ in $(seq 1 90); do login pierre motdepasse1 2>/dev/null && break; sleep 1; done
