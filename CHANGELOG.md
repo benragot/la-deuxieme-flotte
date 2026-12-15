@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.5.0 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : personnages, `fiche`, `debloquer`, `donner`, `kamas`, `vider-inventaire`, `vider-banque`, `renommer`, `supprimer-perso`, `restaurer-perso` (un seul personnage depuis une sauvegarde), `sauvegardes`.
 
 ## v1.4.0 — 2026-12-15
