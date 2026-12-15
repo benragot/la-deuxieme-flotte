@@ -30,6 +30,12 @@ if (_global.started != true)
    _global.S.connect("127.0.0.1",4444);
    _global.say("url=" + _root._url);
    _global.say("level0=" + (_level0 == this) + " type=" + typeof _level0 + " url0=" + _level0._url + " root=" + (_root == this) + " cible=" + this._target);
+   _global._level0 = this;
+   _global.say("global=" + (_level0 == this) + " " + typeof _level0);
+   delete _global._level0;
+   this._level0 = this;
+   _global.say("timeline=" + (_level0 == this) + " " + typeof _level0);
+   _global.say("eval=" + (eval("_level0") == this) + " chemin=" + (eval("_level0._url") == this._url));
    _level0.essai = 7;
    _global.say("level0.essai=" + this.essai);
    Stage.scaleMode = "noScale";
