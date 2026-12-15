@@ -35,6 +35,12 @@ for _ in $(seq 1 90); do login pierre motdepasse1 2>/dev/null && break; sleep 1;
 login pierre motdepasse1
 $S "$HOST" compte pierre nouveau22; login pierre nouveau22; refused pierre motdepasse1
 
+echo "=== Utilisateur avec sudo au lieu de root (OVH, Infomaniak), puis adresse retenue"
+$S "$USER@127.0.0.1" status | grep "^Version"
+$S comptes | grep Pierrot
+$S journal | grep "compte pierre$"
+if $S journal | grep -E "motdepasse1|nouveau22"; then echo "ÉCHEC : mot de passe dans le journal" >&2; exit 1; fi
+
 echo "=== Rien d'autre n'est ouvert : la base n'écoute que sur la machine"
 if ssh "$HOST" ss -Hltn | awk '{print $4}' | grep ':3306$' | grep -vE '^(127\.0\.0\.1|\[::1\]):'; then echo "ÉCHEC : base ouverte au réseau" >&2; exit 1; fi
 if ssh "$HOST" journalctl -u dofus | grep DB_PASSWORD; then echo "ÉCHEC : mot de passe de la base dans les logs" >&2; exit 1; fi

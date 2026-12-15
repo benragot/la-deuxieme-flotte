@@ -4,25 +4,29 @@ Deux commandes sur le Mac : une pour le serveur, une pour le zip à donner aux a
 
 ## 1. Louer le serveur
 Un petit serveur Linux (« VPS »), système **Ubuntu 24.04** (22.04 marche aussi ; Debian 12 devrait, non essayé), **2 Go de mémoire**,
-1 ou 2 processeurs, 20 Go de disque. L'hébergeur donne une adresse (ex. `203.0.113.7`) et un accès `root`. Choisir la connexion par **clé SSH** : sans clé,
+1 ou 2 processeurs, 20 Go de disque. L'hébergeur donne une adresse (ex. `203.0.113.7`) et un accès `root`, ou `ubuntu` avec sudo
+(OVH, Infomaniak : c'est pareil, `ubuntu@203.0.113.7` marche). Choisir la connexion par **clé SSH** : sans clé,
 le mot de passe est demandé à chaque étape. S'il propose un pare-feu, ouvrir les ports TCP **22, 4444 et 5555**, rien d'autre.
 
 ## 2. Installer (et plus tard mettre à jour) le serveur
 Dans le dossier du projet, avec le jeu voulu actif (`make use F=temporix`, ou `FLAVOR=temporix` devant la commande) :
 ```bash
-./scripts/deploy-server.sh root@203.0.113.7
+./scripts/deploy-server.sh ubuntu@203.0.113.7
 ```
+L'adresse est retenue sur ce Mac (fichier `.online-host`, jamais envoyé sur GitHub) : ensuite `./scripts/deploy-server.sh` seul
+met à jour, et `./scripts/deploy-server.sh compte pierre` lance une commande. Donner l'adresse à nouveau change celle retenue.
 La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Elle envoie la version
 du dossier du projet : ce qui a changé depuis, et s'il faut refaire le zip des amis, est écrit dans [CHANGELOG.md](../CHANGELOG.md). Le serveur redémarre seul après
 un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas envoyés : chacun repart de zéro.
 
-| Commande (après `./scripts/deploy-server.sh root@…`) | Effet |
+| Commande (après `./scripts/deploy-server.sh`) | Effet |
 |---|---|
 | `compte pierre` ou `compte pierre unMotDePasse` | crée le compte, ou change son mot de passe (tiré au hasard si absent) |
 | `comptes` | liste des comptes et personnages |
 | `mj pierre` / `joueur pierre` | donne / retire les droits de maître de jeu (téléportation par la carte) |
 | `status`, `logs`, `restart`, `stop`, `start` | version en place, état et joueurs connectés ; messages ; redémarrer, arrêter, démarrer |
 | `sauvegarde` | sauvegarde immédiate (sinon chaque nuit ; 14 gardées dans `/var/backups/dofus`) |
+| `journal` | dernières actions d'administration, une ligne chacune (`journal 100` : les 100 dernières) |
 
 Pas d'inscription libre : seuls les comptes créés ici peuvent entrer. Le client 1.29 envoie le mot de passe presque en clair :
 en prendre un qui ne sert nulle part ailleurs. Le compte `test` n'existe pas sur ce serveur.

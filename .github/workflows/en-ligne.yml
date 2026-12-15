@@ -33,6 +33,7 @@ jobs:
           sudo apt-get install -y -qq openssh-server >/dev/null; sudo systemctl start ssh
           ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
           sudo mkdir -p /root/.ssh; sudo tee /root/.ssh/authorized_keys < ~/.ssh/id_ed25519.pub >/dev/null; sudo chmod 600 /root/.ssh/authorized_keys
+          cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys   # « runner » a sudo, comme « ubuntu » chez OVH
           ssh-keyscan -H 127.0.0.1 >> ~/.ssh/known_hosts 2>/dev/null
       - name: Installation, compte, entrée en jeu
         run: ./scripts/test-deploy.sh root@127.0.0.1

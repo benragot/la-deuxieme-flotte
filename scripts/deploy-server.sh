@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# Installe, met à jour et pilote depuis ce Mac le serveur en ligne (Linux, accès SSH en root). Guide : docs/en-ligne.md
-#   ./scripts/deploy-server.sh root@203.0.113.7                  installe, ou met à jour sans toucher aux personnages
-#   ./scripts/deploy-server.sh root@203.0.113.7 compte pierre    toute commande de scripts/server-linux.sh
+# Installe, met à jour et pilote depuis ce Mac le serveur en ligne (Linux, accès SSH en root, ou ubuntu@… avec sudo). Guide : docs/en-ligne.md
+#   ./scripts/deploy-server.sh ubuntu@203.0.113.7                installe, ou met à jour sans toucher aux personnages
+#   ./scripts/deploy-server.sh ubuntu@203.0.113.7 compte pierre  toute commande de scripts/server-linux.sh
+#   ./scripts/deploy-server.sh compte pierre                     même chose avec l'adresse retenue (.online-host, jamais commité)
 # Jeu envoyé : le jeu actif, ou FLAVOR=<jeu>. SERVER_IP : adresse donnée aux joueurs si elle diffère de celle de la connexion.
 # --package <fichier.tgz> au lieu de l'adresse : prépare seulement l'archive.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-HOST="${1:-}"; [[ -n "$HOST" ]] || { sed -n '2,6p' "$0"; exit 2; }
+# Adresse retenue dans le checkout principal (les worktrees la partagent), hors du dépôt public
+HOST_FILE="$(cd "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$ROOT/.git")/.." && pwd)/.online-host"
+if [[ "${1:-}" == *@* ]]; then
+    HOST="$1"; shift
+    [[ "$(cat "$HOST_FILE" 2>/dev/null)" == "$HOST" ]] || { echo "$HOST" > "$HOST_FILE"; echo "(adresse retenue : $HOST)"; }
+elif [[ "${1:-}" == --package ]]; then HOST=--package; shift
+elif [[ -s "$HOST_FILE" ]]; then HOST="$(cat "$HOST_FILE")"
+else sed -n '2,7p' "$0"; exit 2; fi
+# OVH, Infomaniak… : pas de root direct, l'utilisateur fourni a sudo sans mot de passe
+SUDO=""; [[ "$HOST" == --package || "$(ssh -G "$HOST" | awk '$1 == "user" {print $2}')" == root ]] || SUDO="sudo -n"
 SEED="${SEED:-$ROOT/build/seed-araknemu.sql}"
 
 package() {   # archive sur la sortie standard : uniquement ce que le serveur exécute
@@ -19,11 +29,11 @@ package() {   # archive sur la sortie standard : uniquement ce que le serveur ex
         scripts/*.sh mods/sql mods/server flavors/*/flavor.env flavors/*/sql -C "$(dirname "$SEED")" "$(basename "$SEED")")
 }
 
-if [[ "$HOST" == --package ]]; then package > "$2"; exit; fi
-shift
+if [[ "$HOST" == --package ]]; then package > "$1"; exit; fi
 if [[ $# -gt 0 ]]; then
-    exec ssh "$HOST" "/opt/dofus/scripts/server-linux.sh$(printf ' %q' "$@")"
+    exec ssh "$HOST" "$SUDO /opt/dofus/scripts/server-linux.sh$(printf ' %q' "$@")"
 fi
+remote() { ssh "$HOST" "$SUDO bash -c $(printf %q "$1")"; }
 
 SERVER_IP="${SERVER_IP:-$(ssh -G "$HOST" | awk '$1 == "hostname" {print $2}')}"
 VERSION="$(project_version)"
@@ -31,16 +41,16 @@ echo "==> Envoi du jeu $FLAVOR ($FLAVOR_TITLE), version $VERSION, vers $HOST (en
 TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
 package > "$TMP"
 # Nouveau dossier complet avant l'échange : un envoi coupé laisse l'ancienne version intacte. Les logs suivent.
-ssh "$HOST" 'set -e; rm -rf /opt/dofus.new; mkdir -p /opt/dofus.new/build; tar xzf - --no-same-owner -C /opt/dofus.new; mv /opt/dofus.new/*.sql /opt/dofus.new/build/seed-araknemu.sql' < "$TMP"
-ssh "$HOST" "echo $(printf %q "$VERSION") > /opt/dofus.new/VERSION"   # le serveur n'a pas git : status lit ce fichier
-ssh "$HOST" "set -e; systemctl stop dofus 2>/dev/null || true
+remote 'set -e; rm -rf /opt/dofus.new; mkdir -p /opt/dofus.new/build; tar xzf - --no-same-owner -C /opt/dofus.new; mv /opt/dofus.new/*.sql /opt/dofus.new/build/seed-araknemu.sql' < "$TMP"
+remote "echo $(printf %q "$VERSION") > /opt/dofus.new/VERSION"   # le serveur n'a pas git : status lit ce fichier
+remote "set -e; systemctl stop dofus 2>/dev/null || true
 if [ -d /opt/dofus/server/logs ]; then mv /opt/dofus/server/logs /opt/dofus.new/server/logs; fi
 rm -rf /opt/dofus.old; if [ -d /opt/dofus ]; then mv /opt/dofus /opt/dofus.old; fi; mv /opt/dofus.new /opt/dofus
 FLAVOR=$(printf %q "$FLAVOR") SERVER_IP=$(printf %q "$SERVER_IP") /opt/dofus/scripts/server-linux.sh install"
 cat <<MSG
 
 Crée maintenant un compte par joueur :
-  ./scripts/deploy-server.sh $HOST compte pierre
+  ./scripts/deploy-server.sh compte pierre
 Puis le client à leur donner :
   ./scripts/package-client.sh $SERVER_IP
 MSG

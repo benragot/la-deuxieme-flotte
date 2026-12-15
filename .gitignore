@@ -40,3 +40,6 @@ __pycache__/
 
 # --- Jeu actif (make use F=...) ---
 /.flavor
+
+# --- Adresse du serveur en ligne (dépôt public : jamais versionnée) ---
+/.online-host

@@ -1,0 +1,37 @@
+---
+name: admin-en-ligne
+description: Administrer le serveur EN LIGNE (VPS loué) depuis le Mac pour l'humain — comptes, bannissements, personnages bloqués, inventaires, annonces aux joueurs, redémarrages, mises à jour, sauvegardes, santé. À utiliser dès que l'humain parle « du serveur en ligne », « des amis », d'un joueur nommé ou d'une action sur le serveur loué (pas le serveur local du Mac).
+---
+
+# Administrer le serveur en ligne
+
+Une seule porte : `./scripts/deploy-server.sh [utilisateur@adresse] <commande> …` depuis le dossier du projet
+(`cd /Users/benjaminragot/la-deuxieme-flotte && …`). Il lance `scripts/server-linux.sh <commande>` sur le serveur (un `case`
+par commande, liste en tête du script et dans `docs/en-ligne.md`). L'adresse est retenue dans `.online-host` (checkout principal,
+jamais commité : le dépôt est public) ; ne jamais écrire l'adresse du serveur dans un fichier versionné, un commit ou une issue.
+
+## Trois niveaux : choisir avant d'agir
+| Ce qu'on change | Quand le serveur le lit | Comment |
+|---|---|---|
+| Comptes, mots de passe, droits MJ, bannissements | à chaque connexion | tout de suite, sans redémarrage |
+| Personnage (inventaire, position, kamas…) | à l'entrée en jeu ; écrit à la sortie et par `*save` | joueur **hors ligne**, sinon `--expulser` (il est prévenu puis expulsé) |
+| Données du jeu, taux, `config.ini`, nouvelle version | au démarrage | redémarrage **annoncé** (`redemarrer`, ou `deploy-server.sh` pour une mise à jour) |
+
+## Confirmer avec l'humain avant
+- Toute action destructive : supprimer un compte ou un personnage, vider un inventaire ou une banque, restaurer une sauvegarde
+  (une sauvegarde est faite seule avant, son nom est affiché : le redonner à l'humain).
+- Un redémarrage ou une mise à jour **avec des joueurs connectés** (`en-ligne` d'abord) : dire combien, proposer le délai.
+- `--expulser` d'un joueur en ligne.
+Sans confirmation : lectures (`status`, `sante`, `en-ligne`, `comptes`, `infos-compte`, `fiche`, `journal`, `logs`, `bilan`),
+création de compte, annonce, sauvegarde.
+
+## Le Maître du Jeu
+Compte réservé créé à l'installation (`maitre-du-jeu`, mot de passe dans `/etc/dofus.env`, invisible dans `comptes`), personnage
+« Le-Gardien ». `scripts/gm.py` (sur le serveur) s'y connecte le temps d'envoyer des commandes d'administration Araknemu
+(`*msg`, `*online`, `*shutdown`, `@Perso kick`, `#compte ban`) puis se déconnecte. Tout ce qui touche les joueurs est annoncé
+dans le chat (`annonce "texte"`) : prévenir avant, dire quand c'est fini.
+
+## Après chaque action
+- `journal` garde une ligne par action (date, commande, jamais de mot de passe).
+- Dire à l'humain ce qui a été fait, ce que les joueurs ont vu, et comment vérifier (commande exacte, une ligne copiable).
+- Bug signalé par un ami : skill `diagnostic-jeu`, section « serveur en ligne ».

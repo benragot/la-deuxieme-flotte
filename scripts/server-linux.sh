@@ -7,8 +7,9 @@
 #   comptes                          liste des comptes
 #   mj <nom> | joueur <nom>          donne ou retire les droits de maître de jeu
 #   sauvegarde                       sauvegarde la base (faite aussi chaque nuit ; 14 gardées dans /var/backups/dofus)
+#   journal                          dernières actions d'administration (/var/log/dofus-admin.log)
 set -euo pipefail
-ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus
+ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "ERREUR : $*" >&2; exit 1; }
 [[ "$(uname -s)" == Linux && $EUID == 0 ]] || die "à lancer en root sur le serveur Linux (depuis le Mac : scripts/deploy-server.sh)"
@@ -121,6 +122,12 @@ while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
 # shellcheck source=/dev/null
 source "$ROOT/scripts/env.sh"
 
+# Règle d'administration : toute commande qui change quelque chose laisse une ligne (jamais de mot de passe)
+if [[ " status logs comptes journal " != *" $CMD "* ]]; then
+    args="$*"; [[ "$CMD" == compte ]] && args="${1:-}"
+    echo "$(date '+%F %T') ${SUDO_USER:-root} $CMD $args" >> "$JOURNAL"
+fi
+
 account_name() { [[ "${1:-}" =~ ^[A-Za-z0-9_-]{3,20}$ ]] || die "nom de compte : 3 à 20 lettres, chiffres, - ou _"; }
 
 case "$CMD" in
@@ -163,5 +170,6 @@ comptes) mariadb -t "$DB_NAME" -e "SELECT USERNAME compte, IF(PERMISSIONS, 'oui'
 mj) account_name "${1:-}"; "$ROOT/scripts/set-account-permissions.sh" "$1" 1 ;;
 joueur) account_name "${1:-}"; "$ROOT/scripts/set-account-permissions.sh" "$1" 0 ;;
 sauvegarde) backup ;;
-*) sed -n '2,11p' "$0"; exit 2 ;;
+journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
+*) sed -n '2,12p' "$0"; exit 2 ;;
 esac
