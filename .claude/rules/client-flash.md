@@ -85,6 +85,8 @@ Leçons :
   SHA-256 = `mods/client/originals.sha256`, jamais écrasée. Tous les `MOD_*` à 0 → client « correctifs seuls ».
 - `_global.API` n'existe qu'après `initCore` (file de DofusCore) : ne le lire qu'à l'usage. Ne pas fermer (closure) sur des
   variables locales en AS2 compilé par ffdec : passer par `_global.LDDF`.
+- `var x = undefined;` est compilé par ffdec en simple déclaration (`DefineLocal2`) : dans une boucle, `x` garde la valeur du tour
+  précédent. Écrire `var x = null;` (`null == undefined` en AS2). `as2-run.js` (JS) ne reproduit pas ce piège.
 - Ne pas nommer une variable `ge`, `gt`, `le`, `lt`, `eq`, `ne`, `and`, `or`, `not`, `add` (opérateurs AS1) : ffdec compile en `eval`/`set`.
 - GKK : la fin d'une animation n'a pas d'identifiant (`GAC.applyEnd` / `MovieClip.end` -> `seq.onActionEnd()`) ; écourter une
   attente impose d'absorber la fin tardive (`21-fight-fast-anim.as`). Le serveur termine une action au GKK ou à sa durée.
@@ -105,8 +107,9 @@ Leçons :
 - Fichiers générés : `60-site-spells.as` (`gen-site-spells-as.py`), `58-item-ranges-data-NN.as` (`gen-item-ranges-as.py`, depuis le seed).
 - Écran large (`MOD_WIDESCREEN`) : scène `noScale`, `_root` mis à l'échelle (hauteur remplie) et décalé de la largeur
   de colonne restante (variable selon la fenêtre) ; tout code natif qui place un clip dans `_root` avec `localToGlobal`
-  sans `globalToLocal` est décalé, comme `hitTest(_root._xmouse, _root._ymouse, true)` (repère de `_root` lu comme celui
-  de la scène) (corrigés : ComboBox, survol et double-clic de `MapNavigator` / `MiniMap` ; restent : `Gapi#showFixedTooltip`, `TipsManager#point*`) ; un élément ajouté
+  sans `globalToLocal` est décalé (corrigé : ComboBox ; restent : `Gapi#showFixedTooltip`, `TipsManager#point*`). Mais
+  `hitTest(_root._xmouse, _root._ymouse, true)` (carte du monde, minimap) est juste hors du lanceur jeu.swf : ne pas le convertir
+  (fait le 15/12 pour le lanceur, double-clic de téléportation cassé une fois le lanceur retiré) ; un élément ajouté
   dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
   sort de 0-742 : le mod masque sa partie gauche.
 

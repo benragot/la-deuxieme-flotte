@@ -76,7 +76,8 @@ _global.LDDF.register("item-ranges", function(loader)
       for (var i = 0; i < lr.length; i++)
       {
          var r = lr[i];
-         var found = undefined;
+         // null, pas undefined : ffdec compile « var x = undefined » en DefineLocal2, qui garde la valeur du tour précédent
+         var found = null;
          for (var j = 0; j < have.length; j++)
          {
             if (used[j] != true && have[j].type == r[0])

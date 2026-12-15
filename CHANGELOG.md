@@ -14,6 +14,9 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Fenêtre d'objet : un effet du modèle absent de l'exemplaire ne recopie plus la ligne du dessus (ligne de dégâts en double sur une arme passée à la potion).
+- Carte du monde et minimap : le double-clic de téléportation du maître de jeu remarche (correction faite pour l'ancien lanceur retirée).
+
 ## v1.2.1 — 2026-12-15
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
