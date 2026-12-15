@@ -22,7 +22,7 @@ print("personnage créé et en jeu :", net.select_or_create(net.connect_game("pi
 PY
 characters | grep Pierrot
 echo "=== Maître du Jeu : annonce reçue dans le chat d'un joueur, liste des joueurs, expulsion"
-if characters | grep -iE "maitre-du-jeu|Le-Gardien"; then echo "ÉCHEC : le Maître du Jeu apparaît dans « comptes »" >&2; exit 1; fi
+if characters | grep -iE "maitre-du-jeu|Arbite"; then echo "ÉCHEC : le Maître du Jeu apparaît dans « comptes »" >&2; exit 1; fi
 if $S "$HOST" compte maitre-du-jeu motdepasse1; then echo "ÉCHEC : compte du Maître du Jeu modifiable" >&2; exit 1; fi
 python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Test du Gardien : l'arène à 21 h" -- \
     bash -c "$S $HOST en-ligne | grep -x Pierrot && $S $HOST annonce \"Test du Gardien : l'arène à 21 h\""

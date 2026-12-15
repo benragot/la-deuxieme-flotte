@@ -27,7 +27,7 @@ création de compte, annonce, sauvegarde.
 
 ## Le Maître du Jeu
 Compte réservé créé à l'installation (`maitre-du-jeu`, mot de passe dans `/etc/dofus.env`, invisible dans `comptes`), personnage
-« Le-Gardien ». `scripts/gm.py` (sur le serveur) s'y connecte le temps d'envoyer des commandes d'administration Araknemu
+« Arbite ». `scripts/gm.py` (sur le serveur) s'y connecte le temps d'envoyer des commandes d'administration Araknemu
 (`*msg`, `*online`, `*shutdown`, `@Perso kick`, `#compte ban`) puis se déconnecte. Tout ce qui touche les joueurs est annoncé
 dans le chat (`annonce "texte"`) : prévenir avant, dire quand c'est fini.
 

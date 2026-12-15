@@ -63,7 +63,7 @@ Vérifié au lot 1 (serveur de test, robot connecté, `@Perso addxp 5000` puis a
 ## Lot 1 — Le Maître du Jeu qui parle dans le chat
 - À l'installation, `server-linux.sh install` crée (si absent) un compte réservé, ex. `maitre-du-jeu`, mot de passe aléatoire gardé
   dans `/etc/dofus.env` (root seulement), permissions juste suffisantes (`msg`, `online`, `kick`, `save`, `ban`, `shutdown`), et
-  son personnage (nom au choix, ex. « Le-Gardien », à faire valider par l'humain). Ne s'affiche pas dans `comptes` comme un joueur.
+  son personnage (« Arbite », choisi par l'humain le 15/12/2026). Ne s'affiche pas dans `comptes` comme un joueur.
 - `scripts/gm.py` (sur le serveur, réutilise `dofusbot.net`) : se connecte en local, envoie une ou plusieurs commandes `BA…`,
   renvoie la réponse de la console, se déconnecte. Pas de connexion permanente.
 - Commandes `server-linux.sh` :

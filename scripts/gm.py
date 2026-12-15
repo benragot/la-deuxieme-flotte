@@ -2,7 +2,7 @@
 """Maître du Jeu : se connecte au serveur avec le compte réservé, envoie des commandes d'administration Araknemu
 (paquet BA<commande>, mêmes commandes que la console du client), affiche les réponses, se déconnecte.
 Lancé par scripts/server-linux.sh sur le serveur en ligne ; testable sur le Mac avec un serveur de test (REALM_PORT).
-  GM_USER=… GM_PASSWORD=… [GM_NAME=Le-Gardien] python3 -I scripts/gm.py '*msg Bonjour' '*online'
+  GM_USER=… GM_PASSWORD=… [GM_NAME=Arbite] python3 -I scripts/gm.py '*msg Bonjour' '*online'
   … gm.py --joueurs     noms des joueurs en ligne (sans le Maître du Jeu), un par ligne
 Sortie 1 si une commande répond une erreur. Le personnage est créé à la première connexion ; il choisit seulement son
 personnage, sans entrer sur une carte : aucun joueur ne le voit apparaître.
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dofusbot import net  # noqa: E402
 
 ERROR = "1"   # LogType.ERROR : BAT<type><message>
-NAME = os.environ.get("GM_NAME", "Le-Gardien")
+NAME = os.environ.get("GM_NAME", "Arbite")
 
 
 def run(commands: list[str]) -> list[tuple[str, str]]:

@@ -61,7 +61,7 @@ puis la modification est faite.
 | `logs-jeu Pierrot` (`logs-jeu Pierrot 300` : 300 lignes) | paquets échangés avec un joueur aujourd'hui, pour comprendre un bug qu'il signale |
 | `journal` | dernières actions d'administration, une ligne chacune (`journal 100` : les 100 dernières) |
 
-Le **Maître du Jeu** est un compte réservé (`maitre-du-jeu`, personnage « Le-Gardien »), créé à l'installation avec un mot de passe
+Le **Maître du Jeu** est un compte réservé (`maitre-du-jeu`, personnage « Arbite »), créé à l'installation avec un mot de passe
 tiré au hasard que personne n'a besoin de connaître : les commandes ci-dessus s'en servent pour parler aux joueurs. Il n'apparaît
 ni dans `comptes` ni sur les cartes.
 
