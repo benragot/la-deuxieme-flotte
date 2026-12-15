@@ -29,7 +29,7 @@ let nextFrame = now, tickers = [];
 const G = {}, nop = () => {};
 class MC {}
 const sandbox = { _global: G, getTimer: () => now, random: (n) => Math.floor(rnd() * n), MovieClip: MC, MovieClipLoader: MC, Key: { SHIFT: 16, isDown: () => false },
-  ContextMenu: function () { this.hideBuiltInItems = nop; }, AsBroadcaster: { initialize(o) { o.broadcastMessage = nop; } }, _root: new MC(), _level0: new MC(), TextFormat: MC, Color: MC, Sound: MC, XML: MC, XMLSocket: MC, LoadVars: MC, SharedObject: { getLocal: () => ({ data: {} }) }, TextField: MC, Mouse: { addListener: nop }, Stage: { addListener: nop }, System: { security: {}, capabilities: {} },
+  ContextMenu: function () { this.hideBuiltInItems = nop; }, LocalConnection: function () { this.connect = nop; }, AsBroadcaster: { initialize(o) { o.broadcastMessage = nop; } }, _root: new MC(), _level0: new MC(), TextFormat: MC, Color: MC, Sound: MC, XML: MC, XMLSocket: MC, LoadVars: MC, SharedObject: { getLocal: () => ({ data: {} }) }, TextField: MC, Mouse: { addListener: nop }, Stage: { addListener: nop }, System: { security: {}, capabilities: {} },
   Number: Object.assign((v) => (v === "" || v === undefined ? NaN : Number(v)), { MAX_VALUE: Number.MAX_VALUE }) }; // AS2 : Number("") = NaN
 Object.assign(G, { isNaN, parseInt, parseFloat });
 const stub = (extra = {}) => new Proxy(extra, { get: (t, k) => (k in t ? t[k] : typeof k == "string" ? nop : undefined) });

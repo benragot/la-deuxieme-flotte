@@ -34,20 +34,26 @@ git diff --stat
 - Nouveau piège : dans la règle du domaine (`.claude/rules/`, fichier ciblé par `paths:`), jamais dans `CLAUDE.md`.
 - Feature, option ou clé de config : `docs/confort.md`, `docs/client-mods.md` ou `docs/flavors.md`. Commande : tête du script.
 - `CLAUDE.md` : seulement ce qui sert à **toutes** les sessions (il est chargé en entier à chaque fois).
+- Changement visible des joueurs ou de l'hébergeur (serveur, client, données, scripts d'hébergement) : une ligne `- …` en
+  français simple sous `## À venir` de `CHANGELOG.md`, dans le commit du jalon. Pas pour la doc ou les règles d'agents seules.
 
 ## 4. Commiter
 Un seul commit par jalon, message en anglais, Conventional Commits :
 `feat(mod): …`, `feat(db): …`, `fix(db): …`, `docs: …`, `chore: …`. Corps : quoi + pourquoi + vérifications
 faites. Terminer par la ligne d'attribution demandée par l'environnement. Puis `git log -1 --stat`.
 
-Puis, sans demander (`.claude/rules/01-fin-de-jalon-autonome.md`) : fusionner dans `main` en fast-forward et pousser `main`.
-Exception : un mod gameplay attend la validation en jeu de l'humain **avant** la fusion.
+Si `## À venir` a reçu une ligne, branche rebasée sur `main` : `./scripts/release.sh correctif|mineur|majeur` (règles en tête de `CHANGELOG.md` ; majeur
+= personnages perdus ou anciens clients cassés : à éviter, demander avant). Il commite le numéro et pose le tag `vX.Y.Z`.
+
+Puis, sans demander (`.claude/rules/01-fin-de-jalon-autonome.md`) : fusionner dans `main` en fast-forward et pousser
+`git push origin main --follow-tags` (le tag crée la page de la version sur GitHub). Exception : un mod gameplay attend la
+validation en jeu de l'humain **avant** la fusion et la version.
 
 ## 5. S'arrêter et rendre la main
 Message à l'humain (en français) :
 - ce qui est fait et **comment c'est vérifié** (sortie des tests/smoke, chiffres) ;
 - ce qui **n'est pas** vérifiable sans client graphique ;
-- l'état de `main` en une phrase (« `main` contient X ; rien en attente ») ;
+- l'état de `main` en une phrase (« `main` contient X ; rien en attente »), avec la version publiée et si le zip des amis est à refaire ;
 - **en dernier, toujours**, une section « Comment tester » : étapes numérotées avec les commandes exactes
   (`make run` depuis le dossier du projet, compte `test`/`test`), carte/PNJ/monstre précis, gestes (clics,
   touches), résultat attendu, et comment revenir en arrière (cf. `.claude/rules/00-methode.md`) ;

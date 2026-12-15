@@ -1,0 +1,26 @@
+# Versions
+
+Numéro `vMAJEUR.MINEUR.CORRECTIF` :
+
+| Partie qui augmente | Quand | Mise à jour |
+|---|---|---|
+| **CORRECTIF** (1.0.**1**) | corrections, rien de nouveau | sans risque |
+| **MINEUR** (1.**1**.0) | nouveautés, nouveaux réglages au défaut neutre | sans risque, personnages gardés |
+| **MAJEUR** (**2**.0.0) | changement qui oblige à repartir de zéro ou casse les anciens clients | lire la note de la version avant |
+
+Mettre à jour le serveur en ligne : relancer `./scripts/deploy-server.sh root@…` (sauvegarde puis mise à jour, personnages gardés).
+Chaque version indique si le zip des amis est à refaire. Version en place : `deploy-server.sh root@… status` (serveur),
+fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une version : `scripts/release.sh`.
+
+## À venir
+
+Première version numérotée : tout ce qui existait le 15/12/2026.
+
+- Trois jeux sur le même serveur : Dofus 1.29 (`dofus`), La Deuxième Flotte (`flotte`, 8 îles, quêtes, fruits), Dofus TemporiX
+  (`temporix`, butin d'équipements, objets rayonnants, broyeur, Bouclier de l'Infini, zaaps).
+- Jeu en ligne : serveur Linux installé et mis à jour en une commande, comptes, sauvegardes chaque nuit ; zip du client pour
+  Windows, Mac et Linux ; essayé avec 50 joueurs à la fois.
+- Client : 60 images par seconde, écran large, chat des combats regroupé et coloré, infobulles jamais coupées, chiffres de dégâts
+  toujours visibles, transparence du décor devant les personnages, file d'actions en combat, clic droit sur un sort = sort sur
+  soi sans menu, et les autres conforts de `docs/client-mods.md`.
+- Serveur : défis de combat, vie rendue après combat et autres conforts de `docs/confort.md`.

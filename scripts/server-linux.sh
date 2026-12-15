@@ -146,6 +146,7 @@ install)
 start|restart) systemctl "$CMD" dofus; wait_ready ;;
 stop) systemctl stop dofus; echo "Serveur arrêté" ;;
 status)
+    echo "Version : $(cat "$ROOT/VERSION" 2>/dev/null || echo inconnue)"
     systemctl --no-pager -n 0 status dofus || true
     echo "Joueurs connectés : $(ss -Htn state established '( sport = :5555 )' | wc -l)"
     free -h | head -2 ;;

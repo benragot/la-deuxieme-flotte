@@ -1,0 +1,19 @@
+# Page de la version sur GitHub, à chaque tag vX.Y.Z posé par scripts/release.sh : texte = sa section de CHANGELOG.md, sans fichier joint.
+name: version
+on:
+  push:
+    tags: ['v[0-9]*']
+permissions:
+  contents: write
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Page de la version
+        env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}'}
+        run: |
+          awk -v t="## $TAG " 'index($0, t) == 1 {f = 1; next} /^## / {f = 0} f' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "section « $TAG » absente de CHANGELOG.md"; exit 1; }
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag

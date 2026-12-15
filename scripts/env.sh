@@ -38,3 +38,9 @@ export_server_options() {
         [[ "$var" == DB_PASSWORD ]] || SERVER_OPTIONS+=" $var=${!var}"   # affichées dans les logs
     done
 }
+
+# Version du projet (CHANGELOG.md) : tag git le plus proche (« v1.2.0-3-gabc1234 » = 3 commits après v1.2.0, « -dirty » = modifié),
+# ou fichier VERSION posé par deploy-server.sh sur le serveur en ligne, qui n'a pas git.
+project_version() {
+    git -C "$ROOT" describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || cat "$ROOT/VERSION" 2>/dev/null || echo inconnue
+}

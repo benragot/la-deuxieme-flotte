@@ -10,6 +10,7 @@ refused() { if login "$1" "$2"; then echo "ÉCHEC : $1 / $2 accepté" >&2; exit 
 characters() { $S "$HOST" comptes; }
 
 $S "$HOST"
+$S "$HOST" status | grep "^Version : [0-9a-fv]"   # version envoyée par deploy-server.sh
 refused test test                          # pas de compte maître de jeu connu de tous
 $S "$HOST" compte pierre motdepasse1
 login pierre motdepasse1
@@ -24,6 +25,7 @@ $S "$HOST" mj pierre && characters | grep -i "pierre.*oui" && $S "$HOST" joueur 
 
 echo "=== Mise à jour : personnages et mot de passe conservés"
 $S "$HOST"
+$S "$HOST" status | grep "^Version : [0-9a-fv]"   # version envoyée par deploy-server.sh
 characters | grep Pierrot; python3 -I scripts/smoke-game.py pierre motdepasse1
 ssh "$HOST" 'ls -l /var/backups/dofus /etc/dofus.env'
 

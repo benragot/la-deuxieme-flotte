@@ -12,7 +12,8 @@ Dans le dossier du projet, avec le jeu voulu actif (`make use F=temporix`, ou `F
 ```bash
 ./scripts/deploy-server.sh root@203.0.113.7
 ```
-La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Le serveur redémarre seul après
+La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Elle envoie la version
+du dossier du projet : ce qui a changé depuis, et s'il faut refaire le zip des amis, est écrit dans [CHANGELOG.md](../CHANGELOG.md). Le serveur redémarre seul après
 un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas envoyés : chacun repart de zéro.
 
 | Commande (après `./scripts/deploy-server.sh root@…`) | Effet |
@@ -20,7 +21,7 @@ un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas
 | `compte pierre` ou `compte pierre unMotDePasse` | crée le compte, ou change son mot de passe (tiré au hasard si absent) |
 | `comptes` | liste des comptes et personnages |
 | `mj pierre` / `joueur pierre` | donne / retire les droits de maître de jeu (téléportation par la carte) |
-| `status`, `logs`, `restart`, `stop`, `start` | état et joueurs connectés, messages, redémarrer, arrêter, démarrer |
+| `status`, `logs`, `restart`, `stop`, `start` | version en place, état et joueurs connectés ; messages ; redémarrer, arrêter, démarrer |
 | `sauvegarde` | sauvegarde immédiate (sinon chaque nuit ; 14 gardées dans `/var/backups/dofus`) |
 
 Pas d'inscription libre : seuls les comptes créés ici peuvent entrer. Le client 1.29 envoie le mot de passe presque en clair :
@@ -39,8 +40,8 @@ Crée `build/<jeu>-client.zip` (environ 260 Mo), à faire passer directement aux
 | Mac | dans le Terminal : `sh ~/Downloads/Dofus-TemporiX/jouer.sh` |
 | Linux (PC 64 bits) | `sh jouer.sh` ; s'il manque des bibliothèques, la commande à taper est affichée |
 
-Le premier lancement télécharge le lecteur chez Adobe et vérifie sa signature (empreinte sous Linux). Après une mise à jour qui change le client
-(mods, textes, sorts), refaire le zip et le redonner.
+Le premier lancement télécharge le lecteur chez Adobe et vérifie sa signature (empreinte sous Linux). Le zip contient `VERSION.txt` :
+quand une version de [CHANGELOG.md](../CHANGELOG.md) dit « zip des amis : à refaire », refaire le zip et le redonner.
 
 Pour jouer soi-même sur le serveur en ligne depuis le Mac du projet : utiliser aussi ce zip ; `make temporix` reste sur le serveur local.
 

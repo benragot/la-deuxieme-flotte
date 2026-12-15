@@ -18,9 +18,10 @@ AUTH_IP="$HOST" TRUST_FILE="$STAGE/trust.cfg" "$ROOT/scripts/configure-client.sh
 "$ROOT/scripts/patch-client.sh" >/dev/null
 sed -i '' "s/<connserver name=\"Local\"/<connserver name=\"$NAME\"/" "$CLIENT_DIR/config.xml"
 cp "$ROOT"/mods/client/launcher/* "$STAGE/$NAME/"
+project_version > "$STAGE/$NAME/VERSION.txt"   # à comparer à CHANGELOG.md : zip à refaire ou non
 echo "==> Compression"
 rm -f "$OUT"
 # Sans les sauvegardes des correctifs ni les anciens lanceurs d'origine, qui n'utilisent pas le bon lecteur
 (cd "$STAGE" && COPYFILE_DISABLE=1 zip -qrX "$OUT" "$NAME" -x '*/clips.fps-orig/*' '*.orig' '*.bak' '*/.DS_Store' \
     "$NAME/client/Dofus" "$NAME/client/Dofus.exe" "$NAME/client/dofus.dll" "$NAME/client/Dofus.html")
-echo "OK : $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' ')), à donner à chaque joueur avec son compte"
+echo "OK : $OUT, version $(project_version) ($(du -h "$OUT" | cut -f1 | tr -d ' ')), à donner à chaque joueur avec son compte"

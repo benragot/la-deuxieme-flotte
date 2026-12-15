@@ -70,6 +70,7 @@ stop: ## Arrête le serveur
 restart: stop start ## Redémarre le serveur
 
 status: ## État du serveur, des ports, de la base et du client
+	@echo "Version : $$(bash -c 'source scripts/env.sh >/dev/null && project_version') (CHANGELOG.md)"
 	@echo "Jeu (flavor) : $(ACTIVE_FLAVOR) — changer : make use F=<jeu> ($(FLAVORS))"
 	@if lsof -nP -iTCP:5555 -sTCP:LISTEN >/dev/null 2>&1; then echo "Serveur : EN LIGNE (PID $$(pgrep -f jar-with-dependencies | tr '\n' ' '))"; else echo "Serveur : arrêté"; fi
 	@lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '/:4444|:5555/{print "  écoute " $$9}'

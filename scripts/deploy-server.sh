@@ -26,11 +26,13 @@ if [[ $# -gt 0 ]]; then
 fi
 
 SERVER_IP="${SERVER_IP:-$(ssh -G "$HOST" | awk '$1 == "hostname" {print $2}')}"
-echo "==> Envoi du jeu $FLAVOR ($FLAVOR_TITLE) vers $HOST (environ 60 Mo)"
+VERSION="$(project_version)"
+echo "==> Envoi du jeu $FLAVOR ($FLAVOR_TITLE), version $VERSION, vers $HOST (environ 60 Mo)"
 TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
 package > "$TMP"
 # Nouveau dossier complet avant l'échange : un envoi coupé laisse l'ancienne version intacte. Les logs suivent.
 ssh "$HOST" 'set -e; rm -rf /opt/dofus.new; mkdir -p /opt/dofus.new/build; tar xzf - --no-same-owner -C /opt/dofus.new; mv /opt/dofus.new/*.sql /opt/dofus.new/build/seed-araknemu.sql' < "$TMP"
+ssh "$HOST" "echo $(printf %q "$VERSION") > /opt/dofus.new/VERSION"   # le serveur n'a pas git : status lit ce fichier
 ssh "$HOST" "set -e; systemctl stop dofus 2>/dev/null || true
 if [ -d /opt/dofus/server/logs ]; then mv /opt/dofus/server/logs /opt/dofus.new/server/logs; fi
 rm -rf /opt/dofus.old; if [ -d /opt/dofus ]; then mv /opt/dofus /opt/dofus.old; fi; mv /opt/dofus.new /opt/dofus

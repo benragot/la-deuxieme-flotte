@@ -37,6 +37,6 @@ Arrêter, sauvegarder, voir qui joue, dépannage : [docs/en-ligne.md](docs/en-li
 make temporix     # ou : make dofus, make flotte
 ```
 
-Réglages et confort : [docs/confort.md](docs/confort.md) · Mods du client : [docs/client-mods.md](docs/client-mods.md) · Les trois jeux : [docs/flavors.md](docs/flavors.md)
+Nouveautés de chaque version et quoi refaire pour mettre à jour : [CHANGELOG.md](CHANGELOG.md) · Réglages et confort : [docs/confort.md](docs/confort.md) · Mods du client : [docs/client-mods.md](docs/client-mods.md) · Les trois jeux : [docs/flavors.md](docs/flavors.md)
 
 Le client Dofus appartient à Ankama : il n'est pas dans ce dépôt et ne doit pas être publié. Serveur basé sur [Araknemu](https://github.com/Arakne/Araknemu).
