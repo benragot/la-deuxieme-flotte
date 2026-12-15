@@ -14,7 +14,7 @@ def push(*values):
 
 
 def swf(path, code):
-    rect = int("01010" + "0" * 10 + f"{400:010b}" + "0" * 10 + f"{400:010b}" + "000", 2).to_bytes(6, "big")
+    rect = int("01110" + "0" * 14 + f"{8000:014b}" + "0" * 14 + f"{8000:014b}" + "0000000", 2).to_bytes(8, "big")   # 400 x 400 px
     tags = struct.pack("<HI", 12 << 6 | 63, len(code)) + code + struct.pack("<H", 1 << 6) + b"\0\0"
     rest = rect + struct.pack("<HH", 20 << 8, 1) + tags
     open(path, "wb").write(b"FWS\x08" + struct.pack("<I", 8 + len(rest)) + rest)

@@ -8,7 +8,7 @@ public class W { [DllImport("user32.dll")] public static extern bool SetCursorPo
 public struct R { public int L, T, Ri, B; } }
 "@
 Add-Type -A System.Windows.Forms,System.Drawing
-$p = Start-Process -FilePath "$PWD\lecteur\flashplayer.exe" -ArgumentList "`"$swf`"" -PassThru
+$p = [Diagnostics.Process]::Start("$PWD\lecteur\flashplayer.exe", "`"$swf`"")
 Start-Sleep 4; $p.Refresh(); $h = $p.MainWindowHandle; $r = New-Object W+R; [W]::GetWindowRect($h, [ref]$r) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null
 $x = [int](($r.L + $r.Ri) / 2); $y = [int](($r.T + $r.B) / 2); "fenetre $($r.L),$($r.T) $($r.Ri),$($r.B) clic $x,$y"
 [W]::SetCursorPos($x, $y); Start-Sleep -m 300; [W]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 100; [W]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 2
