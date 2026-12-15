@@ -70,7 +70,10 @@ import fr.quatrevieux.araknemu.realm.host.HostService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.function.BooleanSupplier;
 
 /**
  * DI module for RealmService
@@ -181,7 +184,8 @@ public final class RealmModule implements ContainerModule {
                 container.get(AccountRepository.class),
                 container.get(HostService.class),
                 container.get(PasswordManager.class),
-                container.get(BanishmentService.class)
+                container.get(BanishmentService.class),
+                maintenanceCheck(container.get(RealmConfiguration.class).maintenanceFile())
             )
         );
 
@@ -241,5 +245,16 @@ public final class RealmModule implements ContainerModule {
         );
 
         configurator.factory(PlainTextHash.class, container -> new PlainTextHash());
+    }
+
+    /**
+     * Maintenance mode : the file is looked up at each login (mod La Deuxième Flotte)
+     */
+    private static BooleanSupplier maintenanceCheck(String file) {
+        if (file.isEmpty()) {
+            return () -> false;
+        }
+
+        return () -> Files.exists(Paths.get(file));
     }
 }

@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.realm.authentication;
 
+import fr.quatrevieux.araknemu.common.account.Permission;
 import fr.quatrevieux.araknemu.common.account.banishment.BanishmentService;
 import fr.quatrevieux.araknemu.core.di.ContainerException;
 import fr.quatrevieux.araknemu.core.event.ListenerAggregate;
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -533,5 +535,89 @@ class AuthenticationServiceTest extends RealmBaseCase {
 
         container.get(HostService.class).updateHost(2, GameHost.State.ONLINE, true);
         requestStack.assertLast("AH1;1;110;1|2;1;110;1");
+    }
+
+    @Test
+    void authenticateMaintenanceRefusesPlayer() throws ContainerException {
+        connector.checkLogin = false;
+        dataSet.push(new Account(-1, "test", "pass", "pseudo"));
+
+        maintenanceService(true).authenticate(request("test", "pass"));
+        assertEquals("maintenance", response);
+
+        // Neutral default : same account logs in when the maintenance is off
+        maintenanceService(false).authenticate(request("test", "pass"));
+        assertEquals("success", response);
+    }
+
+    @Test
+    void authenticateMaintenanceAcceptsGameMaster() throws ContainerException {
+        connector.checkLogin = false;
+        dataSet.push(new Account(-1, "gm", "pass", "pseudo", EnumSet.of(Permission.ACCESS), "", ""));
+
+        maintenanceService(true).authenticate(request("gm", "pass"));
+        assertEquals("success", response);
+    }
+
+    @Test
+    void authenticateMaintenanceWrongPasswordStaysInvalidCredentials() throws ContainerException {
+        dataSet.push(new Account(-1, "test", "pass", "pseudo"));
+
+        maintenanceService(true).authenticate(request("test", "wrong"));
+        assertEquals("invalidCredentials", response);
+    }
+
+    private AuthenticationService maintenanceService(boolean maintenance) throws ContainerException {
+        return new AuthenticationService(
+            container.get(AccountRepository.class),
+            container.get(HostService.class),
+            container.get(PasswordManager.class),
+            container.get(BanishmentService.class),
+            () -> maintenance
+        );
+    }
+
+    private AuthenticationRequest request(String username, String password) {
+        return new AuthenticationRequest() {
+            @Override
+            public String username() {
+                return username;
+            }
+
+            @Override
+            public String password() {
+                return password;
+            }
+
+            @Override
+            public void success(AuthenticationAccount account) {
+                response = "success";
+            }
+
+            @Override
+            public void invalidCredentials() {
+                response = "invalidCredentials";
+            }
+
+            @Override
+            public void alreadyConnected() {
+                response = "alreadyConnected";
+            }
+
+            @Override
+            public void isPlaying() {
+                response = "isPlaying";
+            }
+
+            @Override
+            public void banned() {
+                response = "banned";
+            }
+
+            @Override
+            public void maintenance() {
+                response = "maintenance";
+            }
+        };
     }
 }

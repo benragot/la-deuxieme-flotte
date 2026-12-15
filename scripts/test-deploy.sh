@@ -104,6 +104,21 @@ $S comptes | grep Pierrot
 $S journal | grep "compte pierre$"
 if $S journal | grep -E "motdepasse1|nouveau22"; then echo "ÉCHEC : mot de passe dans le journal" >&2; exit 1; fi
 
+echo "=== Maintenance : joueur prévenu puis déconnecté et refusé (AlEm), maître de jeu accepté, sans redémarrage"
+python3 -I scripts/test-annonce.py pierre nouveau22 Pierrot "Maintenance dans 1 min" -- bash -c "$S maintenance on 1 > maint.log 2>&1 &"
+waitlog maint.log "seuls les maîtres de jeu peuvent entrer"
+if out="$(login pierre nouveau22 2>&1)"; then echo "ÉCHEC : joueur accepté en maintenance" >&2; exit 1; fi; grep AlEm <<<"$out"
+$S compte chef motdepasse4; $S mj chef; login chef motdepasse4; $S maintenance | grep OUI
+$S maintenance off; login pierre nouveau22
+
+echo "=== Événement XP double : taux doublé dans le serveur, fin programmée, puis fin avant l'heure"
+xp() { ssh "$HOST" 'tr "\0" "\n" < /proc/$(systemctl show -p MainPID --value dofus)/environ | grep ^RATE_XP=' | grep -x "RATE_XP=$1"; }
+xp 15
+$S xp-double 2 0 | grep "XP 30 au lieu de 15"; xp 30; $S xp-double | grep "XP double jusqu"
+ssh "$HOST" systemctl list-timers dofus-event-end.timer | grep dofus-event-end
+$S xp-double fin 0; xp 15
+if ssh "$HOST" test -e /etc/systemd/system/dofus-event-end.timer; then echo "ÉCHEC : minuteur de fin resté" >&2; exit 1; fi
+
 echo "=== Surveillance"
 $S sante | tee sante.txt; grep "^Joueurs connectés : 0" sante.txt; grep "^Dernière sauvegarde : araknemu" sante.txt; grep "^Erreurs sur 24 h" sante.txt
 $S bilan | grep Pierrot

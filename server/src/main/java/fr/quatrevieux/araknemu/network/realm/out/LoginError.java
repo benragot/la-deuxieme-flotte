@@ -29,6 +29,8 @@ public final class LoginError {
     public static final char U_DISCONNECT_ACCOUNT = 'd';
     public static final char KICKED = 'k';
     public static final char LOGIN_ERROR = 'f';
+    /** Client : « Votre compte est en maintenance » (MAINTAIN_ACCOUNT, mod La Deuxième Flotte) */
+    public static final char MAINTENANCE = 'm';
     
     private final char errorType;
 

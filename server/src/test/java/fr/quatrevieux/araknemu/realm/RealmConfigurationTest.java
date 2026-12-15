@@ -48,6 +48,11 @@ class RealmConfigurationTest {
     }
 
     @Test
+    void maintenanceFileDefaultsToNone() {
+        assertEquals("", configuration.maintenanceFile());
+    }
+
+    @Test
     void clientVersion() {
         assertEquals("1.29.1", configuration.clientVersion());
     }

@@ -113,5 +113,11 @@ public final class Authenticate implements PacketHandler<RealmSession, Credentia
             session.send(new LoginError(LoginError.BANNED));
             session.close();
         }
+
+        @Override
+        public void maintenance() {
+            session.send(new LoginError(LoginError.MAINTENANCE));
+            session.close();
+        }
     }
 }

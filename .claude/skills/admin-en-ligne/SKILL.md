@@ -17,10 +17,14 @@ jamais commité : le dépôt est public) ; ne jamais écrire l'adresse du serveu
 | Personnage (inventaire, position, kamas…) | à l'entrée en jeu ; écrit à la sortie et par `*save` | joueur **hors ligne**, sinon `--expulser` (il est prévenu puis expulsé) |
 | Données du jeu, taux, `config.ini`, nouvelle version | au démarrage | redémarrage **annoncé** (`redemarrer`, ou `deploy-server.sh` pour une mise à jour) |
 
+Événement XP double (`xp-double <heures>`) : passe par un redémarrage annoncé au début et à la fin (taux du jeu ×2, fichier
+`/etc/dofus-event.env` lu par systemd, minuteur `dofus-event-end.timer`). Maintenance (`maintenance on|off`) : immédiate, sans
+redémarrage (fichier lu par le realm à chaque connexion, option `maintenanceFile`).
+
 ## Confirmer avec l'humain avant
 - Toute action destructive : supprimer un compte ou un personnage, vider un inventaire ou une banque, restaurer une sauvegarde
   (une sauvegarde est faite seule avant, son nom est affiché : le redonner à l'humain).
-- Un redémarrage ou une mise à jour **avec des joueurs connectés** (`en-ligne` d'abord) : dire combien, proposer le délai.
+- Un événement XP double, une maintenance, un redémarrage ou une mise à jour **avec des joueurs connectés** (`en-ligne` d'abord) : dire combien, proposer le délai.
 - `--expulser` d'un joueur en ligne.
 Sans confirmation : lectures (`status`, `sante`, `en-ligne`, `comptes`, `infos-compte`, `fiche`, `journal`, `logs`, `bilan`),
 création de compte, annonce, sauvegarde.

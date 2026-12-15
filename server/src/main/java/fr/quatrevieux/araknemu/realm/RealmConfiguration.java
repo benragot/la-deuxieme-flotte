@@ -51,6 +51,14 @@ public final class RealmConfiguration {
     }
 
     /**
+     * Maintenance mode (mod La Deuxième Flotte) : while this file exists, only game master accounts can log in.
+     * Checked at each login, so it is switched on and off without restart. Empty (default) = never.
+     */
+    public String maintenanceFile() {
+        return pool.string("maintenanceFile", "");
+    }
+
+    /**
      * The listened port for authentication server
      */
     public int port() {

@@ -32,9 +32,13 @@
 #   restaurer <sauvegarde> [minutes] remet TOUTE la base comme dans la sauvegarde (état actuel sauvegardé avant ; annonce)
 #   sante                            version, service, joueurs, mémoire, disque, dernière sauvegarde, erreurs des 24 h
 #   bilan                            joueurs actifs sur 7 jours, niveaux, kamas, plus fortes hausses depuis la veille (triche, bug)
+#   xp-double <heures> [minutes]     événement : XP de combat et de quête doublée pendant <heures>, fin automatique ; redémarrage
+#                                    annoncé <minutes> avant (défaut 10). xp-double fin : arrêt avant l'heure. xp-double : état
+#   maintenance on [minutes] | off   seuls les maîtres de jeu entrent ; les joueurs connectés sont prévenus puis déconnectés
 #   logs-jeu [perso|texte] [lignes]  paquets échangés avec les joueurs (server/logs/game.log) : d'un personnage, ou contenant un texte
 set -euo pipefail
 ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
+EVENT_FILE=/etc/dofus-event.env; MAINTENANCE=/var/lib/dofus/maintenance   # événement XP : lu par systemd ; maintenance : par le realm
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "ERREUR : $*" >&2; exit 1; }
@@ -63,6 +67,7 @@ SERVER_IP=$SERVER_IP
 DB_PASSWORD=${password:-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')}
 GM_PASSWORD=${gm_password:-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')}
 JAVA_MEMORY=-Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError
+MAINTENANCE_FILE=$MAINTENANCE
 ENV
     )
     mv "$ENV_FILE.new" "$ENV_FILE"
@@ -82,6 +87,7 @@ Requires=mariadb.service
 [Service]
 User=dofus
 EnvironmentFile=$ENV_FILE
+EnvironmentFile=-$EVENT_FILE
 Environment=JAVA_HOME_17=$java_home
 ExecStart=$ROOT/scripts/start-server.sh
 Restart=always
@@ -151,7 +157,7 @@ while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
 source "$ROOT/scripts/env.sh"
 
 # Règle d'administration : toute commande qui change quelque chose laisse une ligne (jamais de mot de passe)
-if [[ " status logs comptes journal en-ligne infos-compte fiche sauvegardes sante bilan logs-jeu " != *" $CMD "* ]]; then
+if [[ " status logs comptes journal en-ligne infos-compte fiche sauvegardes sante bilan logs-jeu " != *" $CMD "* && "$CMD $*" != "xp-double " && "$CMD $*" != "maintenance " ]]; then
     args="$*"; [[ "$CMD" == compte ]] && args="${1:-}"
     echo "$(date '+%F %T') ${SUDO_USER:-root} $CMD $args" >> "$JOURNAL"
 fi
@@ -197,6 +203,7 @@ prepare_stop() {
     done
     die "le serveur ne s'est pas arrêté à l'heure"
 }
+event_state() { if [[ -f "$EVENT_FILE" ]]; then echo "XP double jusqu'au $(sed -n 's/^EVENT_END=//p' "$EVENT_FILE")"; else echo "aucun"; fi; }
 online_players() { if systemctl is-active -q dofus; then gm --joueurs; fi; }   # vide si le serveur est arrêté
 sql() { mariadb -N "$DB_NAME" -e "$1"; }
 account_id() { local id; id="$(sql "SELECT ACCOUNT_ID FROM ACCOUNT WHERE USERNAME = '$1'")"; [[ -n "$id" ]] || die "compte inconnu : $1"; echo "$id"; }
@@ -412,6 +419,7 @@ restaurer)
     systemctl start dofus; wait_ready ;;
 sante)
     echo "Version : $(cat "$ROOT/VERSION" 2>/dev/null || echo inconnue) ($FLAVOR)"
+    echo "Événement : $(event_state) ; maintenance : $([[ -e "$MAINTENANCE" ]] && echo OUI || echo non)"
     if systemctl is-active -q dofus; then
         echo "Serveur : en marche depuis $(systemctl show -p ActiveEnterTimestamp --value dofus)"
         echo "Joueurs connectés : $(online_players | grep -c . || true)"
@@ -453,6 +461,56 @@ bilan)
                 UNION ALL SELECT ACCOUNT_ID, BANK_KAMAS, (SELECT IFNULL(SUM(QUANTITY), 0) FROM \`$tmp\`.BANK_ITEM B WHERE B.ACCOUNT_ID = K.ACCOUNT_ID) FROM \`$tmp\`.BANK K) X
             GROUP BY ACCOUNT_ID) O USING (ACCOUNT_ID)
         WHERE $gm_filter ORDER BY kamas_gagnes DESC LIMIT 5" ;;
+xp-double)
+    if [[ -z "${1:-}" ]]; then echo "Événement : $(event_state)"; exit 0; fi
+    minutes="${2:-10}"
+    if [[ "$1" == fin ]]; then
+        [[ -f "$EVENT_FILE" ]] || die "aucun événement en cours"
+        prepare_stop "$minutes" "Fin de l'événement XP double : redémarrage du serveur"
+        rm -f "$EVENT_FILE"
+        systemctl disable -q --now dofus-event-end.timer 2>/dev/null || true
+        rm -f /etc/systemd/system/dofus-event-end.{service,timer}; systemctl daemon-reload
+        systemctl restart dofus; wait_ready; echo "Événement terminé : XP normale" ; exit 0
+    fi
+    [[ "$1" =~ ^[0-9]+$ && "$1" -ge 1 && "$1" -le 336 ]] || die "durée en heures : 1 à 336 (2 semaines)"
+    [[ ! -f "$EVENT_FILE" ]] || die "un événement est déjà en cours ($(event_state)) ; xp-double fin pour l'arrêter"
+    # Taux du jeu (flavor.env) multipliés par 2 ; systemd les passe au serveur, prioritaires sur ceux du jeu (scripts/env.sh)
+    end="$(date -d "+$1 hours +$minutes minutes" '+%Y-%m-%d %H:%M')"
+    prepare_stop "$minutes" "Événement XP double pendant $1 h" "L'expérience des combats et des quêtes est doublée jusqu'au $end."
+    (umask 022; printf 'RATE_XP=%s\nRATE_QUEST_XP=%s\nEVENT_END=%s\n' "$(awk -v r="$RATE_XP" 'BEGIN {print r * 2}')" \
+        "$(awk -v r="${RATE_QUEST_XP:-1}" 'BEGIN {print r * 2}')" "$end" > "$EVENT_FILE")
+    # Fin automatique, même après un redémarrage de la machine (Persistent=true rattrape une heure manquée)
+    printf '[Unit]\nDescription=Fin de l événement XP double\n\n[Service]\nType=oneshot\nExecStart=%s xp-double fin\n' "$ROOT/scripts/server-linux.sh" \
+        > /etc/systemd/system/dofus-event-end.service
+    printf '[Unit]\nDescription=Fin de l événement XP double\n\n[Timer]\nOnCalendar=%s\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' "$end:00" \
+        > /etc/systemd/system/dofus-event-end.timer
+    systemctl daemon-reload; systemctl enable -q --now dofus-event-end.timer
+    systemctl restart dofus; wait_ready
+    echo "Événement en cours : XP $(sed -n 's/^RATE_XP=//p' "$EVENT_FILE") au lieu de $RATE_XP, jusqu'au $end" ;;
+maintenance)
+    case "${1:-}" in
+    "") echo "Maintenance : $([[ -e "$MAINTENANCE" ]] && echo "OUI (seuls les maîtres de jeu entrent)" || echo non)" ;;
+    on)
+        minutes="${2:-5}"; [[ "$minutes" =~ ^[0-9]+$ ]] || die "délai en minutes : $minutes"
+        mkdir -p -m 755 "$(dirname "$MAINTENANCE")"; touch "$MAINTENANCE"   # plus aucun joueur n'entre, dès maintenant
+        mapfile -t players < <(online_players)
+        kick=()
+        for name in "${players[@]}"; do
+            [[ "$(sql "SELECT PERMISSIONS FROM PLAYER JOIN ACCOUNT USING (ACCOUNT_ID) WHERE PLAYER_NAME = '$name'")" == 0 ]] && kick+=("$name")
+        done
+        if [[ ${#kick[@]} -gt 0 ]]; then
+            rm -f "$CANCEL"
+            gm "*msg --color C10000 **Maintenance dans $minutes min** : le serveur reste allumé mais seuls les maîtres de jeu pourront jouer. Finissez vos combats !" >/dev/null
+            echo "${#kick[@]} joueur(s) prévenu(s), déconnectés dans $minutes min : ${kick[*]}. Pour annuler : maintenance off"
+            for _ in $(seq 1 $((minutes * 60))); do [[ -e "$MAINTENANCE" ]] || die "annulé : maintenance coupée"; sleep 1; done
+            for name in "${kick[@]}"; do gm "@$name kick Maintenance en cours, reviens un peu plus tard." >/dev/null 2>&1 || true; done
+        fi
+        echo "Maintenance : seuls les maîtres de jeu peuvent entrer (maintenance off pour rouvrir)" ;;
+    off)
+        rm -f "$MAINTENANCE"; echo "Maintenance finie : tout le monde peut entrer"
+        if systemctl is-active -q dofus; then gm '*msg --color 009900 **Annonce :** fin de la maintenance, bon jeu !' >/dev/null || true; fi ;;
+    *) die "maintenance on [minutes] | off" ;;
+    esac ;;
 logs-jeu)
     lines="${2:-100}"; [[ "$lines" =~ ^[0-9]+$ ]] || die "nombre de lignes : $lines"
     # Un nom de personnage devient son numéro : les lignes portent « player=<id>; », pas le nom

@@ -7,6 +7,10 @@ server.port = 4444
 client.version = 1.29.1
 ; argon2 = algorithme par défaut (re-hash à la connexion) ; plain accepte le compte de test en clair
 password.defaultHash = argon2, plain
+; Mode maintenance (mod La Deuxième Flotte, RealmConfiguration#maintenanceFile) : tant que ce fichier existe, seuls les comptes de
+; maître de jeu se connectent, les autres lisent « Votre compte est en maintenance ». Lu à chaque connexion. Vide = jamais.
+; Serveur en ligne : scripts/server-linux.sh maintenance
+maintenanceFile = ${MAINTENANCE_FILE:-}
 
 [database]
 ; Base de la flavor active (flavors/<nom>/flavor.env, exportée par scripts/start-server.sh)

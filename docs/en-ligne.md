@@ -56,6 +56,9 @@ puis la modification est faite.
 | `retour-version` | remet la version d'avant la dernière mise à jour (même annonce), personnages conservés |
 | `rapatrier` | **sur le Mac** : copie les nouvelles sauvegardes du serveur dans `backups/online/` du dossier du projet (jamais envoyé sur GitHub) ; `./scripts/check-backup.sh backups/online/<fichier>` vérifie qu'une sauvegarde se recharge |
 | `restaurer <sauvegarde>` (`restaurer <sauvegarde> 0` : sans attendre) | remet **toute** la base à la date de la sauvegarde (tous les joueurs) ; l'état actuel est sauvegardé avant ; joueurs prévenus 10 min avant |
+| `xp-double 48` (`xp-double 48 0` : sans attendre) | **événement** : XP des combats et des quêtes doublée pendant 48 h ; redémarrage annoncé 10 min avant, fin automatique (redémarrage annoncé aussi), même si la machine redémarre entre-temps |
+| `xp-double` / `xp-double fin` | où en est l'événement / l'arrêter avant l'heure |
+| `maintenance on` (`maintenance on 0` : sans attendre) / `maintenance off` / `maintenance` | seuls les maîtres de jeu peuvent entrer ; les joueurs connectés sont prévenus, déconnectés 5 min après, et lisent « Votre compte est en maintenance » s'ils reviennent ; le serveur reste allumé, rien n'est redémarré / rouvrir / état |
 | `sante` | version, serveur en marche ou non, joueurs connectés, mémoire, disque, âge de la dernière sauvegarde, erreurs des dernières 24 h |
 | `bilan` | joueurs actifs sur 7 jours, niveaux, kamas ; comptes qui ont gagné le plus de kamas et d'objets depuis la veille (bug ou triche) |
 | `logs-jeu Pierrot` (`logs-jeu Pierrot 300` : 300 lignes) | paquets échangés avec un joueur aujourd'hui, pour comprendre un bug qu'il signale |

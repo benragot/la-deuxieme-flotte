@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.BooleanSupplier;
 
 /**
  * Service for handle authentication
@@ -44,6 +45,7 @@ public final class AuthenticationService implements EventsSubscriber {
     private final HostService hosts;
     private final PasswordManager passwordManager;
     private final BanishmentService<AuthenticationAccount> banishmentService;
+    private final BooleanSupplier maintenance;
 
     /**
      * Set of accounts which wait for authentication process
@@ -58,10 +60,18 @@ public final class AuthenticationService implements EventsSubscriber {
     private final ConcurrentMap<Integer, AuthenticationAccount> authenticated = new ConcurrentHashMap<>();
 
     public AuthenticationService(AccountRepository repository, HostService hosts, PasswordManager passwordManager, BanishmentService<AuthenticationAccount> banishmentService) {
+        this(repository, hosts, passwordManager, banishmentService, () -> false);
+    }
+
+    /**
+     * @param maintenance Asked at each login : when true, only game master accounts can log in (mod La Deuxième Flotte)
+     */
+    public AuthenticationService(AccountRepository repository, HostService hosts, PasswordManager passwordManager, BanishmentService<AuthenticationAccount> banishmentService, BooleanSupplier maintenance) {
         this.repository = repository;
         this.hosts = hosts;
         this.passwordManager = passwordManager;
         this.banishmentService = banishmentService;
+        this.maintenance = maintenance;
     }
 
     /**
@@ -87,6 +97,11 @@ public final class AuthenticationService implements EventsSubscriber {
 
         if (!account.password().check(request.password())) {
             request.invalidCredentials();
+            return;
+        }
+
+        if (!account.isMaster() && maintenance.getAsBoolean()) {
+            request.maintenance();
             return;
         }
 

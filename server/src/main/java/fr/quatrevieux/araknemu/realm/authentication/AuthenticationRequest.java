@@ -57,4 +57,11 @@ public interface AuthenticationRequest {
      * Called when account is banned
      */
     public void banned();
+
+    /**
+     * Login refused : the server is in maintenance and the account is not a game master (mod La Deuxième Flotte)
+     */
+    public default void maintenance() {
+        invalidCredentials();
+    }
 }
