@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.0.0 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 Première version numérotée : tout ce qui existait le 15/12/2026.
 
 - Trois jeux sur le même serveur : Dofus 1.29 (`dofus`), La Deuxième Flotte (`flotte`, 8 îles, quêtes, fruits), Dofus TemporiX
