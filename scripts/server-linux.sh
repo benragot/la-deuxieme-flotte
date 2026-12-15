@@ -30,6 +30,9 @@
 #   restaurer-perso <perso> <sauvegarde>   remet ce seul personnage comme dans une sauvegarde (liste : sauvegardes)
 #   sauvegardes                      liste des sauvegardes du serveur
 #   restaurer <sauvegarde> [minutes] remet TOUTE la base comme dans la sauvegarde (état actuel sauvegardé avant ; annonce)
+#   sante                            version, service, joueurs, mémoire, disque, dernière sauvegarde, erreurs des 24 h
+#   bilan                            joueurs actifs sur 7 jours, niveaux, kamas, plus fortes hausses depuis la veille (triche, bug)
+#   logs-jeu [perso|texte] [lignes]  paquets échangés avec les joueurs (server/logs/game.log) : d'un personnage, ou contenant un texte
 set -euo pipefail
 ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
@@ -148,7 +151,7 @@ while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
 source "$ROOT/scripts/env.sh"
 
 # Règle d'administration : toute commande qui change quelque chose laisse une ligne (jamais de mot de passe)
-if [[ " status logs comptes journal en-ligne infos-compte fiche sauvegardes " != *" $CMD "* ]]; then
+if [[ " status logs comptes journal en-ligne infos-compte fiche sauvegardes sante bilan logs-jeu " != *" $CMD "* ]]; then
     args="$*"; [[ "$CMD" == compte ]] && args="${1:-}"
     echo "$(date '+%F %T') ${SUDO_USER:-root} $CMD $args" >> "$JOURNAL"
 fi
@@ -407,6 +410,56 @@ restaurer)
     gzip -dc "$file" | mariadb "$DB_NAME"
     echo "Base remise comme dans $(basename "$file")"
     systemctl start dofus; wait_ready ;;
+sante)
+    echo "Version : $(cat "$ROOT/VERSION" 2>/dev/null || echo inconnue) ($FLAVOR)"
+    if systemctl is-active -q dofus; then
+        echo "Serveur : en marche depuis $(systemctl show -p ActiveEnterTimestamp --value dofus)"
+        echo "Joueurs connectés : $(online_players | grep -c . || true)"
+        echo "Mémoire du jeu : $(( $(ps -o rss= -p "$(systemctl show -p MainPID --value dofus)") / 1024 )) Mo"
+    else echo "Serveur : ARRÊTÉ"; fi
+    free -h | awk '/^Mem/ {print "Mémoire de la machine : " $3 " utilisés sur " $2}'
+    df -h / | awk 'NR == 2 {print "Disque : " $3 " utilisés sur " $2 " (" $5 ")"}'
+    last="$(ls -1t "$BACKUPS"/*.sql.gz 2>/dev/null | head -1)"
+    if [[ -n "$last" ]]; then echo "Dernière sauvegarde : $(basename "$last"), il y a $(( ($(date +%s) - $(date -r "$last" +%s)) / 3600 )) h"
+    else echo "Dernière sauvegarde : AUCUNE"; fi
+    # Erreurs du jour et de la veille (errors.log tourne chaque jour), sans les paquets bénins du client 1.29.1 (CLAUDE.md)
+    errors="$( { zcat "$SERVER/logs/$(date -d yesterday +%Y-%m)"/errors-"$(date -d yesterday +%m-%d-%Y)"-*.log.gz 2>/dev/null; cat "$SERVER/logs/errors.log" 2>/dev/null; } \
+        | awk -v since="$(date -d '24 hours ago' '+%F %T')" '/^[0-9]{4}-/ && $1 " " $2 >= since' | grep -vE 'packet=(Ak0|Ag|CWJ|CWV|ScreenInfo)\]' || true)"
+    echo "Erreurs sur 24 h : $(grep -c . <<<"$errors" || true)"
+    [[ -z "$errors" ]] || sed -E 's/^[0-9-]+ [0-9:,]+ //; s/\[nioEventLoopGroup[^]]*\] //' <<<"$errors" | cut -c1-160 | sort | uniq -c | sort -rn | head -5 ;;
+bilan)
+    gm_filter="A.USERNAME <> '$GM_USER'"
+    mariadb -t "$DB_NAME" -e "SELECT COUNT(DISTINCT C.PLAYER_ID) joueurs_actifs_7_jours FROM CONNECTION_LOG C JOIN ACCOUNT A USING (ACCOUNT_ID)
+            WHERE $gm_filter AND C.START_DATE > UTC_TIMESTAMP() - INTERVAL 7 DAY;
+        SELECT COUNT(*) personnages, IFNULL(MAX(PLAYER_LEVEL), 0) niveau_max, IFNULL(ROUND(AVG(PLAYER_LEVEL)), 0) niveau_moyen,
+            IFNULL(SUM(PLAYER_KAMAS), 0) kamas_portes, (SELECT IFNULL(SUM(BANK_KAMAS), 0) FROM BANK) kamas_en_banque
+        FROM PLAYER P JOIN ACCOUNT A USING (ACCOUNT_ID) WHERE $gm_filter;
+        SELECT PLAYER_NAME personnage, PLAYER_LEVEL niveau, PLAYER_KAMAS kamas FROM PLAYER P JOIN ACCOUNT A USING (ACCOUNT_ID)
+        WHERE $gm_filter ORDER BY PLAYER_LEVEL DESC, PLAYER_EXPERIENCE DESC LIMIT 10"
+    # Hausses : comparaison avec la sauvegarde d'au moins 20 h la plus récente, chargée à part puis supprimée
+    old="$(find "$BACKUPS" -name '*.sql.gz' -mmin +1200 -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2)"
+    [[ -n "$old" ]] || { echo "Hausses : pas encore de sauvegarde de plus de 20 h"; exit 0; }
+    tmp="${DB_NAME}_bilan"; trap 'mariadb -e "DROP DATABASE IF EXISTS \`$tmp\`"' EXIT
+    mariadb -e "DROP DATABASE IF EXISTS \`$tmp\`; CREATE DATABASE \`$tmp\`"; gzip -dc "$old" | mariadb "$tmp"
+    echo "Plus fortes hausses depuis $(basename "$old") (kamas portés + banque, objets, par compte) :"
+    mariadb -t "$DB_NAME" -e "SELECT A.USERNAME compte, N.kamas - IFNULL(O.kamas, 0) kamas_gagnes, N.objets - IFNULL(O.objets, 0) objets_gagnes, N.kamas kamas
+        FROM ACCOUNT A
+        JOIN (SELECT ACCOUNT_ID, SUM(K) kamas, SUM(I) objets FROM (
+                SELECT ACCOUNT_ID, PLAYER_KAMAS K, (SELECT IFNULL(SUM(QUANTITY), 0) FROM PLAYER_ITEM I WHERE I.PLAYER_ID = P.PLAYER_ID) I FROM PLAYER P
+                UNION ALL SELECT ACCOUNT_ID, BANK_KAMAS, (SELECT IFNULL(SUM(QUANTITY), 0) FROM BANK_ITEM B WHERE B.ACCOUNT_ID = K.ACCOUNT_ID) FROM BANK K) X
+            GROUP BY ACCOUNT_ID) N USING (ACCOUNT_ID)
+        LEFT JOIN (SELECT ACCOUNT_ID, SUM(K) kamas, SUM(I) objets FROM (
+                SELECT ACCOUNT_ID, PLAYER_KAMAS K, (SELECT IFNULL(SUM(QUANTITY), 0) FROM \`$tmp\`.PLAYER_ITEM I WHERE I.PLAYER_ID = P.PLAYER_ID) I FROM \`$tmp\`.PLAYER P
+                UNION ALL SELECT ACCOUNT_ID, BANK_KAMAS, (SELECT IFNULL(SUM(QUANTITY), 0) FROM \`$tmp\`.BANK_ITEM B WHERE B.ACCOUNT_ID = K.ACCOUNT_ID) FROM \`$tmp\`.BANK K) X
+            GROUP BY ACCOUNT_ID) O USING (ACCOUNT_ID)
+        WHERE $gm_filter ORDER BY kamas_gagnes DESC LIMIT 5" ;;
+logs-jeu)
+    lines="${2:-100}"; [[ "$lines" =~ ^[0-9]+$ ]] || die "nombre de lignes : $lines"
+    # Un nom de personnage devient son numéro : les lignes portent « player=<id>; », pas le nom
+    text="${1:-}"; id="$([[ "$text" =~ ^[A-Za-z-]+$ ]] && sql "SELECT PLAYER_ID FROM PLAYER WHERE PLAYER_NAME = '$text'" || true)"
+    [[ -z "$id" ]] || text="player=$id;"
+    if [[ -n "$text" ]]; then grep -F -- "$text" "$SERVER/logs/game.log" | tail -n "$lines" || echo "Rien pour « $1 » aujourd'hui"
+    else tail -n "$lines" "$SERVER/logs/game.log"; fi ;;
 sauvegardes) ls -1sht "$BACKUPS" 2>/dev/null | tail -n +2 || echo "Aucune sauvegarde" ;;
 journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
 *) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 2 ;;

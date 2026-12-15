@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Serveur en ligne : surveillance, `sante` (état, mémoire, disque, sauvegarde, erreurs des 24 h), `bilan` (joueurs actifs, niveaux, kamas, hausses suspectes), `logs-jeu`.
+
 - Serveur en ligne : `rapatrier` copie les sauvegardes sur le Mac (`scripts/check-backup.sh` vérifie qu'elles se rechargent), `restaurer` remet toute la base à une date (annoncé, état actuel sauvegardé avant).
 
 - Serveur en ligne : personnages, `fiche`, `debloquer`, `donner`, `kamas`, `vider-inventaire`, `vider-banque`, `renommer`, `supprimer-perso`, `restaurer-perso` (un seul personnage depuis une sauvegarde), `sauvegardes`.
