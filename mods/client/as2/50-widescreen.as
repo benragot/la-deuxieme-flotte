@@ -150,6 +150,37 @@ _global.LDDF.register("widescreen", function(loader)
       return W.origTimelineRelease.apply(this, arguments);
    };
 
+   // --- Carte du monde et minimap : survol, coordonnées et double-clic ---
+   // MapNavigator et MiniMap testent la souris par fond.hitTest(_root._xmouse, _root._ymouse, true) : coordonnées de _root,
+   // que hitTest lit comme celles de la scène. _root étant décalé et agrandi, le point testé tombait à gauche du curseur :
+   // l'ouest de la carte ne réagissait plus. Le fond reçoit un hitTest qui convertit d'abord le point.
+   W.mapHit = function(x, y, shape)
+   {
+      if (arguments.length < 3)
+      {
+         return MovieClip.prototype.hitTest.apply(this, arguments);
+      }
+      var p = {x:x, y:y};
+      _root.localToGlobal(p);
+      return MovieClip.prototype.hitTest.call(this, p.x, p.y, shape);
+   };
+   W.wrapHit = function(proto, clip, name)
+   {
+      var f = function()
+      {
+         this[arguments.callee.clip].hitTest = _global.LDDF.ws.mapHit;
+         return arguments.callee.orig.apply(this, arguments);
+      };
+      f.orig = proto[name];
+      f.clip = clip;
+      proto[name] = f;
+   };
+   var MN = _global.ank.gapi.controls.MapNavigator.prototype;
+   W.wrapHit(MN, "_mcMapBackground", "onMouseDown");
+   W.wrapHit(MN, "_mcMapBackground", "onMouseUp");
+   W.wrapHit(MN, "_mcMapBackground", "onMouseMove");
+   W.wrapHit(_global.dofus.graphics.gapi.controls.MiniMap.prototype, "_mcBg", "onMouseUp");
+
    // --- Barre de raccourcis en plus : grille 3x3 fixe en combat, cachée hors combat ---
    var B = _global.dofus.graphics.gapi.ui.Banner.prototype;
    W.origDisplayBar = B.displayMovableBar;
