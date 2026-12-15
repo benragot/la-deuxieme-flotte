@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.1.0 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : `ubuntu@adresse` (OVH, Infomaniak) marche comme `root@` ; l'adresse est retenue sur le Mac (`./scripts/deploy-server.sh compte pierre` suffit ensuite) ; commande `journal` (une ligne par action d'administration).
 
 ## v1.0.2 — 2026-12-15
