@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.9.1 — 2026-12-16
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : fail2ban installé (bannit les robots qui insistent sur SSH). Scripts réseau : `REALM_HOST=<adresse>` pour tester un serveur distant depuis le Mac.
 
 ## v1.9.0 — 2026-12-16
