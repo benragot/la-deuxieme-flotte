@@ -61,6 +61,10 @@ Skills : `jalon` (vérifier + commiter + fusionner + rendre la main), `reconstru
 ouvre le client), `make run`, `make client`, `make stop`, `make status`, `make logs`, `./scripts/install-flash.sh`,
 `./scripts/start-client.sh`.
 
+**Commande donnée à l'humain** : toujours précédée du dossier du projet, en une ligne copiable :
+`cd /Users/benjaminragot/la-deuxieme-flotte && make temporix`. Le terminal de l'app s'ouvre dans la copie de travail de la session
+(sans `client/` ni `build/`) ; `make <jeu>`, `run`, `client` et `use` s'y relancent seuls dans le dossier du projet, pas les autres.
+
 **Agents : ne jamais lancer `make dofus`, `make flotte`, `make temporix` (une cible par dossier de `flavors/`), `make run` ni
 `make client`** (ils ouvrent Flash). Autorisés : `make start|stop|restart|status|login|smoke|bot|bot-run|build|test T=…|convert`,
 `make reload-data` (serveur arrêté ; garde les personnages), `make reset-db` (serveur arrêté ; **efface les personnages** : demander avant).

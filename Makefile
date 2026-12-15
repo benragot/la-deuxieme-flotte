@@ -2,6 +2,15 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
+# Jouer ouvre le client et la base du dossier du projet, pas ceux d'une copie de travail (.claude/worktrees/…) :
+# lancées depuis une copie, ces commandes sont relancées dans le dossier du projet.
+MAIN_DIR  := $(patsubst %/.git,%,$(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null))
+PLAY_GOALS := $(filter $(notdir $(wildcard flavors/*)) run client use,$(MAKECMDGOALS))
+ifneq ($(and $(PLAY_GOALS),$(MAIN_DIR),$(filter-out $(MAIN_DIR),$(CURDIR))),)
+$(firstword $(MAKECMDGOALS)):
+	@echo "Dossier du projet : $(MAIN_DIR)"; $(MAKE) -C "$(MAIN_DIR)" $(MAKECMDGOALS)
+$(wordlist 2,99,$(MAKECMDGOALS)): ; @:
+else
 JAR       := $(firstword $(wildcard server/target/araknemu-*-jar-with-dependencies.jar))
 LOG_FILE  := logs/server.log
 # Flavor active (jeu joué) et sa base : lues par scripts/env.sh (FLAVOR, sinon .flavor, sinon « dofus »)
@@ -157,3 +166,5 @@ _config:
 
 _db:
 	@mariadb -N $(DB_NAME) -e 'SELECT 1 FROM maps LIMIT 1' >/dev/null 2>&1 || { echo "Base $(DB_NAME) absente : création…"; ./scripts/reset-db.sh; }
+
+endif
