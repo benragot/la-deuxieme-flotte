@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.8.0 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : le personnage du Maître du Jeu s'appelle **Arbite** (créé à la prochaine installation ou mise à jour).
 
 ## v1.7.0 — 2026-12-15
