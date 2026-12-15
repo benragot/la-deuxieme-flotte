@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.6.0 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : `rapatrier` copie les sauvegardes sur le Mac (`scripts/check-backup.sh` vérifie qu'elles se rechargent), `restaurer` remet toute la base à une date (annoncé, état actuel sauvegardé avant).
 
 ## v1.5.0 — 2026-12-15
