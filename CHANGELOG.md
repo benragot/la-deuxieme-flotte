@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.9.0 — 2026-12-16
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Serveur en ligne : événement `xp-double <heures>` (annoncé, fin automatique) et mode `maintenance on|off` (seuls les maîtres de jeu entrent, les autres lisent « Votre compte est en maintenance » ; sans redémarrage). Option serveur `maintenanceFile`, vide par défaut.
 
 ## v1.8.0 — 2026-12-15
