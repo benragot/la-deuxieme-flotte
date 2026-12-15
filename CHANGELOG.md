@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Serveur en ligne : redémarrages et mises à jour **annoncés** aux joueurs connectés (10 min avant, rappels à 5 et 1 min, personnages enregistrés), `redemarrer`, `annuler-redemarrage`, `retour-version`.
+
 ## v1.2.0 — 2026-12-15
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
