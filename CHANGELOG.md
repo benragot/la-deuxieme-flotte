@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.2.1 — 2026-12-15
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - Fenêtre d'objet : une arme passée à la potion élémentaire n'affiche plus une ligne de dégâts en double.
 
 ## v1.2.0 — 2026-12-15
