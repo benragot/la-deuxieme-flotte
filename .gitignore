@@ -43,4 +43,5 @@ __pycache__/
 
 # --- Adresse du serveur en ligne (dépôt public : jamais versionnée) ---
 /.online-host
+/comptes-en-ligne.md
 /backups/
