@@ -96,8 +96,8 @@ class Connection:
 
 
 def login_realm(user: str, password: str, log=None) -> tuple[str, int, str]:
-    """Renvoie (hôte, port, ticket) du serveur de jeu (port realm : REALM_PORT, défaut 4444)."""
-    with socket.create_connection(("127.0.0.1", int(os.environ.get("REALM_PORT", "4444"))), timeout=5) as s:
+    """Renvoie (hôte, port, ticket) du serveur de jeu (realm : REALM_HOST, défaut 127.0.0.1 ; REALM_PORT, défaut 4444)."""
+    with socket.create_connection((os.environ.get("REALM_HOST", "127.0.0.1"), int(os.environ.get("REALM_PORT", "4444"))), timeout=5) as s:
         c = Connection(s, log)
         key = c.wait("HC")[2:]
         c.sock.sendall(b"1.29.1\n\0")

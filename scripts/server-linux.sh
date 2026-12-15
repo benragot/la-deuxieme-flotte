@@ -51,7 +51,7 @@ install_packages() {
     apt-get update -qq
     local java=openjdk-17-jre-headless
     [[ -n "$(apt-cache policy $java | sed -n 's/.*Candidate: [^(]/&/p')" ]] || java=openjdk-21-jre-headless   # Debian 13
-    apt-get install -y -qq "$java" mariadb-server argon2 lsof python3 >/dev/null
+    apt-get install -y -qq "$java" mariadb-server argon2 lsof python3 fail2ban >/dev/null   # fail2ban : bannit les robots qui insistent sur SSH
     systemctl enable -q --now mariadb
 }
 
