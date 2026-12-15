@@ -90,6 +90,15 @@ _global.LDDF.register("item-ranges", function(loader)
          var d;
          // Dégâts / vols de vie / soins d'une arme (91 à 101, 108) : la ligne native montre déjà « 11 à 35 »
          var weaponLine = (r[0] >= 91 && r[0] <= 101) || r[0] == 108;
+         // Potion de forgemagie élémentaire : la ligne neutre du modèle est devenue une ligne d'un autre élément
+         for (var j = 0; found == undefined && weaponLine && j < have.length; j++)
+         {
+            if (used[j] != true && ((have[j].type >= 91 && have[j].type <= 101) || have[j].type == 108))
+            {
+               found = have[j];
+               used[j] = true;
+            }
+         }
          var nativeLine = found != undefined && (weaponLine || found.param2 > found.param1);
          if (r[2] > r[1] && !nativeLine)
          {
