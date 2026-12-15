@@ -26,7 +26,7 @@ package() {   # archive sur la sortie standard : uniquement ce que le serveur ex
     [[ -f "$SEED" ]] || { echo "Données de jeu absentes : $SEED (python3 -I scripts/convert_starloco.py)" >&2; return 1; }
     # Sans COPYFILE_DISABLE, macOS ajoute des fichiers « ._x.sql » que reset-db.sh exécuterait
     (cd "$ROOT" && COPYFILE_DISABLE=1 tar --no-xattrs -czf - "$jar" server/config.ini.example server/scripts server/resources/db \
-        scripts/*.sh mods/sql mods/server flavors/*/flavor.env flavors/*/sql -C "$(dirname "$SEED")" "$(basename "$SEED")")
+        scripts/*.sh scripts/gm.py scripts/dofusbot/__init__.py scripts/dofusbot/net.py mods/sql mods/server flavors/*/flavor.env flavors/*/sql -C "$(dirname "$SEED")" "$(basename "$SEED")")
 }
 
 if [[ "$HOST" == --package ]]; then package > "$1"; exit; fi

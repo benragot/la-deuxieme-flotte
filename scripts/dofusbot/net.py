@@ -119,9 +119,10 @@ def parse_characters(alk: str) -> list[tuple[int, str]]:
     return [(int(p.split(";")[0]), p.split(";")[1]) for p in alk.split("|")[2:] if ";" in p]
 
 
-def connect_game(user: str, password: str, log=None) -> Connection:
-    host, port, token = login_realm(user, password, log=log)
-    c = Connection(socket.create_connection((host, port), timeout=5), log)
+def connect_game(user: str, password: str, log=None, host: str | None = None) -> Connection:
+    """host : force l'adresse du serveur de jeu (celle annoncée par le realm est l'adresse publique)."""
+    ghost, port, token = login_realm(user, password, log=log)
+    c = Connection(socket.create_connection((host or ghost, port), timeout=5), log)
     c.wait("HG")
     c.send(f"AT{token}")
     atk = c.wait("AT")

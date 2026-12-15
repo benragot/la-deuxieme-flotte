@@ -26,7 +26,14 @@ un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas
 | `mj pierre` / `joueur pierre` | donne / retire les droits de maître de jeu (téléportation par la carte) |
 | `status`, `logs`, `restart`, `stop`, `start` | version en place, état et joueurs connectés ; messages ; redémarrer, arrêter, démarrer |
 | `sauvegarde` | sauvegarde immédiate (sinon chaque nuit ; 14 gardées dans `/var/backups/dofus`) |
+| `annonce "Tournoi à 21 h"` | message du **Maître du Jeu** dans le chat de tous les joueurs connectés (en orange, « Annonce : … ») |
+| `en-ligne` | joueurs connectés, par nom |
+| `expulser Pierrot` ou `expulser Pierrot Pause café` | déconnecte le joueur ; il voit la raison |
 | `journal` | dernières actions d'administration, une ligne chacune (`journal 100` : les 100 dernières) |
+
+Le **Maître du Jeu** est un compte réservé (`maitre-du-jeu`, personnage « Le-Gardien »), créé à l'installation avec un mot de passe
+tiré au hasard que personne n'a besoin de connaître : les commandes ci-dessus s'en servent pour parler aux joueurs. Il n'apparaît
+ni dans `comptes` ni sur les cartes.
 
 Pas d'inscription libre : seuls les comptes créés ici peuvent entrer. Le client 1.29 envoie le mot de passe presque en clair :
 en prendre un qui ne sert nulle part ailleurs. Le compte `test` n'existe pas sur ce serveur.

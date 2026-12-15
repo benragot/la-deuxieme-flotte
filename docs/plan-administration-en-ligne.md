@@ -29,8 +29,12 @@ prévenus dans le chat du jeu** de tout ce qui les touche (redémarrage dans 10 
 | Comptes, mots de passe, droits MJ, bannissements | à chaque connexion | jamais de redémarrage |
 | Personnage (inventaire, position, kamas…) | chargé à l'entrée en jeu, écrit à la sortie et par `*save` | SQL seulement si le joueur est **hors ligne**, sinon écrasé |
 | Données du jeu (objets, monstres, PNJ, drops), réglages (`config.ini`, taux) | au démarrage | redémarrage obligatoire |
-À vérifier au lot 1 (non prouvé) : un arrêt du serveur écrit-il tous les personnages en base ? `*shutdown` + `Restart=always`
-redémarre-t-il le service (sortie propre) ? Combien dure un redémarrage sur un VPS de 2 Go ?
+Vérifié au lot 1 (serveur de test, robot connecté, `@Perso addxp 5000` puis arrêt) :
+- un arrêt normal (`systemctl stop` = SIGTERM, ou `*shutdown`) écrit les personnages connectés : XP en base 0 -> 5000 après l'arrêt
+  (`KickAllOnShutdown` ferme les sessions, `SavePlayer` écrit à la déconnexion, avant la fermeture de la base) ;
+- `*shutdown now` termine le processus Java seul en ~4 s ; systemd (`Restart=always`) le relance 5 s après. `*shutdown in 10m`
+  prévient les joueurs tout de suite puis 1 min avant (`shutdownReminderMinutes`, défaut 1,10,30,60,120), annulable (`*shutdown cancel`) ;
+- démarrage : 5-6 s sur le Mac ; `wait_ready` affiche la durée réelle (« prêt en N s »), mesurée par la CI Ubuntu.
 
 ## Règles pour toute commande d'administration
 1. **Une seule porte d'entrée** : une commande = un `case` de `scripts/server-linux.sh`, appelée depuis le Mac par

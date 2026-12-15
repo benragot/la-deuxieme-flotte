@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/en-ligne.yml, scripts/server-linux.sh, scripts/deploy-server.sh, scripts/start-server.sh, scripts/env.sh,
-            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, scripts/patch-client-rightclick.py, 'scripts/test-data/**', server/config.ini.example, 'mods/client/launcher/**']
+            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, scripts/gm.py, scripts/test-annonce.py, scripts/dofusbot/net.py, scripts/patch-client-rightclick.py, 'scripts/test-data/**', server/config.ini.example, 'mods/client/launcher/**']
 permissions:
   contents: read
 

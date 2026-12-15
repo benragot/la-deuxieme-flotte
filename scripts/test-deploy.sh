@@ -21,6 +21,13 @@ from dofusbot import net
 print("personnage créé et en jeu :", net.select_or_create(net.connect_game("pierre", "motdepasse1"), "Pierrot")[0])
 PY
 characters | grep Pierrot
+echo "=== Maître du Jeu : annonce reçue dans le chat d'un joueur, liste des joueurs, expulsion"
+if characters | grep -i maitre; then echo "ÉCHEC : le Maître du Jeu apparaît dans « comptes »" >&2; exit 1; fi
+if $S "$HOST" compte maitre-du-jeu motdepasse1; then echo "ÉCHEC : compte du Maître du Jeu modifiable" >&2; exit 1; fi
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Test du Gardien : l'arène à 21 h" -- \
+    bash -c "$S $HOST en-ligne | grep -x Pierrot && $S $HOST annonce \"Test du Gardien : l'arène à 21 h\""
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Pause café" -- $S "$HOST" expulser Pierrot Pause café
+$S "$HOST" en-ligne | grep "^Joueurs connectés : 0"
 $S "$HOST" mj pierre && characters | grep -i "pierre.*oui" && $S "$HOST" joueur pierre
 
 echo "=== Mise à jour : personnages et mot de passe conservés"
