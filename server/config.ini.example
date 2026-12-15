@@ -26,6 +26,9 @@ game.poolSize = 8
 
 [game]
 server.port = 5555
+; Rappels aux joueurs d'un arrêt programmé (*shutdown in 10m, scripts/server-linux.sh redemarrer), en minutes avant l'arrêt
+; (Araknemu : 1,10,30,60,120 ; ajouté : 5)
+shutdownReminderMinutes = 1,5,10,30,60,120
 ; Pods max (mod La Deuxième Flotte, GameConfiguration.PlayerConfiguration#podsRate)
 player.rate.pods = ${RATE_PODS:-1.0}
 ; Fruits d'Écho consommables (mod La Deuxième Flotte, GameConfiguration.PlayerConfiguration#fruitItemType) :

@@ -4,6 +4,7 @@
 #   ./scripts/deploy-server.sh ubuntu@203.0.113.7 compte pierre  toute commande de scripts/server-linux.sh
 #   ./scripts/deploy-server.sh compte pierre                     même chose avec l'adresse retenue (.online-host, jamais commité)
 # Jeu envoyé : le jeu actif, ou FLAVOR=<jeu>. SERVER_IP : adresse donnée aux joueurs si elle diffère de celle de la connexion.
+# Mise à jour avec des joueurs connectés : prévenus dans le chat, arrêt 10 min après l'envoi (DELAI=<minutes>, 0 = tout de suite).
 # --package <fichier.tgz> au lieu de l'adresse : prépare seulement l'archive.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -14,7 +15,7 @@ if [[ "${1:-}" == *@* ]]; then
     [[ "$(cat "$HOST_FILE" 2>/dev/null)" == "$HOST" ]] || { echo "$HOST" > "$HOST_FILE"; echo "(adresse retenue : $HOST)"; }
 elif [[ "${1:-}" == --package ]]; then HOST=--package; shift
 elif [[ -s "$HOST_FILE" ]]; then HOST="$(cat "$HOST_FILE")"
-else sed -n '2,7p' "$0"; exit 2; fi
+else sed -n '2,8p' "$0"; exit 2; fi
 # OVH, Infomaniak… : pas de root direct, l'utilisateur fourni a sudo sans mot de passe
 SUDO=""; [[ "$HOST" == --package || "$(ssh -G "$HOST" | awk '$1 == "user" {print $2}')" == root ]] || SUDO="sudo -n"
 SEED="${SEED:-$ROOT/build/seed-araknemu.sql}"
@@ -43,6 +44,12 @@ package > "$TMP"
 # Nouveau dossier complet avant l'échange : un envoi coupé laisse l'ancienne version intacte. Les logs suivent.
 remote 'set -e; rm -rf /opt/dofus.new; mkdir -p /opt/dofus.new/build; tar xzf - --no-same-owner -C /opt/dofus.new; mv /opt/dofus.new/*.sql /opt/dofus.new/build/seed-araknemu.sql' < "$TMP"
 remote "echo $(printf %q "$VERSION") > /opt/dofus.new/VERSION"   # le serveur n'a pas git : status lit ce fichier
+# Joueurs prévenus seulement une fois l'envoi réussi ; script de la nouvelle version (l'ancienne peut ne pas l'avoir)
+ZIP_NOTE=""
+if awk -v v="## ${VERSION%%-*} " 'index($0, v) == 1 {f=1; next} /^## /{f=0} f' "$ROOT/CHANGELOG.md" | grep -q "zip des amis : \*\*à refaire"; then
+    ZIP_NOTE="Nouveau client à récupérer auprès de l'hôte."
+fi
+remote "if [ -f /etc/dofus.env ] && systemctl is-active -q dofus; then /opt/dofus.new/scripts/server-linux.sh prevenir-arret ${DELAI:-10} $(printf %q "Mise à jour du serveur ($VERSION)") $(printf %q "$ZIP_NOTE"); fi"
 remote "set -e; systemctl stop dofus 2>/dev/null || true
 if [ -d /opt/dofus/server/logs ]; then mv /opt/dofus/server/logs /opt/dofus.new/server/logs; fi
 rm -rf /opt/dofus.old; if [ -d /opt/dofus ]; then mv /opt/dofus /opt/dofus.old; fi; mv /opt/dofus.new /opt/dofus

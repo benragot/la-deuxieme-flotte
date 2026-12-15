@@ -19,7 +19,7 @@ c.wait("GDM", timeout=10)
 c.drain(1)
 subprocess.run(command, check=True)
 while True:
-    p = c.wait("", timeout=30)
+    p = c.wait("", timeout=120)   # une mise à jour envoie d'abord le paquet
     if expected in p:
         print(f"Reçu par {name} : {p}")
         break

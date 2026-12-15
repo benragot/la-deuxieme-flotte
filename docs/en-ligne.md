@@ -15,7 +15,11 @@ Dans le dossier du projet, avec le jeu voulu actif (`make use F=temporix`, ou `F
 ```
 L'adresse est retenue sur ce Mac (fichier `.online-host`, jamais envoyé sur GitHub) : ensuite `./scripts/deploy-server.sh` seul
 met à jour, et `./scripts/deploy-server.sh compte pierre` lance une commande. Donner l'adresse à nouveau change celle retenue.
-La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Elle envoie la version
+La même commande met à jour : comptes et personnages sont conservés, une sauvegarde est faite avant. Si des joueurs sont
+connectés, la nouvelle version est d'abord envoyée, puis ils sont prévenus dans le chat (« Mise à jour du serveur (v1.3.0) dans
+10 min », avec « Nouveau client à récupérer » quand le zip change) et l'échange se fait 10 min plus tard ; `DELAI=2
+./scripts/deploy-server.sh` raccourcit l'attente, `DELAI=0` la supprime. Rien n'est annoncé au retour du serveur : à ce moment-là,
+personne n'est connecté. Elle envoie la version
 du dossier du projet : ce qui a changé depuis, et s'il faut refaire le zip des amis, est écrit dans [CHANGELOG.md](../CHANGELOG.md). Le serveur redémarre seul après
 un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas envoyés : chacun repart de zéro.
 
@@ -29,6 +33,9 @@ un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas
 | `annonce "Tournoi à 21 h"` | message du **Maître du Jeu** dans le chat de tous les joueurs connectés (en orange, « Annonce : … ») |
 | `en-ligne` | joueurs connectés, par nom |
 | `expulser Pierrot` ou `expulser Pierrot Pause café` | déconnecte le joueur ; il voit la raison |
+| `redemarrer` (`redemarrer 3`, `redemarrer --maintenant`) | redémarre ; s'il y a des joueurs, ils sont prévenus dans le chat 10 min avant (ou le délai donné), puis à 5 et 1 min ; leurs personnages sont enregistrés |
+| `annuler-redemarrage` | annule un redémarrage ou une mise à jour annoncés ; les joueurs sont prévenus |
+| `retour-version` | remet la version d'avant la dernière mise à jour (même annonce), personnages conservés |
 | `journal` | dernières actions d'administration, une ligne chacune (`journal 100` : les 100 dernières) |
 
 Le **Maître du Jeu** est un compte réservé (`maitre-du-jeu`, personnage « Le-Gardien »), créé à l'installation avec un mot de passe

@@ -11,8 +11,11 @@
 #   annonce "texte"                  message du Maître du Jeu à tous les joueurs connectés, dans leur chat
 #   en-ligne                         joueurs connectés
 #   expulser <perso> [raison]        déconnecte un joueur (il voit la raison)
+#   redemarrer [minutes|--maintenant] redémarre ; joueurs connectés : prévenus (défaut 10 min, rappels à 5 et 1 min)
+#   annuler-redemarrage              annule un redémarrage ou une mise à jour annoncés (les joueurs sont prévenus)
+#   retour-version [minutes]         remet la version précédente (/opt/dofus.old), personnages conservés
 set -euo pipefail
-ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log
+ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "ERREUR : $*" >&2; exit 1; }
@@ -147,6 +150,29 @@ set_account() {
         VALUES ('$1', '$hash', '${3:-$1}', ${4:-0}, 'DELETE?', 'DELETE') ON DUPLICATE KEY UPDATE PASSWORD = '$hash'"
 }
 gm() { GM_USER=$GM_USER python3 -I "$ROOT/scripts/gm.py" "$@"; }
+# Prévient les joueurs connectés puis laisse Araknemu s'arrêter seul au bout de $1 minutes (*shutdown : rappels à 5 et 1 min,
+# personnages écrits) et empêche systemd de le relancer ; personne en ligne : rien à attendre. $2 : quoi, $3 : phrase en plus.
+prepare_stop() {
+    local minutes="$1" what="$2" extra="${3:-}" n pid
+    [[ "$minutes" =~ ^[0-9]+$ ]] || die "délai en minutes : $minutes"
+    rm -f "$CANCEL"
+    n="$(online_players | grep -c . || true)"
+    [[ "$n" -gt 0 ]] || return 0
+    if [[ "$minutes" == 0 ]]; then
+        gm "*msg --color C10000 **$what maintenant** : à tout de suite ! $extra" '*save' >/dev/null; sleep 3; return
+    fi
+    pid="$(systemctl show -p MainPID --value dofus)"
+    # +2 s : les rappels d'Araknemu tombent sur la minute (« 5 min » et non « 4 min »)
+    gm "*msg --color C10000 **$what dans $minutes min** : finissez vos combats, le serveur revient juste après. $extra" \
+        '*save' "*shutdown in ${minutes}m2s" >/dev/null
+    echo "$n joueur(s) prévenu(s) ; arrêt dans $minutes min. Pour annuler : annuler-redemarrage"
+    for _ in $(seq 1 $((minutes * 60 + 120))); do
+        [[ ! -e "$CANCEL" ]] || { rm -f "$CANCEL"; die "annulé, rien n'a changé"; }
+        if [[ "$(systemctl show -p MainPID --value dofus)" != "$pid" ]]; then systemctl stop dofus; return; fi
+        sleep 1
+    done
+    die "le serveur ne s'est pas arrêté à l'heure"
+}
 online_players() { systemctl is-active -q dofus && gm --joueurs; }   # vide si le serveur est arrêté
 
 case "$CMD" in
@@ -200,6 +226,23 @@ en-ligne)
 expulser)
     player_name "${1:-}"; name="$1"; shift
     gm "@$name kick ${*:-Expulsé par le Maître du Jeu}" && echo "$name expulsé" ;;
+redemarrer)
+    minutes="${1:-10}"; [[ "$minutes" != --maintenant ]] || minutes=0
+    prepare_stop "$minutes" "Redémarrage du serveur"
+    systemctl restart dofus; wait_ready ;;
+prevenir-arret) prepare_stop "$@" ;;   # deploy-server.sh, avant une mise à jour
+annuler-redemarrage)
+    touch "$CANCEL"
+    gm '*shutdown cancel' '*msg --color 009900 **Annonce :** redémarrage annulé, bonne partie !' ;;
+retour-version)
+    [[ -d /opt/dofus.old ]] || die "aucune version précédente dans /opt/dofus.old"
+    echo "Version actuelle : $(cat "$ROOT/VERSION" 2>/dev/null) ; précédente : $(cat /opt/dofus.old/VERSION 2>/dev/null)"
+    prepare_stop "${1:-10}" "Retour à la version précédente du serveur"
+    systemctl stop dofus
+    # Les tables ajoutées par migrate-db.sh sont ignorées par une version plus ancienne : personnages conservés, sauvegarde faite par install
+    if [[ -d "$ROOT/server/logs" ]]; then rm -rf /opt/dofus.old/server/logs; mv "$ROOT/server/logs" /opt/dofus.old/server/logs; fi
+    mv /opt/dofus /opt/dofus.swap; mv /opt/dofus.old /opt/dofus; mv /opt/dofus.swap /opt/dofus.old
+    exec /opt/dofus/scripts/server-linux.sh install ;;
 journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
-*) sed -n '2,15p' "$0"; exit 2 ;;
+*) sed -n '2,18p' "$0"; exit 2 ;;
 esac

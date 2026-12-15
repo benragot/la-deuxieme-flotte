@@ -30,11 +30,26 @@ python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Pause café" -- $
 $S "$HOST" en-ligne | grep "^Joueurs connectés : 0"
 $S "$HOST" mj pierre && characters | grep -i "pierre.*oui" && $S "$HOST" joueur pierre
 
-echo "=== Mise à jour : personnages et mot de passe conservés"
-$S "$HOST"
+echo "=== Redémarrage annoncé : annulé, puis mené à terme ; le joueur connecté est prévenu"
+waitlog() { for _ in $(seq 1 240); do grep -q "$2" "$1" 2>/dev/null && break; sleep 1; done; cat "$1"; grep -q "$2" "$1"; }
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "redémarrage annulé" -- \
+    bash -c "($S $HOST redemarrer 1 > annule.log 2>&1 || echo CODE \$? >> annule.log) & sleep 10; $S $HOST annuler-redemarrage"
+waitlog annule.log "CODE 1"; grep -q "annulé" annule.log
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Redémarrage du serveur dans 1 min" -- \
+    bash -c "$S $HOST redemarrer 1 > redemarrer.log 2>&1 &"
+waitlog redemarrer.log "prêt en"
+python3 -I scripts/smoke-game.py pierre motdepasse1
+
+echo "=== Mise à jour annoncée au joueur connecté : personnages et mot de passe conservés"
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Mise à jour du serveur" -- bash -c "DELAI=1 $S $HOST > maj.log 2>&1 &"
+waitlog maj.log "compte par joueur"
 $S "$HOST" status | grep "^Version : [0-9a-fv]"   # version envoyée par deploy-server.sh
 characters | grep Pierrot; python3 -I scripts/smoke-game.py pierre motdepasse1
 ssh "$HOST" 'ls -l /var/backups/dofus /etc/dofus.env'
+
+echo "=== Retour à la version précédente : personnages conservés"
+$S "$HOST" retour-version 0
+characters | grep Pierrot; python3 -I scripts/smoke-game.py pierre motdepasse1
 
 echo "=== Plantage : le serveur revient seul"
 ssh "$HOST" 'pkill -9 -u dofus java'; sleep 4
