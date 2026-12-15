@@ -33,6 +33,21 @@ un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas
 | `infos-compte pierre` | personnages, niveaux, kamas, dernière connexion, banni ou non, maître de jeu ou non |
 | `bannir pierre 3j Triche` (durée : `30m`, `12h`, `3j`, `1j12h`) / `debannir pierre` | bannit (expulsé s'il joue, connexion refusée ensuite) / lève le bannissement ; marche aussi serveur arrêté |
 | `supprimer-compte pierre` | supprime le compte, ses personnages, leurs objets, sa banque (sauvegarde faite avant, nom affiché) ; refuse s'il joue, sauf `--expulser` (prévenu 5 s avant) |
+| `fiche Pierrot` | compte, niveau, classe, kamas, position, inventaire (numéro de chaque objet) |
+| `debloquer Pierrot` | renvoie le personnage à son point de sauvegarde (son zaap, sinon le départ du jeu) ; connecté : téléporté tout de suite |
+| `donner Pierrot 39 2` (numéro ou nom exact de l'objet) | crée l'objet par le jeu, avec des jets normaux ; le joueur doit être connecté |
+| `kamas Pierrot +5000` / `kamas Pierrot -5000` | ajoute ou retire des kamas |
+| `vider-inventaire Pierrot`, `vider-banque pierre` | supprime les objets non portés / la banque du compte (objets et kamas) ; sauvegarde avant |
+| `renommer Pierrot Pierrette` | change le nom (mêmes règles qu'à la création) |
+| `supprimer-perso Pierrot` | supprime le personnage et ses objets ; sauvegarde avant |
+| `sauvegardes`, puis `restaurer-perso Pierrot <nom de la sauvegarde>` | remet **ce seul personnage** comme dans la sauvegarde (niveau, objets, sorts, position) ; les autres ne bougent pas ; sa banque non |
+
+Toutes les commandes qui modifient un personnage refusent quand le joueur est connecté (le jeu garde le personnage en mémoire et
+écraserait la modification à sa déconnexion) ; avec `--expulser` à la fin, il est prévenu dans son chat, déconnecté 5 s plus tard,
+puis la modification est faite.
+
+| Commande | Effet |
+|---|---|
 | `annonce "Tournoi à 21 h"` | message du **Maître du Jeu** dans le chat de tous les joueurs connectés (en orange, « Annonce : … ») |
 | `en-ligne` | joueurs connectés, par nom |
 | `expulser Pierrot` ou `expulser Pierrot Pause café` | déconnecte le joueur ; il voit la raison |
