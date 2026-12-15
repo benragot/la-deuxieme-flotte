@@ -29,7 +29,9 @@ if (_global.started != true)
    };
    _global.S.connect("127.0.0.1",4444);
    _global.say("url=" + _root._url);
-   _global.say("level0=" + (_level0 == this));
+   _global.say("level0=" + (_level0 == this) + " type=" + typeof _level0 + " url0=" + _level0._url + " root=" + (_root == this) + " cible=" + this._target);
+   _level0.essai = 7;
+   _global.say("level0.essai=" + this.essai);
    Stage.scaleMode = "noScale";
    Stage.align = "TL";
    _global.say("stage=" + Stage.width + "x" + Stage.height + " " + Stage.scaleMode);

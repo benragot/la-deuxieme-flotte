@@ -2,7 +2,7 @@ name: tmp
 on: {push: {branches: ['ci-trace*']}}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest, macos-latest]}}
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest, ]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults: {run: {shell: bash}}
@@ -14,7 +14,7 @@ jobs:
           mkdir -p t/client; cp mods/client/launcher/* t/; cp scripts/test-data/sonde.swf t/client/loader.swf
           $PY scripts/make-rightclick-swf.py t/client/loader.swf t/client/jeu.swf
           case $RUNNER_OS in
-            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool >/dev/null
+            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool imagemagick >/dev/null
                    Xvfb :9 -screen 0 1280x900x24 2>/dev/null & sleep 2; export DISPLAY=:9; sh t/jouer.sh --installer ;;
             Windows) (cd t; cmd //c "Jouer.bat -Installer" < /dev/null) ;;
             macOS) sh t/jouer.sh --installer; $PY -m pip install -q --break-system-packages pyobjc-framework-Quartz || $PY -m pip install -q pyobjc-framework-Quartz ;;
@@ -26,8 +26,8 @@ jobs:
               Linux) t/lecteur/flashplayer "$PWD/t/client/$f.swf" & F=$!; sleep 5
                      W=$(xdotool search --pid $F | tail -1); xdotool windowactivate $W 2>/dev/null; eval $(xdotool getwindowgeometry --shell $W); echo "fenetre $X,$Y ${WIDTH}x$HEIGHT"
                      B=$((Y + HEIGHT - 556))
-                     xdotool mousemove $((X + 300)) $((B + 200)) sleep 0.3 click 1 sleep 1 mousemove $((X + 400)) $((B + 300)) sleep 0.3 click 3 sleep 1 type ab
-                     sleep 1; xdotool windowsize $W 1000 700; sleep 4; kill $F ;;
+                     xdotool mousemove $((X + 300)) $((B + 200)) sleep 0.3 click 1 sleep 1 mousemove $((X + 400)) $((B + 300)) sleep 0.3 click 3 sleep 1 mousemove $((X + 100)) $((B + 25)) click 1 sleep 0.5 type ab
+                     sleep 1; import -window root ecran-$f.png 2>/dev/null || true; xdotool windowsize $W 1000 700; sleep 4; kill $F ;;
               Windows) (cd t; powershell -NoProfile -File ../gestes.ps1 "$(cygpath -w "$PWD/client/$f.swf")") ;;
               macOS) $PY gestes-mac.py "$PWD/t/lecteur/Flash Player.app" "$PWD/t/client/$f.swf"; mv ecran-mac.png ecran-$f.png ;;
             esac
