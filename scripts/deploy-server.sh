@@ -3,6 +3,7 @@
 #   ./scripts/deploy-server.sh ubuntu@203.0.113.7                installe, ou met à jour sans toucher aux personnages
 #   ./scripts/deploy-server.sh ubuntu@203.0.113.7 compte pierre  toute commande de scripts/server-linux.sh
 #   ./scripts/deploy-server.sh compte pierre                     même chose avec l'adresse retenue (.online-host, jamais commité)
+#   ./scripts/deploy-server.sh rapatrier                         copie les nouvelles sauvegardes du serveur dans backups/online/
 # Jeu envoyé : le jeu actif, ou FLAVOR=<jeu>. SERVER_IP : adresse donnée aux joueurs si elle diffère de celle de la connexion.
 # Mise à jour avec des joueurs connectés : prévenus dans le chat, arrêt 10 min après l'envoi (DELAI=<minutes>, 0 = tout de suite).
 # --package <fichier.tgz> au lieu de l'adresse : prépare seulement l'archive.
@@ -15,7 +16,7 @@ if [[ "${1:-}" == *@* ]]; then
     [[ "$(cat "$HOST_FILE" 2>/dev/null)" == "$HOST" ]] || { echo "$HOST" > "$HOST_FILE"; echo "(adresse retenue : $HOST)"; }
 elif [[ "${1:-}" == --package ]]; then HOST=--package; shift
 elif [[ -s "$HOST_FILE" ]]; then HOST="$(cat "$HOST_FILE")"
-else sed -n '2,8p' "$0"; exit 2; fi
+else sed -n '2,9p' "$0"; exit 2; fi
 # OVH, Infomaniak… : pas de root direct, l'utilisateur fourni a sudo sans mot de passe
 SUDO=""; [[ "$HOST" == --package || "$(ssh -G "$HOST" | awk '$1 == "user" {print $2}')" == root ]] || SUDO="sudo -n"
 SEED="${SEED:-$ROOT/build/seed-araknemu.sql}"
@@ -31,6 +32,16 @@ package() {   # archive sur la sortie standard : uniquement ce que le serveur ex
 }
 
 if [[ "$HOST" == --package ]]; then package > "$1"; exit; fi
+if [[ "${1:-}" == rapatrier ]]; then   # sur ce Mac : l'hébergeur peut perdre le serveur et ses sauvegardes
+    DEST="$(dirname "$HOST_FILE")/backups/online"; mkdir -p -m 700 "$DEST"; n=0
+    for f in $(ssh "$HOST" "$SUDO ls /var/backups/dofus"); do
+        [[ "$f" =~ ^[A-Za-z0-9_.-]+[.]sql[.]gz$ && ! -s "$DEST/$f" ]] || continue
+        (umask 077; ssh "$HOST" "$SUDO cat /var/backups/dofus/$f" > "$DEST/$f.part") && mv "$DEST/$f.part" "$DEST/$f"; n=$((n + 1))
+    done
+    echo "$n nouvelle(s) sauvegarde(s) copiée(s) dans $DEST ($(ls "$DEST" | grep -c 'sql.gz$') au total)"
+    echo "Vérifier la plus récente : ./scripts/check-backup.sh \"$DEST/$(ls -1t "$DEST" | head -1)\""
+    exit
+fi
 if [[ $# -gt 0 ]]; then
     exec ssh "$HOST" "$SUDO /opt/dofus/scripts/server-linux.sh$(printf ' %q' "$@")"
 fi
