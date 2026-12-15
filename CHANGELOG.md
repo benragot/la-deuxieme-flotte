@@ -14,6 +14,7 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Combat : les effets ne s'affichent plus en double (ni additionnés) après la mort d'un combattant (`MOD_FIGHT_CLEAR_EFFECTS`, tous les jeux).
 ## v1.2.2 — 2026-12-15
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.

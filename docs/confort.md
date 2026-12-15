@@ -39,7 +39,7 @@ Contamination ; et Le cheat des devs (blague). Bonus réussis : additionnés, pu
 ## Client : `mods/client/mods.env`
 Correctifs `FIX_*`, 60 FPS (déplacements et monstres compris), écran large, mode tactique, raccourcis (Espace, X, Entrée), animations plafonnées, fin de
 tour sûre, actions de combat en file d'attente (`MOD_FIGHT_QUEUE`), sort sur soi (`MOD_SELF_CAST`), personnages visibles
-derrière les décors (`MOD_SEE_BEHIND`), noms et dégâts gardés dans l'écran (`MOD_SCREEN_EDGES`), chat groupé, carte qui ne reste plus « en chargement », Entrée vend (`MOD_SHOP_KEYS`), boutiques triées par
+derrière les décors (`MOD_SEE_BEHIND`), noms et dégâts gardés dans l'écran (`MOD_SCREEN_EDGES`), chat groupé, carte qui ne reste plus « en chargement », effets de combat sans doublons (`MOD_FIGHT_CLEAR_EFFECTS`), Entrée vend (`MOD_SHOP_KEYS`), boutiques triées par
 niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MOD_CRUSHER`), bouclier avec toutes les armes (`MOD_SHIELD_ANY_WEAPON`, voulu partout par l'humain), plages de jets de tous les équipements (`MOD_ITEM_RANGES`), prix de revente exact
 (`MOD_RESOURCE_SELL_PRICE`), textes des parchemins (`MOD_SPELL_SCROLLS`). Détails : `docs/client-mods.md`.
 
