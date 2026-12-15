@@ -93,6 +93,10 @@ Leçons :
   (`22-fight-turn-safe.as`, tampon du chat vidé à chaque `GTF/GTM/GTS`) et attente serveur (`serveur-java.md`, « Tours de combat »).
 - File d'actions (`26-fight-queue.as`) : `Pathfinding.pathFind` renvoie un chemin **sans** la case de départ (longueur = PM). Un `GA;0`
   (refus du serveur) libère le client natif (`onActions` finit par `GameActionsManager.end`, vérifié avec son vrai code), mais la file doit être vidée. Une doublure de test doit copier la longueur du chemin.
+- Clic droit sans menu : le jeu est ouvert par `jeu.swf` (AS3, `patch-client-rightclick.py`, prouvé par la sonde `scripts/test-data/sonde.as` sur
+  Linux, Windows et Mac). Dedans, le jeu n'est plus `_level0` : `00-core.as` recrée le nom (`_global._level0`) et la file de
+  `QueueEmbedMovieClip`, créée avant les mods ; un chemin texte `"_level0.x"` (eval) reste faux. Clavier, souris, `Stage`, `fscommand("quit")`
+  et sauvegardes (`SharedObject`, même dossier qu'avant malgré `?rc=` dans l'adresse) marchent comme avant.
 - Repère des clips `OverHead` / `Points` = celui de `gfx.container` (échelle = zoom de la carte), pas celui de la fenêtre.
 - Prix, sorts, plages de jets, textes d'objets : le client affiche **ses** données de langue, pas celles du serveur. Toute valeur
   changée côté serveur a son pendant client (`MOD_SITE_SPELLS`, `MOD_ITEM_RANGES`, `MOD_RESOURCE_SELL_PRICE`, `ft.IP`).

@@ -34,4 +34,6 @@ fi
 
 mkdir -p "$(dirname "$LAST_FLAVOR_FILE")"; echo "$FLAVOR" > "$LAST_FLAVOR_FILE"
 echo "Jeu : $FLAVOR_TITLE"
-open -a "$APP" "$LOADER"
+# jeu.swf (patch-client-rightclick.py) ouvre loader.swf sans le menu du clic droit
+GAME="$(dirname "$LOADER")/jeu.swf"; [[ -f "$GAME" ]] || GAME="$LOADER"
+open -a "$APP" "$GAME"

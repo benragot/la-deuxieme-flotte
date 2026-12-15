@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/en-ligne.yml, scripts/server-linux.sh, scripts/deploy-server.sh, scripts/start-server.sh, scripts/env.sh,
-            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, server/config.ini.example, 'mods/client/launcher/**']
+            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, scripts/patch-client-rightclick.py, 'scripts/test-data/**', server/config.ini.example, 'mods/client/launcher/**']
 permissions:
   contents: read
 
@@ -50,15 +50,24 @@ jobs:
         run: |
           mkdir -p "jeu été/client" "interdit"; cp mods/client/launcher/* "jeu été/"
           PY=$(command -v python3 || command -v python); $PY scripts/test-launcher.py swf "jeu été/client/loader.swf"
+          $PY scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"   # le lanceur ouvre jeu.swf
           cp "jeu été/client/loader.swf" interdit/
       - name: Linux
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb >/dev/null
+          sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool >/dev/null
           export DISPLAY=:9; Xvfb :9 2>/dev/null & sleep 2; export DISPLAY=:9
           sh "jeu été/jouer.sh" --installer
           python3 scripts/test-launcher.py attend oui & sleep 1; sh "jeu été/jouer.sh"; wait $!
           pkill flashplayer; "jeu été/lecteur/flashplayer" "$PWD/interdit/loader.swf" & python3 scripts/test-launcher.py attend non
+          # Clic droit dans jeu.swf : pas de menu, le jeu (ici la sonde AS2) le reçoit avec la position de la souris
+          pkill flashplayer; cp scripts/test-data/sonde.swf "jeu été/client/loader.swf"
+          python3 scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"
+          python3 scripts/test-launcher.py journal 20 > sonde.txt & P=$!; sleep 1
+          "jeu été/lecteur/flashplayer" "$PWD/jeu été/client/jeu.swf" & F=$!; sleep 5
+          W=$(xdotool search --pid $F | tail -1); xdotool windowfocus $W || true; eval "$(xdotool getwindowgeometry --shell $W)"
+          xdotool mousemove $((X + 400)) $((Y + HEIGHT - 256)) sleep 0.3 click 3 sleep 1 type ab
+          wait $P; cat sonde.txt; grep -q "droit=400,300" sonde.txt; grep -q "touche=66" sonde.txt; grep -q "so=" sonde.txt
       - name: Mac
         if: runner.os == 'macOS'
         run: |

@@ -7,6 +7,13 @@
 // _global.API est créé APRÈS initCore (file d'attente de DofusCore) : les mods ne le lisent qu'à l'usage.
 // Règle de code : pas de fermeture sur des variables locales (le compilateur peut les placer en
 // registres) ; tout état partagé passe par _global.LDDF.
+// Ouvert par jeu.swf (scripts/patch-client-rightclick.py, qui retire le menu du clic droit), le jeu n'est plus _level0 : le nom
+// disparaît. Le client l'utilise (_level0._loader, file d'attente de QueueEmbedMovieClip, créée avant ce code) : on le recrée.
+if (_level0 == undefined)
+{
+   _global._level0 = this;
+   _global.ank.utils.QueueEmbedMovieClip._mcEnterFrame = this.createEmptyMovieClip("_mcQueueEnterFrame", this.getNextHighestDepth());
+}
 if (_global.LDDF == undefined)
 {
    _global.LDDF = new Object();

@@ -1,7 +1,8 @@
 // @flag MOD_SELF_CAST
 // Combat : clic droit ou Maj + clic gauche sur un sort de la barre = lancé sur soi (sans viser).
-// Flash n'a pas d'événement « clic droit » en AS2 : seul ContextMenu.onSelect est appelé, juste avant l'ouverture du menu du
-// lecteur, qui ne peut pas être supprimé. D'où Maj + clic, sans menu.
+// AS2 n'a pas d'événement « clic droit » et ne peut pas retirer le menu du lecteur. Le jeu est donc ouvert par jeu.swf
+// (AS3, scripts/patch-client-rightclick.py) : il retire le menu et prévient ce code par une LocalConnection dont il donne le nom dans l'adresse du jeu (_root.rc).
+// Jeu ouvert sans jeu.swf : le menu s'ouvre et ContextMenu.onSelect lance quand même le sort.
 // Passe par la visée et le clic natifs (ou la file de 26-fight-queue.as) : mêmes contrôles qu'un lancer normal.
 _global.LDDF.register("self-cast", function(loader)
 {
@@ -64,6 +65,29 @@ _global.LDDF.register("self-cast", function(loader)
          i++;
       }
    };
+   // Clic droit venu de jeu.swf : la case de sort sous la souris
+   S.lc = new LocalConnection();
+   S.lc.rc = function()
+   {
+      var ms = _global.API.ui.getUIComponent("Banner")._msShortcuts;
+      var p = {x:_root._xmouse, y:_root._ymouse};
+      _root.localToGlobal(p);
+      var i = 1;
+      while (i < 24)
+      {
+         var ctr = ms["_ctr" + i];
+         if (ctr != undefined && ctr._visible && ctr.hitTest(p.x, p.y, false))
+         {
+            _global.LDDF.selfCast.cast(ms, ctr);
+            return undefined;
+         }
+         i++;
+      }
+   };
+   if (_root.rc != undefined)
+   {
+      S.lc.connect(_root.rc);
+   }
    // La barre déplaçable recrée ses cases : menu posé dès qu'il manque
    S.next = 0;
    _global.LDDF.addTicker("self-cast", function()

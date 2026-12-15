@@ -42,6 +42,9 @@ fi
 # Calque client de la flavor (flavors/<jeu>/client/as2, ex. textes générés par scripts/build_flavor.py).
 step "Mods du client (compilation, environ 30 s)"
 python3 -I "$ROOT/scripts/patch-client-mods.py" --client "$CLIENT_DIR" --env "$MODS_ENV" --as2-extra "$FLAVOR_DIR/client/as2"
+# Lanceur jeu.swf : sans lui, le clic droit ouvre le menu du lecteur (scripts/patch-client-rightclick.py)
+if flag MOD_SELF_CAST; then python3 -I "$ROOT/scripts/patch-client-rightclick.py" "$CLIENT_DIR/loader.swf" "$CLIENT_DIR/jeu.swf"
+else rm -f "$CLIENT_DIR/jeu.swf"; fi
 # Fichiers de la flavor, seulement dans un client qui lui est propre (jamais client/ de Dofus) :
 #   - cartes transformées (miroir, décor) lues dans flavors/<jeu>/sql/100-*.sql -> data/maps/<id>_<date>.swf ;
 #   - fichiers fournis tels quels (flavors/<jeu>/client/files/, ex. carte du monde clips/maps/<super-zone>.swf).

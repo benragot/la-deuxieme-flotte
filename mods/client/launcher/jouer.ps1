@@ -32,5 +32,8 @@ try {
             Where-Object { $_.FullName -match '\\localhost\\' -and $_.Name -match '^(ANKLANGSO|ANKXTRASO.*)\.sol$' } | Remove-Item -Force
     }
     # Pas Start-Process : il ajoute un espace après le chemin, et le lecteur n'ouvre alors pas le jeu
-    & $app $loader
+    # jeu.swf ouvre loader.swf sans le menu du clic droit
+    $game = Join-Path $PSScriptRoot 'client\jeu.swf'
+    if (-not (Test-Path -LiteralPath $game)) { $game = $loader }
+    & $app $game
 } catch { Write-Host "ERREUR : $_" -ForegroundColor Red; exit 1 }

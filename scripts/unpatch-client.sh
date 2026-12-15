@@ -7,6 +7,7 @@ source "$ROOT/scripts/client-files.sh"
 
 ensure_backup
 restore_originals
+rm -f "$CLIENT_DIR/jeu.swf"   # lanceur ajouté par patch-client-rightclick.py
 # Animations aussi : re-timées pour 60 FPS, elles seraient 3 fois trop lentes à 20 FPS.
 python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --restore
 python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR" --restore

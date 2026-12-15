@@ -52,7 +52,9 @@ mkdir -p "$TRUST"; printf '\357\273\277%s/client/\n' "$DIR" > "$TRUST/dofus-amis
 if ! pgrep -i "flash.?player" >/dev/null; then
     find "$CONF/#SharedObjects" -path '*/localhost/*' \( -name ANKLANGSO.sol -o -name 'ANKXTRASO*.sol' \) -type f -delete 2>/dev/null || true
 fi
+# jeu.swf ouvre loader.swf sans le menu du clic droit
+GAME="$DIR/client/jeu.swf"; [ -f "$GAME" ] || GAME="$DIR/client/loader.swf"
 case "$APP" in
-*.app) open -n -a "$DIR/$APP" "$DIR/client/loader.swf" ;;
-*) clean; nohup "$DIR/$APP" "$DIR/client/loader.swf" >/dev/null 2>&1 & ;;
+*.app) open -n -a "$DIR/$APP" "$GAME" ;;
+*) clean; nohup "$DIR/$APP" "$GAME" >/dev/null 2>&1 & ;;
 esac

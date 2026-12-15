@@ -44,7 +44,7 @@ function setup() {
   const MS = proto({ click: noop });
   ms = new MS(); ms.currentTab = "Spells";
   B = new DB(); gm = new GM();
-  const api = { datacenter: { Game, Player, Basics, Sprites: {} }, gfx: B, kernel: { showMessage: (t, m) => errors.push(m), TutorialManager: {}, GameManager: gm }, ui: { removeCursor: noop, getUIComponent: () => ({ _msShortcuts: {} }) } };
+  const api = { datacenter: { Game, Player, Basics, Sprites: {} }, gfx: B, kernel: { showMessage: (t, m) => errors.push(m), TutorialManager: {}, GameManager: gm }, ui: { removeCursor: noop, getUIComponent: () => ({ _msShortcuts: ms }) } };
   B.api = gm.api = api; B.mapHandler = map; B.setInteraction = noop;
   G = { API: api,
     LDDF: { register: (n, fn) => fn(), addTicker: (n, fn) => ticks.push(fn) },
@@ -53,7 +53,9 @@ function setup() {
       graphics: { battlefield: { DofusBattlefield: DB }, gapi: { controls: { MouseShortcuts: MS } } } } };
   for (const f of ["26-fight-queue.as", "27-self-cast.as"])
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../mods/client/as2", f), "utf8"),
-      { _global: G, getTimer: () => 0, Key: { SHIFT: 16, isDown: () => shift } });
+      { _global: G, getTimer: () => 0, Key: { SHIFT: 16, isDown: () => shift }, _root: root,
+        LocalConnection: function () { lcs.push(this); this.connect = (name) => { this.name = name; }; },
+        ContextMenu: function () { this.hideBuiltInItems = noop; } });
   server = { acts, cells, finish(ap, cell) {
     me._ap -= ap;
     if (cell !== undefined) { cells[me.cellNum].removeSpriteOnID("1"); me.cellNum = cell; cells[cell].addSpriteOnID("1"); }
@@ -63,7 +65,11 @@ const SPELLS = { 0: { ID: 0, apCost: 3, rangeMin: 1, rangeMax: 1 }, 7: { ID: 7, 
 const tick = () => ticks.forEach((t) => t());
 const click = (n) => { B.onCellRollOver({ num: n }); B.onCellRelease({ num: n }); tick(); };
 const hit = (id, n) => { gm.switchToSpellLaunch(SPELLS[id], id != 0); click(n); };
-function test(name, fn) { setup(); fn(); console.log("ok  " + name); }
+// jeu.swf passe le nom de sa LocalConnection dans l'adresse du jeu (_root.rc) ; le bandeau est décalé par l'écran large
+let lcs, root;
+const resetRoot = () => { lcs = []; root = { rc: "_lddf_rc0.5", _xmouse: 400, _ymouse: 20, localToGlobal(p) { p.x += 20; p.y += 10; } }; };
+resetRoot();
+function test(name, fn) { resetRoot(); setup(); fn(); console.log("ok  " + name); }
 
 test("3 coups de dagues à la suite : 3 envois, un par un ; le 4e est refusé faute de PA", () => {
   hit(0, 6); hit(0, 6); hit(0, 6);
@@ -117,4 +123,13 @@ test("Maj + clic : sort sur soi, y compris après un déplacement en attente ; p
   assert.deepStrictEqual(net.slice(1), [[1, "6,7"], [300, 7, 7]]);
   ms.click({ target: { contentData: SPELLS[8] } });
   assert.deepStrictEqual(errors, ["Ce sort ne peut pas être lancé sur soi."]);
+});
+test("clic droit venu de jeu.swf : le sort de la case sous la souris est lancé sur soi", () => {
+  assert.strictEqual(lcs[0].name, "_lddf_rc0.5");
+  ms._ctr1 = { _visible: true, contentData: SPELLS[8], hitTest: () => false };
+  ms._ctr2 = { _visible: true, contentData: SPELLS[7], hitTest: (x, y) => x == 420 && y == 30 };
+  lcs[0].rc();
+  assert.deepStrictEqual(net, [[300, 7, 5]]);
+  ms._ctr2.hitTest = () => false; lcs[0].rc();   // clic droit ailleurs : rien
+  assert.strictEqual(net.length, 1);
 });
