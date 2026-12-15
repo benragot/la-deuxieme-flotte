@@ -30,6 +30,9 @@ un plantage ou un redémarrage de la machine. Les personnages du Mac ne sont pas
 | `mj pierre` / `joueur pierre` | donne / retire les droits de maître de jeu (téléportation par la carte) |
 | `status`, `logs`, `restart`, `stop`, `start` | version en place, état et joueurs connectés ; messages ; redémarrer, arrêter, démarrer |
 | `sauvegarde` | sauvegarde immédiate (sinon chaque nuit ; 14 gardées dans `/var/backups/dofus`) |
+| `infos-compte pierre` | personnages, niveaux, kamas, dernière connexion, banni ou non, maître de jeu ou non |
+| `bannir pierre 3j Triche` (durée : `30m`, `12h`, `3j`, `1j12h`) / `debannir pierre` | bannit (expulsé s'il joue, connexion refusée ensuite) / lève le bannissement ; marche aussi serveur arrêté |
+| `supprimer-compte pierre` | supprime le compte, ses personnages, leurs objets, sa banque (sauvegarde faite avant, nom affiché) ; refuse s'il joue, sauf `--expulser` (prévenu 5 s avant) |
 | `annonce "Tournoi à 21 h"` | message du **Maître du Jeu** dans le chat de tous les joueurs connectés (en orange, « Annonce : … ») |
 | `en-ligne` | joueurs connectés, par nom |
 | `expulser Pierrot` ou `expulser Pierrot Pause café` | déconnecte le joueur ; il voit la raison |

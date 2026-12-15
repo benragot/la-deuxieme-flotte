@@ -28,6 +28,21 @@ python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Test du Gardien :
     bash -c "$S $HOST en-ligne | grep -x Pierrot && $S $HOST annonce \"Test du Gardien : l'arène à 21 h\""
 python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Pause café" -- $S "$HOST" expulser Pierrot Pause café
 $S "$HOST" en-ligne | grep "^Joueurs connectés : 0"
+echo "=== Comptes : bannir (joueur connecté expulsé), débannir, serveur arrêté, infos, supprimer"
+python3 -I scripts/test-annonce.py pierre motdepasse1 Pierrot "Triche" -- $S "$HOST" bannir pierre 1h Triche
+refused pierre motdepasse1; $S "$HOST" infos-compte pierre | grep "Triche"
+$S "$HOST" debannir pierre; login pierre motdepasse1
+$S "$HOST" stop; $S "$HOST" bannir pierre 1j12h "Pas sage, l'ami"; $S "$HOST" start; refused pierre motdepasse1
+$S "$HOST" debannir pierre; login pierre motdepasse1; $S "$HOST" infos-compte pierre | grep Pierrot
+$S "$HOST" compte paul motdepasse2
+python3 -I -c 'import sys, time; sys.path.insert(0, "scripts"); from dofusbot import net
+c = net.connect_game("paul", "motdepasse2", host="127.0.0.1"); net.select_or_create(c, "Paulo"); c.send("GC1"); c.wait("GDM"); time.sleep(90)' &
+HOLD=$!; sleep 8
+if $S "$HOST" supprimer-compte paul; then echo "ÉCHEC : compte supprimé alors que Paulo est connecté" >&2; exit 1; fi
+$S "$HOST" supprimer-compte paul --expulser | grep "Paulo"; kill $HOLD 2>/dev/null || true
+refused paul motdepasse2
+if characters | grep Paulo; then echo "ÉCHEC : Paulo existe encore" >&2; exit 1; fi
+characters | grep Pierrot
 $S "$HOST" mj pierre && characters | grep -i "pierre.*oui" && $S "$HOST" joueur pierre
 
 echo "=== Redémarrage annoncé : annulé, puis mené à terme ; le joueur connecté est prévenu"

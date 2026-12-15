@@ -14,6 +14,10 @@
 #   redemarrer [minutes|--maintenant] redémarre ; joueurs connectés : prévenus (défaut 10 min, rappels à 5 et 1 min)
 #   annuler-redemarrage              annule un redémarrage ou une mise à jour annoncés (les joueurs sont prévenus)
 #   retour-version [minutes]         remet la version précédente (/opt/dofus.old), personnages conservés
+#   bannir <compte> <durée> <raison> bannit (durée : 30m, 12h, 3j, 1j12h…) ; expulsé s'il est connecté
+#   debannir <compte>                lève le bannissement
+#   infos-compte <compte>            personnages, niveaux, dernière connexion, banni ou non, maître de jeu ou non
+#   supprimer-compte <compte> [--expulser]   supprime le compte et tout ce qui lui appartient (sauvegarde avant)
 set -euo pipefail
 ENV_FILE=/etc/dofus.env; BACKUPS=/var/backups/dofus; JOURNAL=/var/log/dofus-admin.log; CANCEL=/run/dofus-annule
 GM_USER=maitre-du-jeu   # compte réservé du Maître du Jeu (scripts/gm.py), créé à l'installation, absent de « comptes »
@@ -132,7 +136,7 @@ while IFS='=' read -r key value; do export "$key=$value"; done < "$ENV_FILE"
 source "$ROOT/scripts/env.sh"
 
 # Règle d'administration : toute commande qui change quelque chose laisse une ligne (jamais de mot de passe)
-if [[ " status logs comptes journal en-ligne " != *" $CMD "* ]]; then
+if [[ " status logs comptes journal en-ligne infos-compte " != *" $CMD "* ]]; then
     args="$*"; [[ "$CMD" == compte ]] && args="${1:-}"
     echo "$(date '+%F %T') ${SUDO_USER:-root} $CMD $args" >> "$JOURNAL"
 fi
@@ -173,7 +177,39 @@ prepare_stop() {
     done
     die "le serveur ne s'est pas arrêté à l'heure"
 }
-online_players() { systemctl is-active -q dofus && gm --joueurs; }   # vide si le serveur est arrêté
+online_players() { if systemctl is-active -q dofus; then gm --joueurs; fi; }   # vide si le serveur est arrêté
+sql() { mariadb -N "$DB_NAME" -e "$1"; }
+account_id() { local id; id="$(sql "SELECT ACCOUNT_ID FROM ACCOUNT WHERE USERNAME = '$1'")"; [[ -n "$id" ]] || die "compte inconnu : $1"; echo "$id"; }
+# Personnages encore connectés parmi ceux donnés : refus, ou avec --expulser (1er argument = 1) prévenus puis expulsés.
+# Un personnage chargé en mémoire écraserait à sa déconnexion ce que l'on écrit en base.
+ensure_offline() {
+    local kick="$1" name connected=()
+    shift
+    local online; online="$(online_players)"
+    for name in "$@"; do grep -qxF "$name" <<<"$online" && connected+=("$name"); done
+    [[ ${#connected[@]} -gt 0 ]] || return 0
+    [[ "$kick" == 1 ]] || die "connecté en ce moment : ${connected[*]} (ajouter --expulser pour le déconnecter d'abord)"
+    for name in "${connected[@]}"; do
+        gm "@$name msg --color C10000 Le Maître du Jeu doit modifier ton compte : déconnexion dans 5 secondes." >/dev/null
+    done
+    sleep 5
+    for name in "${connected[@]}"; do gm "@$name kick Modification par le Maître du Jeu, reconnecte-toi dans une minute." >/dev/null; done
+    sleep 2   # écriture du personnage à la déconnexion
+}
+# Supprime en une transaction les personnages qui vérifient la condition (sur PLAYER) et tout ce qui leur appartient :
+# chaque table qui a une colonne PLAYER_ID, lue dans la base (une table ajoutée plus tard est couverte d'office).
+delete_players_sql() {
+    local t out="START TRANSACTION;"
+    for t in $(sql "SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '$DB_NAME' AND COLUMN_NAME = 'PLAYER_ID' AND TABLE_NAME <> 'PLAYER'"); do
+        out+=" DELETE FROM \`$t\` WHERE PLAYER_ID IN (SELECT PLAYER_ID FROM PLAYER WHERE $1);"
+    done
+    echo "$out DELETE FROM PLAYER WHERE $1;"
+}
+# Durée lisible (30m, 12h, 3j, 1j12h) -> format d'Araknemu (30m, 12h, 3d, 1dT12h)
+ban_duration() {
+    [[ "${1:-}" =~ ^([0-9]+j)?([0-9]+h)?([0-9]+m)?$ && -n "$1" ]] || die "durée : 30m, 12h, 3j, 1j12h…"
+    local d="${1/j/d}"; [[ "$d" != *d?* ]] || d="${d/d/dT}"; echo "$d"
+}
 
 case "$CMD" in
 install)
@@ -244,6 +280,42 @@ retour-version)
     if [[ -d "$ROOT/server/logs" ]]; then rm -rf /opt/dofus.old/server/logs; mv "$ROOT/server/logs" /opt/dofus.old/server/logs; fi
     mv /opt/dofus /opt/dofus.swap; mv /opt/dofus.old /opt/dofus; mv /opt/dofus.swap /opt/dofus.old
     exec /opt/dofus/scripts/server-linux.sh install ;;
+bannir)
+    account_name "${1:-}"; name="$1"; id="$(account_id "$1")"; duration="$(ban_duration "${2:-}")"; shift 2 || true
+    [[ -n "${*:-}" ]] || die "raison du bannissement manquante"
+    if systemctl is-active -q dofus; then gm "#$(sql "SELECT PSEUDO FROM ACCOUNT WHERE ACCOUNT_ID = $id") ban for $duration $*"
+    else   # serveur arrêté : même ligne que BanishmentService, dates en UTC comme Araknemu
+        interval="$(sed -E 's/T//; s/([0-9]+)d/+ INTERVAL \1 DAY /; s/([0-9]+)h/+ INTERVAL \1 HOUR /; s/([0-9]+)m/+ INTERVAL \1 MINUTE /' <<<"$duration")"
+        cause="$*"; [[ "$cause" != *\\* ]] || die "raison : sans barre oblique inverse"
+        sql "INSERT INTO BANISHMENT (ACCOUNT_ID, START_DATE, END_DATE, CAUSE) VALUES ($id, UTC_TIMESTAMP(), UTC_TIMESTAMP() $interval, '$(sed "s/'/''/g" <<<"$cause")')"
+        echo "Compte $name banni (serveur arrêté : pris en compte au démarrage)"
+    fi ;;
+debannir)
+    account_name "${1:-}"; id="$(account_id "$1")"
+    sql "DELETE FROM BANISHMENT WHERE ACCOUNT_ID = $id AND UTC_TIMESTAMP() BETWEEN START_DATE AND END_DATE"
+    echo "Compte $1 débanni" ;;
+infos-compte)
+    account_name "${1:-}"; id="$(account_id "$1")"
+    mariadb -t "$DB_NAME" -e "SELECT USERNAME compte, IF(PERMISSIONS, 'oui', 'non') maitre_de_jeu,
+        IFNULL((SELECT CONCAT('jusqu''au ', MAX(END_DATE), ' UTC : ', MAX(CAUSE)) FROM BANISHMENT B WHERE B.ACCOUNT_ID = A.ACCOUNT_ID
+            AND UTC_TIMESTAMP() BETWEEN START_DATE AND END_DATE), 'non') banni,
+        (SELECT MAX(START_DATE) FROM CONNECTION_LOG C WHERE C.ACCOUNT_ID = A.ACCOUNT_ID) derniere_connexion_utc
+        FROM ACCOUNT A WHERE ACCOUNT_ID = $id;
+        SELECT PLAYER_NAME personnage, PLAYER_LEVEL niveau, R.RACE_NAME classe, PLAYER_KAMAS kamas,
+            (SELECT MAX(START_DATE) FROM CONNECTION_LOG C WHERE C.PLAYER_ID = P.PLAYER_ID) derniere_connexion_utc
+        FROM PLAYER P LEFT JOIN PLAYER_RACE R ON R.RACE_ID = P.RACE WHERE ACCOUNT_ID = $id ORDER BY PLAYER_LEVEL DESC" ;;
+supprimer-compte)
+    account_name "${1:-}"; name="$1"; id="$(account_id "$1")"
+    mapfile -t players < <(sql "SELECT PLAYER_NAME FROM PLAYER WHERE ACCOUNT_ID = $id")
+    ensure_offline "$([[ "${2:-}" == --expulser ]] && echo 1 || echo 0)" "${players[@]}"
+    backup
+    {   delete_players_sql "ACCOUNT_ID = $id"
+        for t in $(sql "SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '$DB_NAME' AND COLUMN_NAME = 'ACCOUNT_ID' AND TABLE_NAME NOT IN ('ACCOUNT', 'PLAYER')"); do
+            echo "DELETE FROM \`$t\` WHERE ACCOUNT_ID = $id;"
+        done
+        echo "DELETE FROM ACCOUNT WHERE ACCOUNT_ID = $id; COMMIT;"
+    } | mariadb "$DB_NAME"
+    echo "Compte $name supprimé, avec ${#players[@]} personnage(s)${players[*]:+ : ${players[*]}}" ;;
 journal) tail -n "${1:-30}" "$JOURNAL" 2>/dev/null || echo "Journal vide" ;;
-*) sed -n '2,18p' "$0"; exit 2 ;;
+*) sed -n '2,22p' "$0"; exit 2 ;;
 esac
