@@ -7,6 +7,7 @@ paths:
   - "scripts/move-character.py"
   - "scripts/create-character.py"
   - "scripts/perfect-items.py"
+  - "scripts/elemental-potion.py"
   - "scripts/*bot*.py"
   - "scripts/dofusbot/**"
   - "scripts/log4j2-debug.xml"
@@ -65,5 +66,5 @@ DB_NAME=…_test FLAVOR=…`. Les scripts qui effacent des données refusent une
 | `simulate-temporix-shield.py` | calcul sans serveur : rang du Bouclier de l'Infini du niveau 1 à 200 (cible ~600) et marchands rentables à briser ; à relancer après un changement d'XP, de butin ou de prix |
 
 Préparer un personnage, serveur **arrêté** (il garde les personnages en mémoire et écraserait la base) : `give-items.py` (objets, `--kamas`),
-`move-character.py`, `perfect-items.py` (jets parfaits), `create-character.py` (« The Lynx », Sacrieur 200 ; `--spells-only` ; `--race 9
+`move-character.py`, `perfect-items.py` (jets parfaits), `elemental-potion.py` (potion de forgemagie élémentaire sur des armes), `create-character.py` (« The Lynx », Sacrieur 200 ; `--spells-only` ; `--race 9
 --name "Cra Test"`). Tous rejouables ; `create-character.py` **supprime et recrée** le personnage du même nom ; à relancer après `make reset-db`.

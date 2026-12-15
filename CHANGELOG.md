@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Outil `scripts/elemental-potion.py` : applique une potion élémentaire (Ouragan, Séisme…) aux armes d'un personnage, comme la forgemagie de Dofus 1.29.
+
 ## v1.1.0 — 2026-12-15
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
