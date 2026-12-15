@@ -2,36 +2,37 @@ name: tmp
 on: {push: {branches: ['ci-trace*']}}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest]}}
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest, macos-latest]}}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 15
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v5
       - run: |
           set +e
           PY=$(command -v python3 || command -v python)
-          mkdir -p t/client; cp mods/client/launcher/* t/
-          $PY scripts/test-launcher.py swf-clic t/client/loader.swf; $PY scripts/make-rightclick-swf.py --test t/client
-          if [ $RUNNER_OS = Linux ]; then
-            sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool imagemagick x11-apps >/dev/null
-            Xvfb :9 -screen 0 1024x768x24 2>/dev/null & sleep 2; export DISPLAY=:9
-            sh t/jouer.sh --installer
-            for f in jeu loader; do
-              $PY scripts/test-launcher.py attend $([ $f = jeu ] && echo oui || echo non) > out.txt & P=$!
-              t/lecteur/flashplayer "$PWD/t/client/$f.swf" & F=$!; sleep 4
-              W=$(xdotool search --pid $F | tail -1); eval $(xdotool getwindowgeometry --shell $W); echo "fenetre $X,$Y ${WIDTH}x$HEIGHT"
-              xdotool mousemove $((X + WIDTH / 2)) $((Y + HEIGHT / 2)) sleep 0.3 click 3; sleep 2
-              xwd -root | convert xwd:- ecran-$f.png; wait $P; echo "RESULTAT $f $(cat out.txt)"; kill $F; sleep 1
-            done
-          else
-            (cd t; cmd //c "Jouer.bat -Installer" < /dev/null)
-            for f in jeu loader; do
-              $PY scripts/test-launcher.py attend $([ $f = jeu ] && echo oui || echo non) > out.txt & P=$!
-              (cd t; powershell -NoProfile -File ../clic.ps1 "$(cygpath -w "$PWD/client/$f.swf")" "ecran-$f.png"); mv t/ecran-$f.png .
-              wait $P; echo "RESULTAT $f $(cat out.txt)"
-            done
-          fi
+          mkdir -p t/client; cp mods/client/launcher/* t/; cp scripts/test-data/sonde.swf t/client/loader.swf
+          $PY scripts/make-rightclick-swf.py t/client/loader.swf t/client/jeu.swf
+          case $RUNNER_OS in
+            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool >/dev/null
+                   Xvfb :9 -screen 0 1280x900x24 2>/dev/null & sleep 2; export DISPLAY=:9; sh t/jouer.sh --installer ;;
+            Windows) (cd t; cmd //c "Jouer.bat -Installer" < /dev/null) ;;
+            macOS) sh t/jouer.sh --installer; $PY -m pip install -q --break-system-packages pyobjc-framework-Quartz || $PY -m pip install -q pyobjc-framework-Quartz ;;
+          esac
+          for f in loader jeu; do
+            echo "=== $f"
+            $PY scripts/test-launcher.py journal 25 > out.txt & P=$!; sleep 1
+            case $RUNNER_OS in
+              Linux) t/lecteur/flashplayer "$PWD/t/client/$f.swf" & F=$!; sleep 5
+                     W=$(xdotool search --pid $F | tail -1); xdotool windowactivate $W 2>/dev/null; eval $(xdotool getwindowgeometry --shell $W); echo "fenetre $X,$Y ${WIDTH}x$HEIGHT"
+                     B=$((Y + HEIGHT - 556))
+                     xdotool mousemove $((X + 300)) $((B + 200)) sleep 0.3 click 1 sleep 1 mousemove $((X + 400)) $((B + 300)) sleep 0.3 click 3 sleep 1 type ab
+                     sleep 1; xdotool windowsize $W 1000 700; sleep 4; kill $F ;;
+              Windows) (cd t; powershell -NoProfile -File ../gestes.ps1 "$(cygpath -w "$PWD/client/$f.swf")") ;;
+              macOS) $PY gestes-mac.py "$PWD/t/lecteur/Flash Player.app" "$PWD/t/client/$f.swf"; mv ecran-mac.png ecran-$f.png ;;
+            esac
+            wait $P; cat out.txt
+          done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'ecran-${{ matrix.os }}', path: 'ecran*.png'}
+        with: {name: 'ecran-${{ matrix.os }}', path: 'ecran*.png', if-no-files-found: ignore}
