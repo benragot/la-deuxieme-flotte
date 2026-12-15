@@ -3,11 +3,12 @@
 
 Le menu du lecteur Flash (clic droit) ne peut pas être supprimé en AS2. En AS3 (Flash Player 11.2+), écouter l'événement
 « rightClick » sur la scène le supprime. Ce lanceur l'écoute, puis prévient le jeu par LocalConnection « _lddf_rc » (méthode
-« rc ») ; le mod 27-self-cast.as regarde alors ce qui est sous la souris.
+« rc ») ; le mod 27-self-cast.as regarde alors ce qui est sous la souris. Le nom de la LocalConnection est tiré au hasard
+(« _lddf_rc0.123… ») et passé au jeu dans l'adresse (loader.swf?rc=…, variable _root.rc) : deux fenêtres ouvertes ne se
+volent pas leurs clics. Le jeu n'utilise son adresse que pour en déduire son dossier.
 Le compilateur AS3 d'Adobe n'étant pas disponible, le bytecode (ABC) est écrit ici directement.
 
   python3 -I scripts/make-rightclick-swf.py <loader.swf> <jeu.swf>    dimensions, cadence et fond copiés de loader.swf
-  python3 -I scripts/make-rightclick-swf.py --test <dossier>          lanceur de test 400x400, 20 images/s, qui charge loader.swf
 """
 import struct
 import sys
@@ -65,12 +66,12 @@ def abc():
     p = Pool()
     Q = p.qname
     flash = {"Sprite": "flash.display", "Loader": "flash.display", "URLRequest": "flash.net", "LocalConnection": "flash.net",
-             "Object": "", "EventDispatcher": "flash.events", "DisplayObject": "flash.display",
+             "Object": "", "Math": "", "EventDispatcher": "flash.events", "DisplayObject": "flash.display",
              "InteractiveObject": "flash.display", "DisplayObjectContainer": "flash.display"}
     cls = {k: Q(v, k) for k, v in flash.items()}
     main, on_rc = Q("", "LddfMain"), Q("", "onRightClick")
-    prop = {k: Q("", k) for k in ("stage", "addEventListener", "addChild", "load", "send", "allowDomain")}
-    rc_event, url, lc_name = p.string("rightClick"), p.string("loader.swf"), p.string("_lddf_rc")
+    prop = {k: Q("", k) for k in ("stage", "addEventListener", "addChild", "load", "send", "random", "rcName")}
+    rc_event, url, lc_name = p.string("rightClick"), p.string("loader.swf?rc="), p.string("_lddf_rc")
     rc_method = p.string("rc")
 
     def op(code, *args):
@@ -88,15 +89,17 @@ def abc():
     bodies.append((0, 3, 1, 1, 8, script))
     bodies.append((1, 1, 1, 8, 9, getlocal0 + pushscope + returnvoid))
     ctor = (getlocal0 + pushscope + getlocal0 + op(0x49, 0)                       # super()
+            + getlocal0 + op(0x2c, lc_name) + op(0x60, cls["Math"]) + op(0x46, prop["random"], 0) + b"\xa0"
+            + op(0x61, prop["rcName"])                                            # rcName = "_lddf_rc" + Math.random()
             + getlocal0 + op(0x66, prop["stage"]) + op(0x2c, rc_event)            # stage.addEventListener("rightClick", onRightClick)
             + getlocal0 + op(0x66, on_rc) + op(0x4f, prop["addEventListener"], 2)
             + op(0x5d, cls["Loader"]) + op(0x4a, cls["Loader"], 0) + b"\xd5"      # var l = new Loader()
             + getlocal0 + getlocal1 + op(0x4f, prop["addChild"], 1)               # addChild(l)
-            + getlocal1 + op(0x5d, cls["URLRequest"]) + op(0x2c, url) + op(0x4a, cls["URLRequest"], 1)
-            + op(0x4f, prop["load"], 1) + returnvoid)                            # l.load(new URLRequest("loader.swf"))
+            + getlocal1 + op(0x5d, cls["URLRequest"]) + op(0x2c, url) + getlocal0 + op(0x66, prop["rcName"]) + b"\xa0"
+            + op(0x4a, cls["URLRequest"], 1) + op(0x4f, prop["load"], 1) + returnvoid)   # l.load(new URLRequest("loader.swf?rc=" + rcName))
     bodies.append((2, 4, 2, 9, 10, ctor))
     handler = (getlocal0 + pushscope + op(0x5d, cls["LocalConnection"]) + op(0x4a, cls["LocalConnection"], 0)
-               + op(0x2c, lc_name) + op(0x2c, rc_method) + op(0x4f, prop["send"], 2) + returnvoid)
+               + getlocal0 + op(0x66, prop["rcName"]) + op(0x2c, rc_method) + op(0x4f, prop["send"], 2) + returnvoid)
     bodies.append((3, 3, 2, 9, 10, handler))
 
     out = struct.pack("<HH", 16, 46) + p.encode()
@@ -150,11 +153,4 @@ def build(header, background):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--test":
-        nbits = 14   # 400 px = 8000 twips
-        bits = f"{nbits:05b}" + "0" * nbits + f"{8000:0{nbits}b}" + "0" * nbits + f"{8000:0{nbits}b}"
-        bits += "0" * (-len(bits) % 8)
-        header = int(bits, 2).to_bytes(len(bits) // 8, "big") + struct.pack("<HH", 20 << 8, 1)
-        open(sys.argv[2] + "/jeu.swf", "wb").write(build(header, b"\xff\xff\xff"))
-    else:
-        open(sys.argv[2], "wb").write(build(*header_of(sys.argv[1])))
+    open(sys.argv[2], "wb").write(build(*header_of(sys.argv[1])))

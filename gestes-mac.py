@@ -1,7 +1,7 @@
 import subprocess, sys, time
 import Quartz
 app, swf = sys.argv[1], sys.argv[2]
-subprocess.run(["open", "-n", "-a", app, swf]); time.sleep(6)
+proc = subprocess.Popen([app + "/Contents/MacOS/Flash Player", swf]); time.sleep(6)
 wins = [w for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0) if "Flash" in str(w.get("kCGWindowOwnerName"))]
 b = max(wins, key=lambda w: w["kCGWindowBounds"]["Width"])["kCGWindowBounds"]; print("fenetre", dict(b), flush=True)
 x0, y0 = b["X"], b["Y"] + b["Height"] - 556   # zone du film en bas de la fenêtre (barre de titre en haut)
@@ -15,5 +15,6 @@ clic(400, 300, Quartz.kCGEventRightMouseDown, Quartz.kCGEventRightMouseUp, Quart
 for k in (0, 11):   # a, b
     for down in (True, False):
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, Quartz.CGEventCreateKeyboardEvent(None, k, down)); time.sleep(0.1)
-subprocess.run(["screencapture", "-x", "ecran-mac.png"])
-time.sleep(4); subprocess.run(["pkill", "-x", "Flash Player"])
+time.sleep(9)
+print("QUIT", "ferme" if proc.poll() is not None else "vivant", flush=True)
+proc.kill()

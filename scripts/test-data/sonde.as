@@ -1,6 +1,6 @@
 // Sonde (scripts/test-data/sonde.swf, AS2, version 8 comme loader.swf) : rapporte par XMLSocket (127.0.0.1:4444) ce que le jeu
 // utilise du lecteur, pour comparer le jeu lancé seul et dans jeu.swf (scripts/make-rightclick-swf.py). Recompiler :
-// python3 -I scripts/test-launcher.py sonde-swf
+// FFDEC_JAR=<projet>/tools/ffdec/ffdec-cli.jar JAVA=/opt/homebrew/opt/openjdk@17/bin/java python3 -I scripts/test-launcher.py sonde-swf
 if (_global.started != true)
 {
    _global.started = true;
@@ -71,7 +71,8 @@ if (_global.started != true)
    {
       _global.say("droit=" + Math.round(_root._xmouse) + "," + Math.round(_root._ymouse));
    };
-   lc.connect("_lddf_rc");
+   _global.say("rc=" + _root.rc);
+   lc.connect(_root.rc);
    _global.lc = lc;
    _root.createEmptyMovieClip("child",20);
    var ml = new MovieClipLoader();
@@ -87,6 +88,11 @@ if (_global.started != true)
    ml.addListener(l2);
    _global.ml = ml;
    ml.loadClip("loader.swf",_root.child);
+   setTimeout(function()
+   {
+      _global.say("quitte");
+      fscommand("quit","");
+   },14000);
    setInterval(function()
    {
       _global.say("texte=" + _root.tf.text);

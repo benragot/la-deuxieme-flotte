@@ -2,7 +2,7 @@ name: tmp
 on: {push: {branches: ['ci-trace*']}}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04]}}
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04, windows-latest, macos-latest]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults: {run: {shell: bash}}
@@ -21,15 +21,15 @@ jobs:
           esac
           for f in loader jeu; do
             echo "=== $f"
-            $PY scripts/test-launcher.py journal 25 > out.txt & P=$!; sleep 1
+            $PY scripts/test-launcher.py journal 32 > out.txt & P=$!; sleep 1
             case $RUNNER_OS in
               Linux) t/lecteur/flashplayer "$PWD/t/client/$f.swf" & F=$!; sleep 5
                      W=$(xdotool search --pid $F | tail -1); xdotool windowactivate $W 2>/dev/null; eval $(xdotool getwindowgeometry --shell $W); echo "fenetre $X,$Y ${WIDTH}x$HEIGHT"
                      B=$((Y + HEIGHT - 556))
                      xdotool mousemove $((X + 300)) $((B + 200)) sleep 0.3 click 1 sleep 1 mousemove $((X + 400)) $((B + 300)) sleep 0.3 click 3 sleep 1 mousemove $((X + 100)) $((B + 25)) click 1 sleep 0.5 type ab
-                     sleep 1; import -window root ecran-$f.png 2>/dev/null || true; xdotool windowsize $W 1000 700; sleep 4; kill $F ;;
+                     sleep 1; xdotool windowsize $W 1000 700; sleep 9; kill -0 $F 2>/dev/null && { echo QUIT vivant; kill $F; } || echo QUIT ferme ;;
               Windows) (cd t; powershell -NoProfile -File ../gestes.ps1 "$(cygpath -w "$PWD/client/$f.swf")") ;;
-              macOS) $PY gestes-mac.py "$PWD/t/lecteur/Flash Player.app" "$PWD/t/client/$f.swf"; mv ecran-mac.png ecran-$f.png ;;
+              macOS) perl -e "alarm 60; exec @ARGV" $PY gestes-mac.py "$PWD/t/lecteur/Flash Player.app" "$PWD/t/client/$f.swf" ;;
             esac
             wait $P; cat out.txt
           done
