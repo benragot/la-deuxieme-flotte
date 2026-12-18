@@ -12,7 +12,8 @@ kamas, position) puis, par le réseau :
   B. du rang 999 au rang 1000 : +7500 vitalité, +2000 % dommages, +200 prospection ; les runes en trop restent
      (les plus petites sont mangées d'abord) ;
   C. objet rayonnant (effet 2000) : équipé, mis en banque et repris, effets inchangés ;
-     fée d'artifice achetée au marchand puis utilisée (effet 654 : GA 228 diffusé sur la carte).
+     fée d'artifice achetée au marchand puis utilisée (effet 654 : GA 228 diffusé sur la carte) ;
+  D. depuis la statue d'Incarnam (10300, départ de toutes les classes) : potions de l'alchimiste, une bue -> palais.
 Exemple (instance de test, base neuve) :
   FLAVOR=temporix DB_NAME=araknemu_temporix_test_f REALM_PORT=22444 GAME_PORT=23555 python3 -I scripts/test-infinity-shield.py
 """
@@ -356,6 +357,15 @@ def main() -> int:  # noqa: C901
         fw = [p for p in got if p.startswith("GA") and ";228;" in p]
         check(bool(fw), f"fée utilisée : effet 654 pris en charge ({fw})")
         log("  quantité de fées après usage : " + str(sum(v[1] for v in inventory().values() if v[0] == fairy)))
+        s.close()
+
+        log("D. alchimiste de la statue d'Incarnam (départ des nouveaux personnages)")
+        db.query(f"UPDATE PLAYER SET MAP_ID = 10300, CELL_ID = 320 WHERE PLAYER_ID = {pid}")
+        s = Session()
+        bot = s.bot
+        check(bot.map.id == 10300, f"départ à Incarnam (carte {bot.map.id})")
+        s.alchemist(False, 1)
+        s.drink()
         s.close()
     except (net.ProtocolError, StopIteration, KeyError, IndexError) as e:
         problems.append(f"{type(e).__name__} {e}")

@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- TemporiX : un alchimiste distribue les potions du Palais des Lacs dès la statue de départ d'Incarnam (en plus d'Astrub, de l'ancien marché et du palais).
+
 ## v1.9.1 — 2026-12-16
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.

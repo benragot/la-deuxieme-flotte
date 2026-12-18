@@ -43,6 +43,7 @@ MARKET_MAP = 10853
 ARRIVAL_CELL = 403              # case où arrive la porte du palais, et la potion
 OLD_MARKET_MAP, OLD_MARKET_CELL = 952, 95      # ancien marché, à côté du zaap d'Amakna : PNJ aux potions
 ASTRUB_MAP, ASTRUB_CELL = 7411, 182            # zaap d'Astrub : PNJ aux potions pour les nouveaux personnages
+START_MAP, START_CELL = 10300, 293             # statue d'Incarnam (10300:320), départ de toutes les classes : PNJ aux potions
 ZAAP_MAP, ZAAP_CELL = 951, 245                 # retour du palais : carte du zaap d'Amakna
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -134,6 +135,8 @@ EXTRA_NPCS: list[dict] = [         # `template` : PNJ déjà décrit, posé une 
     {"id": ALCHEMIST_ID + 1, "template": ALCHEMIST_ID, "map": OLD_MARKET_MAP, "cell": OLD_MARKET_CELL, "orientation": 3,
      "question": str(ALCHEMIST_QUESTION)},
     {"id": ALCHEMIST_ID + 2, "template": ALCHEMIST_ID, "map": ASTRUB_MAP, "cell": ASTRUB_CELL, "orientation": 1,
+     "question": str(ALCHEMIST_QUESTION)},
+    {"id": ALCHEMIST_ID + 3, "template": ALCHEMIST_ID, "map": START_MAP, "cell": START_CELL, "orientation": 3,
      "question": str(ALCHEMIST_QUESTION)},
 ]
 # Ordre d'application des actions d'une réponse = clé primaire (RESPONSE_ID, ACTION), donc alphabétique :
