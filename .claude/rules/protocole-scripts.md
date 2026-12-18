@@ -62,6 +62,7 @@ DB_NAME=…_test FLAVOR=…`. Les scripts qui effacent des données refusent une
 | `test-npc-store.py` | boutique : prix payé, parchemin appris ou refusé (`--expect-refused`), revente |
 | `test-spell.py` | sort en combat, invocation attendue, aucune exception (`--errors-log`) |
 | `test-dungeon.py` | un donjon de l'entrée à la sortie, un vrai combat par salle |
+| `test-doors.py` | portes à dalles (`OPEN_DOORS`) : paquets `GDC`/`GDF` reçus, un seul joueur franchit chaque porte ; `--closed` : contrôle porte fermée |
 | `test-islands.py`, `test-suns.py` | îles de flotte : parcours complet ; chaque soleil change de carte |
 | `test-zaap.py`, `test-crusher.py`, `test-infinity-shield.py` | règles de TemporiX |
 | `test-annonce.py` | un joueur connecté reçoit ce qu'envoie une commande (annonce du Maître du Jeu `cs…`, expulsion `M018|…`, objet `OAK…`) ; `scripts/gm.py` = Maître du Jeu (commandes `BA…`, fin des réponses repérée par `ping`/`pong`) |

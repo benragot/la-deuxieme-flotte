@@ -22,6 +22,7 @@ package fr.quatrevieux.araknemu.game.handler.game;
 import fr.quatrevieux.araknemu.core.network.exception.CloseImmediately;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMap;
+import fr.quatrevieux.araknemu.game.exploration.map.cell.OpenDoors;
 import fr.quatrevieux.araknemu.game.fight.Fight;
 import fr.quatrevieux.araknemu.game.fight.FightService;
 import fr.quatrevieux.araknemu.game.fight.state.PlacementState;
@@ -46,9 +47,11 @@ import java.util.Collection;
  */
 public final class LoadExtraInfo extends AbstractExploringPacketHandler<AskExtraInfo> {
     private final FightService fightService;
+    private final OpenDoors openDoors;
 
-    public LoadExtraInfo(FightService fightService) {
+    public LoadExtraInfo(FightService fightService, OpenDoors openDoors) {
         this.fightService = fightService;
+        this.openDoors = openDoors;
     }
 
     @Override
@@ -60,6 +63,10 @@ public final class LoadExtraInfo extends AbstractExploringPacketHandler<AskExtra
         }
 
         session.send(new AddSprites(map.sprites()));
+
+        for (Object door : openDoors.packets(map)) {
+            session.send(door);
+        }
 
         final Collection<Fight> fights = fightService.fightsByMap(map.id());
 

@@ -73,7 +73,7 @@ public final class ExplorationMap implements DofusMap<ExplorationMapCell>, Dispa
 
         this.cells = loader.load(this, template.cells())
             .stream()
-            .collect(Collectors.toMap(ExplorationMapCell::id, Function.identity()))
+            .collect(Collectors.toMap(ExplorationMapCell::id, Function.identity(), (first, other) -> first)) // a trigger on an open door stays a trigger
         ;
     }
 

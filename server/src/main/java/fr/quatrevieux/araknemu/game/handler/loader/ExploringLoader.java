@@ -37,6 +37,7 @@ import fr.quatrevieux.araknemu.game.handler.exchange.AskExchange;
 import fr.quatrevieux.araknemu.game.handler.exchange.LeaveExchange;
 import fr.quatrevieux.araknemu.game.handler.exchange.StartExchange;
 import fr.quatrevieux.araknemu.game.handler.exchange.movement.SetExchangeItems;
+import fr.quatrevieux.araknemu.game.exploration.map.cell.OpenDoors;
 import fr.quatrevieux.araknemu.game.handler.exchange.movement.SetExchangeKamas;
 import fr.quatrevieux.araknemu.game.handler.exchange.store.BuyItem;
 import fr.quatrevieux.araknemu.game.handler.exchange.store.SellItem;
@@ -54,7 +55,7 @@ public final class ExploringLoader implements Loader {
     @SuppressWarnings("unchecked")
     public PacketHandler<GameSession, ?>[] load(Container container) throws ContainerException {
         return new PacketHandler[] {
-            new LoadExtraInfo(container.get(FightService.class)),
+            new LoadExtraInfo(container.get(FightService.class), container.get(OpenDoors.class)),
             new CancelGameAction(),
             new ListFights(container.get(FightService.class)),
             new ShowFightDetails(container.get(FightService.class)),

@@ -15,8 +15,22 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
 | 2 défis par combat, 3 en donjon, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
 | Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `temporix` : aussi par le Gardien de l'Infini, au Palais des Lacs ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
+| Portes à dalles ouvertes en permanence, faisables seul (Kralamour, Souterrains, Incarnam, Larves… : 30 cartes, section plus bas) | `OPEN_DOORS` |
 
 Sans option (code commun) : aura des niveaux 100 et 200 (visible de face, à l'arrêt, hors combat ; `PlayerSprite`), banque, familiers équipables, placement de combat, connexion, élément des dégâts dans `GA;100`.
+
+## Portes à dalles (18/12)
+En 1.29, des joueurs debout sur des dalles (jusqu'à une vingtaine pour le Kralamour), un levier ou des objets portés
+ouvrent une porte quelques secondes. Araknemu ne connaît pas ce mécanisme : ces portes restaient **fermées pour toujours**.
+Elles sont désormais ouvertes en permanence, dans tous les jeux (`exploration.openDoors`, valeur `OPEN_DOORS`) : le serveur
+rend les cases praticables (`OpenDoors`, carte d'exploration seulement, pas en combat) et envoie au chargement de la carte
+`GDC` (cases praticables pour le client) puis `GDF|case;3` (porte dessinée ouverte : image 3 des clips 6550 à 6580).
+La liste vient de la table `interactive_doors` de StarLoco (`doorsEnable` + `cellsEnable`, 39 lignes, 30 cartes) ;
+les dalles, leviers et objets exigés (`requiredCells`, `button`) sont ignorés. Cartes : Repaire du Kralamour (10700 -> 10693),
+Souterrain Mystérieux (2017, 2018, 2027 à 2029, 2032 à 2034, 7288, 8269, 8529, et leurs entrées 736, 925, 1213, 1663, 8538),
+Donjon d'Incarnam 10352, Larves 6692 et 6904, Fungus 11935, Kitsounes 8308, Firefoux 8279, Bulbes 8294, Cimetière 1186,
+Craqueleurs 917, Sufokia 1884, Milice 6164, Brâkmar 6171, Alkatraz 666. Test : `scripts/test-doors.py` (un seul joueur
+franchit chaque porte ; `--closed` : contrôle porte fermée). Désactiver dans un jeu : `OPEN_DOORS=" "` + `[écart]`.
 
 ## Défis de combat (13/12)
 2 défis par combat, 3 en donjon (salle = groupe avec téléportation de victoire, `WIN_FIGHT_TELEPORT_MAP_ID`), tirés au hasard parmi

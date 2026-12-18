@@ -127,6 +127,7 @@ import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.exploration.map.GeolocationService;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.CellLoader;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.CellLoaderAggregate;
+import fr.quatrevieux.araknemu.game.exploration.map.cell.OpenDoors;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.trigger.MapTriggerService;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.trigger.TriggerLoader;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.trigger.action.ActionFactoryRegistry;
@@ -517,7 +518,13 @@ public final class GameModule implements ContainerModule {
             CellLoader.class,
             container -> new CellLoaderAggregate(new CellLoader[] {
                 new TriggerLoader(container.get(MapTriggerService.class)),
+                container.get(OpenDoors.class),
             })
+        );
+
+        configurator.persist(
+            OpenDoors.class,
+            container -> new OpenDoors(container.get(GameConfiguration.class).openDoors())
         );
 
         configurator.persist(

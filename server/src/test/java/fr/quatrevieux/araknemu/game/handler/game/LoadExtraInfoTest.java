@@ -37,10 +37,14 @@ import fr.quatrevieux.araknemu.network.game.out.fight.exploration.FightsCount;
 import fr.quatrevieux.araknemu.network.game.out.fight.exploration.ShowFight;
 import fr.quatrevieux.araknemu.network.game.out.game.AddSprites;
 import fr.quatrevieux.araknemu.network.game.out.game.MapReady;
+import fr.quatrevieux.araknemu.network.game.out.game.UpdateCells;
+import fr.quatrevieux.araknemu.game.exploration.map.cell.OpenDoors;
+import fr.arakne.utils.maps.constant.CellMovement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 class LoadExtraInfoTest extends FightBaseCase {
@@ -51,7 +55,7 @@ class LoadExtraInfoTest extends FightBaseCase {
     public void setUp() throws Exception {
         super.setUp();
 
-        handler = new LoadExtraInfo(container.get(FightService.class));
+        handler = new LoadExtraInfo(container.get(FightService.class), container.get(OpenDoors.class));
         dataSet.pushMaps().pushSubAreas().pushAreas();
         login();
         explorationPlayer();
@@ -68,6 +72,27 @@ class LoadExtraInfoTest extends FightBaseCase {
             new AddSprites(
                 player.map().sprites()
             ),
+            new FightsCount(0),
+            new MapReady()
+        );
+    }
+
+    @Test
+    void handleWithOpenDoors() throws Exception {
+        handler = new LoadExtraInfo(container.get(FightService.class), new OpenDoors(Collections.singletonMap(10340, Arrays.asList(0, 15))));
+        ExplorationPlayer player = explorationPlayer();
+        player.changeMap(container.get(ExplorationMapService.class).load(10340), 123);
+        requestStack.clear();
+
+        handler.handle(session, new AskExtraInfo());
+
+        requestStack.assertAll(
+            new AddSprites(player.map().sprites()),
+            new UpdateCells(
+                UpdateCells.Data.fromProperties(0, true, UpdateCells.MOVEMENT.set(CellMovement.DEFAULT)),
+                UpdateCells.Data.fromProperties(15, true, UpdateCells.MOVEMENT.set(CellMovement.DEFAULT))
+            ),
+            "GDF|0;3|15;3",
             new FightsCount(0),
             new MapReady()
         );

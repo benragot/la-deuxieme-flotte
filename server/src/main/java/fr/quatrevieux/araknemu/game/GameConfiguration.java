@@ -32,6 +32,10 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Configuration class for game server
@@ -112,6 +116,30 @@ public final class GameConfiguration {
             .sorted()
             .toArray()
         ;
+    }
+
+    /**
+     * Cells kept open on exploration maps (mod La Deuxième Flotte) : doors that 1.29 opens for a few seconds
+     * when players stand on plates. Format "map:cell,cell|map:cell"
+     * Default empty : doors stay closed, like vanilla Araknemu
+     */
+    public Map<Integer, List<Integer>> openDoors() {
+        final Map<Integer, List<Integer>> doors = new HashMap<>();
+
+        for (String entry : StringUtils.split(pool.string("exploration.openDoors", ""), "|")) {
+            if (entry.isBlank()) {
+                continue;
+            }
+
+            final String[] parts = StringUtils.split(entry.trim(), ":");
+
+            doors.put(
+                Integer.parseInt(parts[0].trim()),
+                Arrays.stream(StringUtils.split(parts[1], ",")).map(String::trim).map(Integer::valueOf).collect(Collectors.toList())
+            );
+        }
+
+        return doors;
     }
 
     /**

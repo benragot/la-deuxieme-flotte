@@ -57,6 +57,9 @@ player.item.dofusLinked = ${DOFUS_LINKED:-false}
 ; Concasseur (briser des équipements en runes) et modèle du Bouclier de l'Infini (0 = désactivé)
 player.crusher.enabled = ${CRUSHER:-false}
 player.infinityShield.item = ${INFINITY_SHIELD_ITEM:-0}
+; Portes ouvertes en permanence (en 1.29 : des joueurs debout sur des dalles les ouvrent quelques secondes), format
+; « carte:case,case|carte:case ». Vide = vanilla (fermées). mods/server/mods.env met OPEN_DOORS (docs/confort.md)
+exploration.openDoors = ${OPEN_DOORS:-}
 ; Adresse donnée aux clients pour rejoindre le jeu : IP publique sur un serveur distant (scripts/server-linux.sh)
 server.ip = ${SERVER_IP:-127.0.0.1}
 server.timezone = Europe/Paris
