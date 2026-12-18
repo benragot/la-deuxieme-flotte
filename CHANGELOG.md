@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.10.0 — 2026-12-18
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - TemporiX : un alchimiste distribue les potions du Palais des Lacs dès la statue de départ d'Incarnam (en plus d'Astrub, de l'ancien marché et du palais).
 - Client : icônes de sorts légèrement teintées selon l'élément (Eau bleu, Air vert, Feu rouge, Terre ocre, Neutre inchangé, sorts sans dégâts jaunes), dans tous les jeux. Zip des amis à refaire.
 - Portes à dalles ouvertes en permanence dans tous les jeux, franchissables seul : Repaire du Kralamour, Souterrain Mystérieux, Donjon d'Incarnam, Larves, Fungus, Kitsounes… (30 cartes, `docs/confort.md`).
