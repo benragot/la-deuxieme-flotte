@@ -52,6 +52,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_CRUSHER` | 1 | Concasseur (`45-crusher.as`) : 1000 objets ou piles au lieu de 8, inventaire réduit aux objets brisables, « Tout ajouter » (sauf rayonnants), « Tout retirer », confirmation avec le nombre ; sans effet dans un jeu où `CRUSHER` est désactivé |
 | `MOD_SHOP_SORT` | 1 | Boutique de tous les PNJ (`62-shop-sort.as`) : articles rangés par niveau croissant, puis numéro d'objet, dans chaque onglet et chaque type. Les autres tris du menu « + » restent possibles ; l'inventaire du joueur n'est pas touché |
 | `MOD_CHAT` / `CHAT_FONT_SCALE` / `CHAT_GROUP_DAMAGES` | 1 / 1.15 / 1 | Meilleur chat (`56-chat.as`) : police du style `ChatTextArea` ×1,15 ; un bloc par lancer, même en zone : une ligne par cible « X perd Z (A+B) PDV. » (total noir, parties colorées : neutre gris, terre marron, eau bleu, air vert, feu rouge ; un seul effet : « perd A PDV. »), un même effet sur plusieurs cibles sur une ligne (« Bouftou (x2), Tofu : … »), puis les soins en dernier, additionnés par élément (vol de vie). Test sans le jeu : `node scripts/test-chat-mod.js` ; « attaque avec <arme> ». Le serveur ajoute l'élément en 3e champ de `GA;100` (`cible,valeur,élément`, 0 neutre, 1 terre, 2 eau, 3 air, 4 feu ; ignoré par le client d'origine) |
+| `MOD_SPELL_TINT` | 1 | Icônes de sorts légèrement teintées selon l'élément (`65-spell-tint.as`, détail plus bas) ; test : `node scripts/test-spell-tint.js` |
 
 ## Touches (inactives quand un champ texte a le focus : chat, login, recherche, popups)
 
@@ -158,6 +159,29 @@ combat ; le texte « points nécessaires » (`_lblBoost`) est décalé d'autant.
 serveur (`DowngradeSpell`, option `player.spell.downgrade`, `SPELL_DOWNGRADE=true` dans `mods/server/mods.env`) baisse le
 sort d'un niveau et rend les points payés pour ce niveau (niveau N = N - 1 points), puis répond comme au « + »
 (`SUK`, stats). Option serveur désactivée : `SUE` (message natif « impossible de monter le sort »).
+
+## MOD_SPELL_TINT (18/12)
+
+`65-spell-tint.as` (activé partout) : icônes de sorts légèrement teintées selon ce que fait le sort, partout où le client
+les affiche (barre de sorts, grimoire, fiches de sort, création de personnage) : toutes passent par
+`ank.gapi.controls.Loader#contentPath` (chemin `SPELLS_ICONS_PATH<id>.swf`), le mod teinte ce Loader.
+
+| Sort | Teinte (multiplicateurs rouge, vert, bleu) |
+|---|---|
+| frappe Eau | bleutée (0,85 / 0,95 / 1,15) |
+| frappe Air | verte (0,87 / 1,08 / 0,85) |
+| frappe Feu | rouge orangé (1,15 / 0,84 / 0,78) |
+| frappe Terre | ocre (0,98 / 0,85 / 0,66) |
+| frappe seulement Neutre | inchangée |
+| aucun dégât : boost, soin, invocation, état, retrait de PA/PM, téléportation | jaune (1,12 / 1,08 / 0,75) |
+
+Règle : effets normaux du niveau 1, dans l'ordre ; le **premier** effet de dégâts ou de vol de vie Eau/Terre/Air/Feu donne
+la teinte (sort mixte = son premier élément non neutre, ex. Flèche Glacée : Feu puis retrait de PA = Feu). Élément d'un
+effet = celui des données de langue du client (`effects_fr`, champ `e` : 85-89, 91-95, 96-100), plus 672 (Punition) = Neutre.
+Piège (400) ou glyphe (401) : élément du sort posé (Piège Sournois = Terre, Glyphe Enflammé = Feu ; piège sans dégâts = jaune).
+Multiplicateurs seuls, sans décalage : les transformations natives (sort grisé ou rouge en combat, posées sur l'image,
+enfant du Loader) se cumulent, un sort indisponible reste aussi sombre. Un Loader jamais teinté n'est pas touché.
+Test hors jeu sur les vraies données du client (teinte de chaque sort des 12 classes) : `node scripts/test-spell-tint.js`.
 
 ## MOD_RESOURCE_SELL_PRICE (6/12)
 

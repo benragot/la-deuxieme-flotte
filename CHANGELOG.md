@@ -15,6 +15,7 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 ## À venir
 
 - TemporiX : un alchimiste distribue les potions du Palais des Lacs dès la statue de départ d'Incarnam (en plus d'Astrub, de l'ancien marché et du palais).
+- Client : icônes de sorts légèrement teintées selon l'élément (Eau bleu, Air vert, Feu rouge, Terre ocre, Neutre inchangé, sorts sans dégâts jaunes), dans tous les jeux. Zip des amis à refaire.
 
 ## v1.9.1 — 2026-12-16
 
