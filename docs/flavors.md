@@ -122,19 +122,32 @@ ou `flavors/<jeu>/sql` est plus récent que son `loader.swf`).
 ## Quêtes, voyages et donjons (2/12)
 
 Moteur (commun aux jeux, neutre par défaut) :
-- `npc.dialog.conditions` (`DIALOG_CONDITIONS`, `true` dans `flavors/flotte/flavor.env`) : la condition d'une question
+- `npc.dialog.conditions` (`DIALOG_CONDITIONS`, `true` pour tous les jeux dans `mods/server/mods.env` depuis le 18/12) : la condition d'une question
   (`NPC_QUESTION.CONDITIONS`, `DialogCondition`) est évaluée ; le PNJ pose la **première** question d'ouverture
-  (`NPC.QUESTIONS`, 32 caractères max) dont la condition passe. Syntaxe : `PO=objet[,n]` (au moins n), `PO!objet`
-  (aucun), `QE=quête`/`QE!quête` (en cours), `QT=quête`/`QT!quête` (finie), `PL>n`/`PL<n`/`PL=n`, `&` puis `|` (pas de parenthèses) ; tout le reste = vrai (ancien comportement).
+  (`NPC.QUESTIONS`, 255 caractères depuis `mods/sql/050-starloco-quests.sql`) dont la condition passe. Syntaxe : `PO=objet[,n]` (au moins n), `PO!objet`
+  (aucun), `QE=quête`/`QE!quête` (en cours), `QT=quête`/`QT!quête` (finie), `QO=objectif`/`QO!objectif` (objectif de quête fait),
+  `PL>n`/`PL<n`/`PL=n`, `PG=classe`, `&` puis `|` (pas de parenthèses) ; tout le reste = vrai (ancien comportement).
 - Actions de réponse ajoutées : `ADD_OBJECTS id,n;id,n`, `REM_OBJECTS id,n;…` (réponse visible seulement si tout est
-  en inventaire), `ADD_XP n`, `ADD_KAMAS n`, `SAVE_POS carte,case` (point de retour, comme un zaap). Une action de
-  chaque type par réponse (clé primaire) ; appliquées dans l'ordre alphabétique (ADD_* avant REM_* : `build_flavor.py`
-  refuse un objet à la fois donné et repris).
-- Quêtes suivies (`game/quest/QuestService`) : définitions `QUEST_TEMPLATE` (vide = fenêtre vide, jeu inchangé), état par
-  personnage `PLAYER_QUEST` ; actions `QUEST_START id` / `QUEST_END id` (messages `Im054` / `Im056`) ; paquets du vrai
-  client : `QL` -> `QL+id;finie;ordre|…`, `QS<id>` -> `QS quête|étape|objectif,coché;…|précédentes|suivantes|dialogue;`.
-  Objectif d'objet coché tant que le personnage possède l'objet. Pas faits : étapes multiples, `Im055` (mise à jour).
-  Tables créées et anciens objets « Mission » convertis par `scripts/migrate-db.sh` (`start-server.sh`, `reset-db.sh`).
+  en inventaire), `ADD_XP n`, `ADD_KAMAS n`, `SAVE_POS carte,case` (point de retour, comme un zaap), `FIGHT monstre,grade;…`
+  (ferme le dialogue et lance un combat contre ces monstres). Une action de chaque type par réponse (clé primaire) ;
+  appliquées dans l'ordre alphabétique (ADD_* avant REM_* : `build_flavor.py` refuse un objet à la fois donné et repris),
+  sauf `NEXT`, toujours en dernier (la question suivante voit l'effet des autres actions).
+- Réponse d'id **négatif** dans `NPC_QUESTION.RESPONSE_IDS` : jamais affichée, ses actions sont faites quand la question est
+  posée (si elles sont possibles), avant de calculer les réponses affichées. Sert aux objectifs « parler à » et aux quêtes
+  prises en parlant.
+- Quêtes suivies (`game/quest/QuestService`) : `QUEST_TEMPLATE` = une ligne par étape (`STEP_ORDER`, récompense `REWARD_XP`
+  x `quest.rate.xp`, `REWARD_KAMAS`, `REWARD_ITEMS id,n;…` donnée quand tous les objectifs de l'étape sont atteints, puis étape
+  suivante ou quête finie) ; vide = fenêtre vide, jeu inchangé. Objectifs (`OBJECTIVES`, `;`) : `id` (action `QUEST_OBJECTIVE
+  quête,objectif[,objectif]`, réponse visible seulement s'ils sont dans l'étape en cours et pas faits), `id,objet,n` (coché tant
+  que le personnage possède l'objet), `id,kill,monstre,n` (n monstres dans un combat JcM gagné), `id,map,carte` (arrivée sur la
+  carte) ; suffixe `@classe` = objectif d'une seule classe. État par personnage `PLAYER_QUEST` (étape en cours `STEP_ID`, objectifs
+  faits `OBJECTIVES`) ; actions `QUEST_START id` / `QUEST_END id` ; messages `Im054` (nouvelle), `Im055` (mise à jour), `Im056`
+  (finie) ; paquets du vrai client : `QL` -> `QL+id;finie;ordre|…`, `QS<id>` -> `QS quête|étape|objectif,coché;…|précédente|suivante|dialogue;`.
+  Tables créées et mises à niveau, anciens objets « Mission » convertis par `scripts/migrate-db.sh` (`start-server.sh`, `reset-db.sh`).
+- Quêtes de StarLoco (17, Incarnam et Astrub) : `mods/sql/050-starloco-quests.sql`, portées des scripts Lua de StarLoco (écarts
+  en tête du fichier). Pas portées : 45 (PNJ Wilde Pyrite absent des données), 186, 198, 230, 1054 (sans étapes en Lua) ; les 410
+  quêtes des tables SQL `quest*` de StarLoco n'y fonctionnent pas (actions 40-42 commentées dans `Action.java`). Test :
+  `scripts/test-quests.py`.
 - Objets de quête (type 24, super-type QUEST) : fabrique ajoutée (sinon `NoSuchElementException` à la création).
 
 Contenu (`build_flavor.py`) :

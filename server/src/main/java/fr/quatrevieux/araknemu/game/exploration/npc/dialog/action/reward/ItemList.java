@@ -26,11 +26,11 @@ import java.util.Map;
 /**
  * Parse a list of items for dialog actions : "id,quantity;id,quantity" (quantity defaults to 1)
  */
-final class ItemList {
+public final class ItemList {
     private ItemList() {
     }
 
-    static Map<Integer, Integer> parse(String arguments) {
+    public static Map<Integer, Integer> parse(String arguments) {
         final Map<Integer, Integer> items = new LinkedHashMap<>();
 
         for (String part : arguments.split(";")) {

@@ -17,6 +17,7 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 - TemporiX : un alchimiste distribue les potions du Palais des Lacs dès la statue de départ d'Incarnam (en plus d'Astrub, de l'ancien marché et du palais).
 - Client : icônes de sorts légèrement teintées selon l'élément (Eau bleu, Air vert, Feu rouge, Terre ocre, Neutre inchangé, sorts sans dégâts jaunes), dans tous les jeux. Zip des amis à refaire.
 - Portes à dalles ouvertes en permanence dans tous les jeux, franchissables seul : Repaire du Kralamour, Souterrain Mystérieux, Donjon d'Incarnam, Larves, Fungus, Kitsounes… (30 cartes, `docs/confort.md`).
+- Quêtes de débutant de StarLoco jouables dans tous les jeux : 17 quêtes d'Incarnam et d'Astrub (Piwi, Danaida, milice de Qwizitor, recette de Postor, épouvantail, clef du donjon…), suivies dans « Tes quêtes » avec étapes, objectifs cochés (parler, apporter, tuer, aller sur une carte) et récompenses. Données à recharger (`make reload-data`, personnages gardés).
 
 ## v1.9.1 — 2026-12-16
 

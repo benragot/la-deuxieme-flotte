@@ -26,10 +26,15 @@ import fr.quatrevieux.araknemu.core.dbal.repository.RepositoryException;
 import fr.quatrevieux.araknemu.core.dbal.repository.RepositoryUtils;
 import fr.quatrevieux.araknemu.data.living.entity.player.PlayerQuest;
 import fr.quatrevieux.araknemu.data.living.repository.player.PlayerQuestRepository;
+import org.apache.commons.lang3.StringUtils;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * SQL implementation of quests of players
@@ -51,6 +56,8 @@ final class SqlPlayerQuestRepository implements PlayerQuestRepository {
                     "PLAYER_ID INTEGER," +
                     "QUEST_ID INTEGER," +
                     "FINISHED BOOLEAN," +
+                    "STEP_ID INTEGER DEFAULT 0," +
+                    "OBJECTIVES VARCHAR(255) DEFAULT ''," +
                     "PRIMARY KEY (PLAYER_ID, QUEST_ID)" +
                 ")"
             );
@@ -79,11 +86,13 @@ final class SqlPlayerQuestRepository implements PlayerQuestRepository {
     @Override
     public PlayerQuest add(PlayerQuest entity) throws RepositoryException {
         utils.update(
-            "REPLACE INTO PLAYER_QUEST (PLAYER_ID, QUEST_ID, FINISHED) VALUES (?, ?, ?)",
+            "REPLACE INTO PLAYER_QUEST (PLAYER_ID, QUEST_ID, FINISHED, STEP_ID, OBJECTIVES) VALUES (?, ?, ?, ?, ?)",
             stmt -> {
                 stmt.setInt(1, entity.playerId());
                 stmt.setInt(2, entity.questId());
                 stmt.setBoolean(3, entity.finished());
+                stmt.setInt(4, entity.stepId());
+                stmt.setString(5, entity.objectives().stream().map(String::valueOf).collect(Collectors.joining(",")));
             }
         );
 
@@ -133,7 +142,11 @@ final class SqlPlayerQuestRepository implements PlayerQuestRepository {
             return new PlayerQuest(
                 record.getInt("PLAYER_ID"),
                 record.getInt("QUEST_ID"),
-                record.getBoolean("FINISHED")
+                record.getBoolean("FINISHED"),
+                record.getInt("STEP_ID"),
+                Arrays.stream(StringUtils.split(Objects.toString(record.getNullableString("OBJECTIVES"), ""), ','))
+                    .map(Integer::parseInt)
+                    .collect(Collectors.toCollection(LinkedHashSet::new))
             );
         }
 

@@ -28,6 +28,7 @@ import fr.quatrevieux.araknemu.data.world.repository.quest.QuestTemplateReposito
 import fr.quatrevieux.araknemu.game.GameBaseCase;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.Action;
+import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.CompleteObjective;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.FinishQuest;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.StartQuest;
 import fr.quatrevieux.araknemu.game.exploration.npc.dialog.condition.DialogCondition;
@@ -53,7 +54,13 @@ class QuestTest extends GameBaseCase {
         dataSet.pushItemTemplates().pushItemSets();
         dataSet.use(PlayerQuest.class, QuestTemplate.class);
         new ConnectionPoolExecutor(app.database().get("game")).query(
-            "INSERT INTO QUEST_TEMPLATE VALUES (1001, 2001, 90151, '10010,284,3;10011'), (1002, 2002, 90152, '10020')"
+            "INSERT INTO QUEST_TEMPLATE (QUEST_ID, STEP_ID, DIALOG_ID, OBJECTIVES) VALUES (1001, 2001, 90151, '10010,284,3;10011'), (1002, 2002, 90152, '10020')"
+        );
+        // StarLoco like quest : two steps, rewards, kill / map / dialog objectives, one objective by class
+        new ConnectionPoolExecutor(app.database().get("game")).query(
+            "INSERT INTO QUEST_TEMPLATE (QUEST_ID, STEP_ID, DIALOG_ID, OBJECTIVES, STEP_ORDER, REWARD_XP, REWARD_KAMAS, REWARD_ITEMS) VALUES " +
+                "(173, 346, 3571, '750,map,10340', 1, 25, 0, '')," +
+                "(173, 332, 3569, '720;721,kill,31,2;722,kill,34,1@1;723,kill,36,1@9', 0, 120, 150, '284,2')"
         );
 
         player = explorationPlayer();
@@ -81,16 +88,84 @@ class QuestTest extends GameBaseCase {
         assertFalse(quests.has(quest));
 
         final QuestTemplateRepository templates = container.get(QuestTemplateRepository.class);
-        final QuestTemplate template = templates.get(new QuestTemplate(1001, 0, 0, null));
+        final QuestTemplate template = templates.get(new QuestTemplate(1001, 2001, 0, null));
 
         assertTrue(templates.has(template));
-        assertEquals(2, templates.all().size());
+        assertEquals(4, templates.all().size());
         assertEquals(2001, template.stepId());
         assertEquals(90151, template.dialogId());
         assertEquals(2, template.objectives().size());
         assertEquals(284, template.objectives().get(0).itemId());
         assertEquals(3, template.objectives().get(0).quantity());
         assertEquals(0, template.objectives().get(1).itemId());
+
+        final QuestTemplate step = templates.get(new QuestTemplate(173, 332, 0, null));
+
+        assertEquals(120, step.rewardXp());
+        assertEquals(150, step.rewardKamas());
+        assertEquals("284,2", step.rewardItems());
+        assertEquals(31, step.objectives().get(1).monsterId());
+        assertEquals(2, step.objectives().get(1).quantity());
+        assertEquals(1, step.objectives().get(2).race());
+        assertEquals(10340, templates.get(new QuestTemplate(173, 346, 0, null)).objectives().get(0).mapId());
+
+        quests.add(new PlayerQuest(5, 173, false, 346, new java.util.LinkedHashSet<>(java.util.Arrays.asList(720, 721))));
+        assertEquals(346, quests.get(new PlayerQuest(5, 173, false)).stepId());
+        assertEquals(java.util.Arrays.asList(720, 721), new java.util.ArrayList<>(quests.get(new PlayerQuest(5, 173, false)).objectives()));
+    }
+
+    @Test
+    void stepsObjectivesAndRewards() throws Exception {
+        final Action objective = new CompleteObjective.Factory(service).create(new ResponseAction(1, "QUEST_OBJECTIVE", "173,720"));
+        final long xp = player.player().properties().experience().current();
+        final long kamas = player.inventory().kamas();
+
+        assertEquals(332, service.template(173).stepId());
+        assertFalse(objective.check(player));
+        assertTrue(condition("QO!720"));
+
+        service.start(player.player(), 173);
+        handlePacket(new AskQuestStep(173));
+        // Feca (class 1) : the Cra objective 723 is hidden
+        requestStack.assertLast("QS173|332|720,0;721,0;722,0||346|3569;");
+
+        assertTrue(objective.check(player));
+        objective.apply(player);
+        requestStack.assertLast("Im055;173");
+        assertFalse(objective.check(player));
+        assertTrue(condition("QO=720&QE=173"));
+
+        // Not enough monsters, wrong fight type, then the right fight
+        service.onFightWon(player.player(), java.util.Collections.singletonMap(31, 1));
+        service.onMap(player.player(), 10340);
+        handlePacket(new AskQuestStep(173));
+        requestStack.assertLast("QS173|332|720,1;721,0;722,0||346|3569;");
+
+        final java.util.Map<Integer, Integer> killed = new java.util.HashMap<>();
+        killed.put(31, 2);
+        killed.put(34, 1);
+        requestStack.clear();
+        service.onFightWon(player.player(), killed);
+
+        // Step completed : rewards and next step
+        requestStack.assertOne("Im055;173");
+        requestStack.assertOne("Im08;120");
+        requestStack.assertOne("Im045;150");
+        requestStack.assertOne("Im021;2~284");
+        assertEquals(xp + 120, player.player().properties().experience().current());
+        assertEquals(kamas + 150, player.inventory().kamas());
+        assertEquals(2, DialogCondition.count(player.player(), 284));
+
+        handlePacket(new AskQuestStep(173));
+        requestStack.assertLast("QS173|346|750,0|332||3571;");
+
+        service.onMap(player.player(), 10340);
+        requestStack.assertOne("Im056;173");
+        assertTrue(service.isFinished(player.player(), 173));
+        assertEquals(xp + 145, player.player().properties().experience().current());
+        assertTrue(condition("QO=750&QT=173"));
+        handlePacket(new AskQuestStep(173));
+        requestStack.assertLast("QS173|346|750,1|332||3571;");
     }
 
     @Test

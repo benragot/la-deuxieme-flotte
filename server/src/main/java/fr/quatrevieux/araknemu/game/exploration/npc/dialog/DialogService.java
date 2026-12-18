@@ -39,6 +39,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -257,6 +258,9 @@ public final class DialogService implements PreloadableService {
                 actions.add(action);
             }
         }
+
+        // The next question is asked last : its condition and responses see the effects of the other actions
+        actions.sort(Comparator.comparing(action -> action instanceof NextQuestion));
 
         return new Response(id, actions);
     }

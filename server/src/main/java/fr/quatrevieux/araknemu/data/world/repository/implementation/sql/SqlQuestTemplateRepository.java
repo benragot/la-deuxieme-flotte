@@ -32,11 +32,17 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * SQL implementation of quests definitions
  *
- * OBJECTIVES format : "id,item,quantity;id" (without item : reached only by finishing the quest)
+ * One row per step, ordered by STEP_ORDER. OBJECTIVES format, separated by ";" :
+ * - "id" : completed by a dialog (QUEST_OBJECTIVE action), or by finishing the quest
+ * - "id,item,quantity" : own the items
+ * - "id,kill,monster,count" : kill the monsters in one fight
+ * - "id,map,mapId" : go on the map
+ * Suffix "@race" : only for this class (ex : "704,kill,974,1@1")
  */
 final class SqlQuestTemplateRepository implements QuestTemplateRepository {
     private final QueryExecutor executor;
@@ -52,10 +58,15 @@ final class SqlQuestTemplateRepository implements QuestTemplateRepository {
         try {
             executor.query(
                 "CREATE TABLE QUEST_TEMPLATE (" +
-                    "QUEST_ID INTEGER PRIMARY KEY," +
+                    "QUEST_ID INTEGER," +
                     "STEP_ID INTEGER," +
                     "DIALOG_ID INTEGER," +
-                    "OBJECTIVES VARCHAR(255)" +
+                    "OBJECTIVES TEXT," +
+                    "STEP_ORDER INTEGER DEFAULT 0," +
+                    "REWARD_XP INTEGER DEFAULT 0," +
+                    "REWARD_KAMAS INTEGER DEFAULT 0," +
+                    "REWARD_ITEMS VARCHAR(255) DEFAULT ''," +
+                    "PRIMARY KEY (QUEST_ID, STEP_ID)" +
                 ")"
             );
         } catch (SQLException e) {
@@ -75,22 +86,28 @@ final class SqlQuestTemplateRepository implements QuestTemplateRepository {
     @Override
     public QuestTemplate get(QuestTemplate entity) throws RepositoryException {
         return utils.findOne(
-            "SELECT * FROM QUEST_TEMPLATE WHERE QUEST_ID = ?",
-            stmt -> stmt.setInt(1, entity.id())
+            "SELECT * FROM QUEST_TEMPLATE WHERE QUEST_ID = ? AND STEP_ID = ?",
+            stmt -> {
+                stmt.setInt(1, entity.id());
+                stmt.setInt(2, entity.stepId());
+            }
         );
     }
 
     @Override
     public boolean has(QuestTemplate entity) throws RepositoryException {
         return utils.aggregate(
-            "SELECT COUNT(*) FROM QUEST_TEMPLATE WHERE QUEST_ID = ?",
-            stmt -> stmt.setInt(1, entity.id())
+            "SELECT COUNT(*) FROM QUEST_TEMPLATE WHERE QUEST_ID = ? AND STEP_ID = ?",
+            stmt -> {
+                stmt.setInt(1, entity.id());
+                stmt.setInt(2, entity.stepId());
+            }
         ) > 0;
     }
 
     @Override
     public Collection<QuestTemplate> all() throws RepositoryException {
-        return utils.findAll("SELECT * FROM QUEST_TEMPLATE");
+        return utils.findAll("SELECT * FROM QUEST_TEMPLATE ORDER BY QUEST_ID, STEP_ORDER, STEP_ID");
     }
 
     private static class Loader implements RepositoryUtils.Loader<QuestTemplate> {
@@ -99,20 +116,41 @@ final class SqlQuestTemplateRepository implements QuestTemplateRepository {
             final List<QuestTemplate.Objective> objectives = new ArrayList<>();
 
             for (String objective : StringUtils.split(record.getString("OBJECTIVES"), ';')) {
-                final String[] parts = StringUtils.split(objective, ',');
-
-                objectives.add(new QuestTemplate.Objective(
-                    Integer.parseInt(parts[0]),
-                    parts.length > 1 ? Integer.parseInt(parts[1]) : 0,
-                    parts.length > 2 ? Integer.parseInt(parts[2]) : 1
-                ));
+                objectives.add(objective(objective));
             }
 
             return new QuestTemplate(
                 record.getInt("QUEST_ID"),
                 record.getInt("STEP_ID"),
                 record.getInt("DIALOG_ID"),
-                objectives
+                objectives,
+                record.getLong("REWARD_XP"),
+                record.getLong("REWARD_KAMAS"),
+                Objects.toString(record.getNullableString("REWARD_ITEMS"), "")
+            );
+        }
+
+        private QuestTemplate.Objective objective(String value) {
+            final String[] withRace = StringUtils.split(value, '@');
+            final int race = withRace.length > 1 ? Integer.parseInt(withRace[1].trim()) : 0;
+            final String[] parts = StringUtils.split(withRace[0], ',');
+            final int id = Integer.parseInt(parts[0].trim());
+
+            if (parts.length > 3 && "kill".equals(parts[1])) {
+                return new QuestTemplate.Objective(id, 0, Integer.parseInt(parts[3].trim()), Integer.parseInt(parts[2].trim()), 0, race);
+            }
+
+            if (parts.length > 2 && "map".equals(parts[1])) {
+                return new QuestTemplate.Objective(id, 0, 1, 0, Integer.parseInt(parts[2].trim()), race);
+            }
+
+            return new QuestTemplate.Objective(
+                id,
+                parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 0,
+                parts.length > 2 ? Integer.parseInt(parts[2].trim()) : 1,
+                0,
+                0,
+                race
             );
         }
 

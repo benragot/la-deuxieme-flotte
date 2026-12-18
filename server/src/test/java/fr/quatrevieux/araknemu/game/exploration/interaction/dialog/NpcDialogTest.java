@@ -238,6 +238,44 @@ class NpcDialogTest extends GameBaseCase {
     }
 
     @Test
+    void automaticResponse() {
+        GameNpc npc = service.get(472);
+        player.interactions().start(new NpcDialog(player, npc));
+        NpcDialog dialog = player.interactions().get(NpcDialog.class);
+
+        AtomicBoolean allowed = new AtomicBoolean(true);
+        AtomicInteger applied = new AtomicInteger();
+
+        Action action = new Action() {
+            @Override
+            public boolean check(ExplorationPlayer player) {
+                return allowed.get();
+            }
+
+            @Override
+            public void apply(ExplorationPlayer player) {
+                applied.incrementAndGet();
+            }
+        };
+
+        NpcQuestion question = new NpcQuestion(
+            new Question(9999, new int[] {-9999}, new String[0], ""),
+            Collections.singletonList(new Response(-9999, Collections.singletonList(action))),
+            container.get(ParametersResolver.class)
+        );
+
+        // Negative id : never displayed, applied with the question
+        assertTrue(question.responses(player).isEmpty());
+        dialog.next(question);
+        assertEquals(1, applied.get());
+
+        allowed.set(false);
+        dialog.next(question);
+        assertEquals(1, applied.get());
+        assertThrows(NoSuchElementException.class, () -> dialog.forQuestion(9999).answer(-9999));
+    }
+
+    @Test
     void answerInvalidResponse() {
         GameNpc npc = service.get(472);
         player.interactions().start(new NpcDialog(player, npc));

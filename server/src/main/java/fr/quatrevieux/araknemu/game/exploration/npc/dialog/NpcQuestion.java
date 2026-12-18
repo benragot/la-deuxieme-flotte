@@ -87,7 +87,19 @@ public final class NpcQuestion {
     public Collection<Response> responses(ExplorationPlayer player) {
         return responses
             .stream()
-            .filter(response -> response.check(player))
+            .filter(response -> response.id() > 0 && response.check(player))
+            .collect(Collectors.toList())
+        ;
+    }
+
+    /**
+     * Get the automatic responses : negative ids, never displayed, applied when the question is asked (if available)
+     * Used for actions done by just talking to the NPC, like quest objectives
+     */
+    public Collection<Response> automaticResponses(ExplorationPlayer player) {
+        return responses
+            .stream()
+            .filter(response -> response.id() < 0 && response.check(player))
             .collect(Collectors.toList())
         ;
     }

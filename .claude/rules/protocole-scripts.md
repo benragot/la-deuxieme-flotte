@@ -59,6 +59,7 @@ DB_NAME=…_test FLAVOR=…`. Les scripts qui effacent des données refusent une
 | Script | Vérifie |
 |---|---|
 | `test-dialog.py` | dialogue suivi pas à pas (`--path q:r,…`) : objets, XP, kamas, carte, « Tes quêtes » ; `--response N` : effet d'une seule réponse (`TELEPORT`, `REM_OBJECT`) |
+| `test-quests.py` | les 17 quêtes de StarLoco de bout en bout (dialogues, combats, carte) ; `--prepare` serveur arrêté, `--only 183,184` |
 | `test-npc-store.py` | boutique : prix payé, parchemin appris ou refusé (`--expect-refused`), revente |
 | `test-spell.py` | sort en combat, invocation attendue, aucune exception (`--errors-log`) |
 | `test-dungeon.py` | un donjon de l'entrée à la sortie, un vrai combat par salle |

@@ -74,6 +74,9 @@ public final class NpcDialog implements Interaction {
      * Start next dialog question
      */
     public void next(NpcQuestion question) {
+        // Applied first : the displayed responses depend on the new state (ex : quest started when talking)
+        question.automaticResponses(player).forEach(response -> response.apply(player));
+
         this.current = new Current(question, question.responses(player));
 
         player.send(new DialogQuestion(question, current.responses, player));

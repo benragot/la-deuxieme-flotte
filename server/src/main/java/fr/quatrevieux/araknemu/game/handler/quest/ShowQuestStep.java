@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.handler.quest;
 
+import fr.quatrevieux.araknemu.data.living.entity.player.PlayerQuest;
 import fr.quatrevieux.araknemu.data.world.entity.quest.QuestTemplate;
 import fr.quatrevieux.araknemu.game.handler.AbstractPlayingPacketHandler;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
@@ -26,6 +27,8 @@ import fr.quatrevieux.araknemu.game.quest.QuestService;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 import fr.quatrevieux.araknemu.network.game.in.quest.AskQuestStep;
 import fr.quatrevieux.araknemu.network.game.out.quest.QuestStep;
+
+import java.util.List;
 
 /**
  * Send the current step of a quest in progress
@@ -39,17 +42,24 @@ public final class ShowQuestStep extends AbstractPlayingPacketHandler<AskQuestSt
 
     @Override
     public void handle(GameSession session, GamePlayer player, AskQuestStep packet) {
-        final QuestTemplate quest = service.template(packet.questId());
+        for (PlayerQuest quest : service.quests(player)) {
+            final QuestTemplate step = service.step(quest);
 
-        if (quest == null) {
-            return;
-        }
+            if (quest.questId() != packet.questId() || step == null) {
+                continue;
+            }
 
-        if (service.isActive(player, quest.id())) {
-            session.send(new QuestStep(quest, objective -> service.isReached(player, objective)));
-        } else if (service.isFinished(player, quest.id())) {
-            // Finished quest : all objectives are done
-            session.send(new QuestStep(quest, objective -> true));
+            final List<QuestTemplate> steps = service.steps(quest.questId());
+            final int index = steps.indexOf(step);
+
+            session.send(new QuestStep(
+                step,
+                service.objectives(player, step),
+                // Finished quest : all objectives are done
+                objective -> quest.finished() || service.isReached(player, quest, objective),
+                index > 0 ? Integer.toString(steps.get(index - 1).stepId()) : "",
+                index + 1 < steps.size() && !quest.finished() ? Integer.toString(steps.get(index + 1).stepId()) : ""
+            ));
         }
     }
 

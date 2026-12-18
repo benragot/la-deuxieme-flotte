@@ -104,7 +104,7 @@ fight.resistance.maxPercent = ${MAX_RESISTANCE:-0}
 
 fight.ai.scripts.path = scripts/ai
 
-; Conditions des questions PNJ (vanilla = false : ignorées). Mod quêtes : flavors/flotte/flavor.env met DIALOG_CONDITIONS=true
+; Conditions des questions PNJ (vanilla = false : ignorées). Quêtes : mods/server/mods.env met DIALOG_CONDITIONS=true
 npc.dialog.conditions = ${DIALOG_CONDITIONS:-false}
 
 ; Préchargement (désactiver pour un démarrage plus rapide)

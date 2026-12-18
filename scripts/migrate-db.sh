@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Met à niveau la base de la flavor active, sans rien effacer d'autre que ce qui est converti. Idempotent, serveur ARRÊTÉ.
 # Appelé par start-server.sh et reset-db.sh (une base créée avant une nouveauté n'est jamais recréée : les personnages restent).
-#   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = définitions, remplies par build_flavor.py)
+#   1. tables des quêtes (PLAYER_QUEST = état par personnage, QUEST_TEMPLATE = étapes, remplies par build_flavor.py et
+#      mods/sql/050-starloco-quests.sql)
 #   1b. PLAYER_FRUIT (dernier Fruit d'Écho mangé, 5/12) ; flotte : fruits devenus consommables (type 42), ceux
 #       encore portés dans un emplacement de Dofus reviennent dans l'inventaire (sinon refusés au chargement)
 #   1b'. PLAYER_WAYPOINT (zaaps découverts par personnage, TemporiX)
@@ -18,7 +19,16 @@ mariadb "$DB_NAME" <<'SQL'
 CREATE TABLE IF NOT EXISTS PLAYER_QUEST (PLAYER_ID INTEGER, QUEST_ID INTEGER, FINISHED BOOLEAN, PRIMARY KEY (PLAYER_ID, QUEST_ID));
 CREATE TABLE IF NOT EXISTS PLAYER_FRUIT (PLAYER_ID INTEGER PRIMARY KEY, ITEM_TEMPLATE_ID INTEGER, ITEM_EFFECTS TEXT);
 CREATE TABLE IF NOT EXISTS PLAYER_WAYPOINT (PLAYER_ID INTEGER, MAP_ID INTEGER, PRIMARY KEY (PLAYER_ID, MAP_ID));
-CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER PRIMARY KEY, STEP_ID INTEGER, DIALOG_ID INTEGER, OBJECTIVES VARCHAR(255));
+-- Quêtes à étapes (18/12) : une ligne par étape et ses récompenses ; étape en cours et objectifs faits par personnage.
+-- Même mise à niveau dans mods/sql/050-starloco-quests.sql (appliqué avant ce script par reset-db.sh).
+CREATE TABLE IF NOT EXISTS QUEST_TEMPLATE (QUEST_ID INTEGER, STEP_ID INTEGER, DIALOG_ID INTEGER, OBJECTIVES TEXT,
+    STEP_ORDER INTEGER NOT NULL DEFAULT 0, REWARD_XP INTEGER NOT NULL DEFAULT 0, REWARD_KAMAS INTEGER NOT NULL DEFAULT 0,
+    REWARD_ITEMS VARCHAR(255) NOT NULL DEFAULT '', PRIMARY KEY (QUEST_ID, STEP_ID));
+ALTER TABLE QUEST_TEMPLATE MODIFY OBJECTIVES TEXT, ADD COLUMN IF NOT EXISTS STEP_ORDER INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS REWARD_XP INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS REWARD_KAMAS INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS REWARD_ITEMS VARCHAR(255) NOT NULL DEFAULT '', DROP PRIMARY KEY, ADD PRIMARY KEY (QUEST_ID, STEP_ID);
+ALTER TABLE PLAYER_QUEST ADD COLUMN IF NOT EXISTS STEP_ID INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS OBJECTIVES VARCHAR(255) NOT NULL DEFAULT '';
 SQL
 
 # PA / PM en trop (même liste que FAKE_ITEM_EFFECTS de convert_starloco.py). Une seule fois : le modèle encore faux sert de

@@ -39,6 +39,7 @@ import java.util.function.Predicate;
  * - PO!id : the player has no item of template id
  * - QE=id, QE!id : the quest is (or not) in progress
  * - QT=id, QT!id : the quest is (or not) finished
+ * - QO=id, QO!id : the quest objective is (or not) completed
  * - PL=n, PL!n, PL>n, PL<n : player level
  * - PG=n, PG!n : player class (race id, 9 = Crâ)
  *
@@ -116,6 +117,9 @@ public final class DialogCondition {
                 case "QT":
                     return quest(key, operator, Integer.parseInt(value), quests);
 
+                case "QO":
+                    return objective(operator, Integer.parseInt(value), quests);
+
                 default:
                     return player -> true;
             }
@@ -136,6 +140,16 @@ public final class DialogCondition {
                 ? quests.isActive(player.player(), questId)
                 : quests.isFinished(player.player(), questId)
         );
+    }
+
+    private static Predicate<ExplorationPlayer> objective(char operator, int objectiveId, @Nullable QuestService quests) {
+        if (quests == null || (operator != '=' && operator != '!')) {
+            return player -> true;
+        }
+
+        final boolean expected = operator == '=';
+
+        return player -> expected == quests.isCompleted(player.player(), objectiveId);
     }
 
     private static Predicate<ExplorationPlayer> items(char operator, String value) {

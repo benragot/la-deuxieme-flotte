@@ -14,6 +14,7 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |
 | 2 défis par combat, 3 en donjon, bonus d'XP et de butin (équilibrage, voulu partout par l'humain) | `CHALLENGES` |
+| Conditions des questions PNJ évaluées (quêtes, questions par classe) | `DIALOG_CONDITIONS` |
 | Concasseur : équipements brisés en runes, voulu partout par l'humain (13/12). `dofus`, `temporix` : maison de la carte 709, porte ajoutée par `mods/sql/030-crusher.sql` ; `temporix` : aussi par le Gardien de l'Infini, au Palais des Lacs ; `flotte` : réponse du marchand de chaque île (action PNJ `CRUSHER`) | `CRUSHER` |
 | Portes à dalles ouvertes en permanence, faisables seul (Kralamour, Souterrains, Incarnam, Larves… : 30 cartes, section plus bas) | `OPEN_DOORS` |
 
@@ -61,11 +62,12 @@ niveau (`MOD_SHOP_SORT`), concasseur à 1000 objets avec « Tout ajouter » (`MO
 | Feature | Commun | Emplacement par jeu |
 |---|---|---|
 | 28 parchemins de sort à 10 000 kamas | `mods/sql/010-spell-scrolls.sql` | `dofus` : « Vendeur de parchemins », Astrub (4,-19), carte 7411 case 182 ; `flotte` : un marchand par île ; `temporix` : marchand de parchemins du Palais des Lacs (carte 10853) |
+| 17 quêtes de débutant de StarLoco (Incarnam, Astrub), suivies dans « Tes quêtes » | `mods/sql/050-starloco-quests.sql` | PNJ d'Incarnam et d'Astrub ; dans `flotte`, ces cartes sont hors des îles |
 | Poutch Ingball niveau 200, 50 000 PV | `mods/sql/040-poutch-200.sql`, `MOD_POUTCH_200` | Kanojedos, cartes 534 (case 167) et 2021 (case 316) ; dans `flotte`, ces cartes sont hors des îles |
 
 ## Volontairement propre à un jeu
 | Feature | Jeu | Raison |
 |---|---|---|
 | Taux d'XP, de drop, pods | chacun | rythme du jeu |
-| Conditions de dialogue, quêtes, Fruits d'Écho, +1 PA / +1 PM des équipements | flotte | contenu des îles |
+| Quêtes des îles, Fruits d'Écho, +1 PA / +1 PM des équipements | flotte | contenu des îles |
 | Zaaps gratuits, donjons sans clef, marchands d'équipement, objets rayonnants, Dofus en drop | temporix | règles du serveur Temporis |

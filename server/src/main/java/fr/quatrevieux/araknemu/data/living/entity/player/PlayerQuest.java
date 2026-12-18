@@ -19,6 +19,9 @@
 
 package fr.quatrevieux.araknemu.data.living.entity.player;
 
+import java.util.Collections;
+import java.util.Set;
+
 /**
  * Quest started (or finished) by a player
  */
@@ -26,11 +29,23 @@ public final class PlayerQuest {
     private final int playerId;
     private final int questId;
     private final boolean finished;
+    private final int stepId;
+    private final Set<Integer> objectives;
 
     public PlayerQuest(int playerId, int questId, boolean finished) {
+        this(playerId, questId, finished, 0, Collections.emptySet());
+    }
+
+    /**
+     * @param stepId Current step (0 = the first one)
+     * @param objectives Completed objectives, all steps included
+     */
+    public PlayerQuest(int playerId, int questId, boolean finished, int stepId, Set<Integer> objectives) {
         this.playerId = playerId;
         this.questId = questId;
         this.finished = finished;
+        this.stepId = stepId;
+        this.objectives = objectives;
     }
 
     public int playerId() {
@@ -46,5 +61,21 @@ public final class PlayerQuest {
 
     public boolean finished() {
         return finished;
+    }
+
+    /**
+     * The current step id, or 0 for the first step
+     *
+     * @see fr.quatrevieux.araknemu.data.world.entity.quest.QuestTemplate#stepId()
+     */
+    public int stepId() {
+        return stepId;
+    }
+
+    /**
+     * Ids of the completed objectives (of all steps)
+     */
+    public Set<Integer> objectives() {
+        return objectives;
     }
 }

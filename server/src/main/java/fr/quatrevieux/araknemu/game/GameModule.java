@@ -365,6 +365,7 @@ public final class GameModule implements ContainerModule {
                     container.get(PlayerService.class),
                     container.get(FruitService.class),
                     container.get(WaypointService.class),
+                    container.get(QuestService.class),
                     container.get(AccountService.class),
                     container.get(ShutdownService.class),
                     container.get(GameBanIpSynchronizer.class),
@@ -813,7 +814,9 @@ public final class GameModule implements ContainerModule {
             QuestService.class,
             container -> new QuestService(
                 container.get(QuestTemplateRepository.class),
-                container.get(PlayerQuestRepository.class)
+                container.get(PlayerQuestRepository.class),
+                container.get(ItemService.class),
+                container.get(GameConfiguration.class).questXpRate()
             )
         );
 
@@ -837,6 +840,8 @@ public final class GameModule implements ContainerModule {
                     new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.reward.SavePosition.Factory(),
                     new StartQuest.Factory(container.get(QuestService.class)),
                     new FinishQuest.Factory(container.get(QuestService.class)),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.quest.CompleteObjective.Factory(container.get(QuestService.class)),
+                    new fr.quatrevieux.araknemu.game.exploration.npc.dialog.action.fight.StartFight.Factory(container.get(FightService.class), container.get(MonsterService.class)),
                     new InfinityShieldGive.Factory(container.get(InfinityShieldService.class)),
                     new InfinityShieldFeed.Factory(container.get(InfinityShieldService.class)),
                 },

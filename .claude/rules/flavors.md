@@ -37,6 +37,11 @@ contenu). Ici : seulement les pièges déjà payés.
 ## Quêtes et dialogues
 - Quêtes suivies par `QuestService` (`QUEST_TEMPLATE`, `PLAYER_QUEST`), affichées dans « Tes quêtes » ; **jamais** par des
   objets d'inventaire (refusé par l'humain le 2/12).
+- Quêtes de StarLoco (`mods/sql/050-starloco-quests.sql`, commun) : portées à la main depuis ses scripts **Lua**
+  (`reference/starloco-game/scripts/data/quests|npcs/`) ; ses tables SQL `quest*` et actions 40-42 ne marchent pas, même dans
+  StarLoco. Une question a **une** condition et des actions globales : PNJ qui disent la même réplique = réplique distincte
+  (848 dit 3684). Ordre d'essai des questions d'ouverture : conditions d'abord, question sans condition (cible de `NEXT`) en dernier.
+  Test : `scripts/test-quests.py` (serveur de test).
 - Le passeur parle d'abord de sa quête non finie ; la traversée vient après (d'où la réponse « Parlons de la traversée. »).
 - Un numéro d'objet repris par un vrai objet ne doit plus être migré en quête : `migrate-db.sh` effaçait les parchemins
   50043/50044 de la flotte à chaque démarrage.
