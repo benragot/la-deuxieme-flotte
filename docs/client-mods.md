@@ -162,18 +162,19 @@ sort d'un niveau et rend les points payés pour ce niveau (niveau N = N - 1 poin
 
 ## MOD_SPELL_TINT (18/12)
 
-`65-spell-tint.as` (activé partout) : icônes de sorts légèrement teintées selon ce que fait le sort, partout où le client
+`65-spell-tint.as` (activé partout) : icônes de sorts teintées (couleurs franches depuis le 19/12) selon ce que fait le sort, partout où le client
 les affiche (barre de sorts, grimoire, fiches de sort, création de personnage) : toutes passent par
 `ank.gapi.controls.Loader#contentPath` (chemin `SPELLS_ICONS_PATH<id>.swf`), le mod teinte ce Loader.
 
 | Sort | Teinte (multiplicateurs rouge, vert, bleu) |
 |---|---|
-| frappe Eau | bleutée (0,85 / 0,95 / 1,15) |
-| frappe Air | verte (0,87 / 1,08 / 0,85) |
-| frappe Feu | rouge orangé (1,15 / 0,84 / 0,78) |
-| frappe Terre | ocre (0,98 / 0,85 / 0,66) |
+| frappe Eau | bleue (0,7 / 0,9 / 1,35) |
+| frappe Air | verte (0,72 / 1,2 / 0,68) |
+| frappe Feu | rouge orangé (1,35 / 0,7 / 0,58) |
+| frappe Terre | ocre (1,1 / 0,8 / 0,48) |
 | frappe seulement Neutre | inchangée |
-| aucun dégât : boost, soin, invocation, état, retrait de PA/PM, téléportation | jaune (1,12 / 1,08 / 0,75) |
+| placement sans dégâts : téléporte, recule, attire, échange de places, pousse jusqu'à la case, retour au départ (effets 4, 5, 6, 8, 783, 784) | inchangée |
+| aucun dégât : boost, soin, invocation, état, retrait de PA/PM | jaune (1,3 / 1,2 / 0,55) |
 
 Règle : effets normaux du niveau 1, dans l'ordre ; le **premier** effet de dégâts ou de vol de vie Eau/Terre/Air/Feu donne
 la teinte (sort mixte = son premier élément non neutre, ex. Flèche Glacée : Feu puis retrait de PA = Feu). Élément d'un

@@ -28,7 +28,7 @@ const G = {
   API: { lang: { getEffectText: (id) => D.E[id] } },
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../mods/client/as2/65-spell-tint.as"), "utf8"), { _global: G });
-const L = G.LDDF, NAME = { W: "Eau (bleu)", E: "Terre (ocre)", F: "Feu (rouge)", A: "Air (vert)", N: "Neutre (gris)", S: "sans dégâts (jaune)" };
+const L = G.LDDF, NAME = { W: "Eau (bleu)", E: "Terre (ocre)", F: "Feu (rouge)", A: "Air (vert)", N: "inchangé (Neutre ou placement)", S: "sans dégâts (jaune)" };
 const el = (id) => L.tintElement(Number(id), 0);
 
 if (!process.argv.includes("--quiet"))
@@ -45,6 +45,7 @@ assert.strictEqual(el(find("Flèche Glacée")), "F", "Feu puis retrait de PA");
 assert.strictEqual(el(find("Bulle")), "W");
 assert.strictEqual(el(find("Epée Divine")), "A");
 assert.strictEqual(el(find("Punition")), "N", "672 : neutre");
+for (const n of ["Bond", "Transposition", "Attirance"]) if (find(n)) assert.strictEqual(el(find(n)), "N", n + " : placement, inchangé");
 // Dans les données : un sort qui ne frappe pas (soin), un piège (élément du sort posé) et un Neutre seul
 const sample = (pred) => Object.keys(D.S).find((k) => D.S[k].l1 && pred(D.S[k].l1[0].map((e) => e[0])));
 const heal = sample((t) => t.length == 1 && t[0] == 108), trap = sample((t) => t.length == 1 && t[0] == 400), neutral = sample((t) => t.length == 1 && t[0] == 100);

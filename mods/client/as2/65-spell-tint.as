@@ -1,7 +1,7 @@
 // @flag MOD_SPELL_TINT
 // Icônes de sorts teintées selon ce que fait le sort (barre de sorts, grimoire, fiches de sort, création de personnage) :
 //   Eau bleuté, Air vert, Feu rouge orangé, Terre ocre, Neutre inchangé, sort sans dégâts (boost, soin, invocation,
-//   état, retrait de PA/PM…) jaune.
+//   état, retrait de PA/PM…) jaune, sort de placement sans dégâts (téléporte, pousse, attire, échange) inchangé.
 // Règle : effets normaux du niveau 1, dans l'ordre ; le premier effet de dégâts ou de vol de vie Eau/Terre/Air/Feu
 // donne la teinte (sort mixte = son premier élément non neutre). Seulement du Neutre : inchangé. Aucun dégât : jaune.
 // Piège (effet 400) ou glyphe (401) : effets du sort posé (paramètre 1), un seul niveau.
@@ -15,7 +15,7 @@ _global.LDDF.register("spell-tint", function(loader)
    var P = _global.ank.gapi.controls.Loader.prototype;
    L.tintOrigSetPath = P.__set__contentPath;
    // multiplicateurs rouge, vert, bleu
-   L.tintColors = {W:[0.85, 0.95, 1.15], A:[0.87, 1.08, 0.85], F:[1.15, 0.84, 0.78], E:[0.98, 0.85, 0.66], S:[1.12, 1.08, 0.75]};
+   L.tintColors = {W:[0.7, 0.9, 1.35], A:[0.72, 1.2, 0.68], F:[1.35, 0.7, 0.58], E:[1.1, 0.8, 0.48], S:[1.3, 1.2, 0.55]};
    L.tintElement = function(id, depth)
    {
       var fx = new _global.dofus.datacenter.Spell(id, 1).getSpellLevelText(0);
@@ -35,6 +35,10 @@ _global.LDDF.register("spell-tint", function(loader)
          else if (t == 672)
          {
             e = "N"; // Punition (Sacrieur) : dégâts neutres selon la vie, sans élément dans la langue
+         }
+         else if (t == 4 || t == 5 || t == 6 || t == 8 || t == 783 || t == 784)
+         {
+            e = "N"; // placement (téléporte, recule, attire, échange, pousse, retour) : icône d'origine, pas jaune
          }
          else
          {
