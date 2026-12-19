@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.10.1 — 2026-12-19
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Sacrieur : Dissolution ne blesse plus son lanceur (vol de vie en croix autour de lui seulement), dans tous les jeux.
 
 ## v1.10.0 — 2026-12-18
