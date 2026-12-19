@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.10.2 — 2026-12-19
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : inchangé, les amis gardent le leur.
+
 - Sorts de classe lancés sur soi, dans tous les jeux : Maladresse de Masse (Enutrof) et Fourvoiement (Sram) ne touchent plus que les ennemis, Épée Divine (Iop) ne blesse plus le lanceur et ne monte plus les dégâts des personnages autour de lui.
 
 ## v1.10.1 — 2026-12-19
