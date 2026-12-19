@@ -570,3 +570,6 @@ _global.LDDF.ft.DR["99162"] = "Ramène-moi au zaap d'Amakna.";
 _global.LDDF.ft.DR["99163"] = "À bientôt !";
 _global.LDDF.ft.I["50001"] = {n: "Bouclier de l'Infini", t: 82, d: "Ce bouclier mange les runes que tu lui donnes et gagne des rangs, jusqu'au rang 1000 : vitalité, puissance et prospection grandissent avec lui. Il est lié à ton compte.", ep: 1, g: 39, l: 1, wd: true, fm: true, w: 1, p: 0};
 _global.LDDF.ft.I["50002"] = {n: "Potion du Palais des Lacs", t: 12, d: "Cette potion téléporte au Palais des Lacs, chez les marchands et le Gardien de l'Infini.", ep: 1, g: 144, l: 1, wd: true, fm: true, w: 1, u: true, p: 0};
+_global.LDDF.ft.I["50003"] = {n: "Croum du Temps", t: 18, d: "Un compagnon du Palais des Lacs : +1 PA.", ep: 1, g: 15, l: 1, wd: true, fm: true, w: 10, c: "PZ=1", p: 100000};
+_global.LDDF.ft.I["50004"] = {n: "Dragoune des Lacs", t: 18, d: "Un compagnon du Palais des Lacs : +1 PM et +1 PO.", ep: 1, g: 48, l: 1, wd: true, fm: true, w: 10, c: "PZ=1", p: 500000};
+_global.LDDF.ft.I["50005"] = {n: "Fëanor de l'Infini", t: 18, d: "Un compagnon du Palais des Lacs : +1 PA, +1 PM et +1 PO.", ep: 1, g: 45, l: 1, wd: true, fm: true, w: 10, c: "PZ=1", p: 1000000};

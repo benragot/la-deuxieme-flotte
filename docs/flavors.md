@@ -376,6 +376,8 @@ Décisions de l'humain et règles non visibles dans les options :
 - Prix serveur = prix affiché par le client, équipements à `max(prix du client, niveau² x 4, 100 kamas par point de bouclier rendu au concasseur)` (13/12 : un familier à
   4 kamas rendait 200 points) ; un prix d'achat n'est jamais ≤ au prix
   de revente. Jamais vendus : Dofus, clefs, objets de quête.
+- Familiers maison (19/12, `build_temporix.py#PETS`, objets 50003-50005, en tête de la Marchande de familiers) : +1 PA à 100 000 kamas,
+  +1 PM +1 PO à 500 000, +1 PA +1 PM +1 PO à 1 000 000.
 - Donjons sans clef : seules les **clefs** (type 84) ne sont plus consommées ; les réponses 197, 4614 et 4615 gardent leur coût.
 - Zaaps : arrivée sur une case praticable proche, qui n'est ni un passage ni une poche isolée ; 114 = utiliser, 44 = sauvegarder.
 

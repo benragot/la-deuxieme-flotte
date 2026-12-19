@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Dofus TemporiX : la Marchande de familiers du Palais des Lacs vend trois nouveaux familiers : Croum du Temps (+1 PA, 100 000 kamas), Dragoune des Lacs (+1 PM et +1 PO, 500 000 kamas) et Fëanor de l'Infini (+1 PA, +1 PM et +1 PO, 1 000 000 kamas). Zip des amis à refaire.
+
 ## v1.11.0 — 2026-12-19
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.

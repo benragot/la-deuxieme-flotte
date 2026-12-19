@@ -168,6 +168,20 @@ EXTRA_ITEM_TEXTS: dict[int, dict] = {  # icône (g) et drapeaux du « Bouclier T
     POTION_ID: {"n": POTION_NAME, "t": 12, "d": "Cette potion téléporte au Palais des Lacs, chez les marchands et le Gardien "
                 "de l'Infini.", "ep": 1, "g": 144, "l": 1, "wd": True, "fm": True, "w": 1, "u": True, "p": 0},
 }
+# Familiers maison vendus par la Marchande de familiers : (numéro, nom, gfx d'un familier du client, prix, effets, texte).
+# PA = 6f (111), PM = 80 (128), PO = 75 (117).
+PETS = [
+    (50003, "Croum du Temps", 15, 100_000, "6f#1#0#0#0d0+1", "+1 PA"),
+    (50004, "Dragoune des Lacs", 48, 500_000, "80#1#0#0#0d0+1,75#1#0#0#0d0+1", "+1 PM et +1 PO"),
+    (50005, "Fëanor de l'Infini", 45, 1_000_000, "6f#1#0#0#0d0+1,80#1#0#0#0d0+1,75#1#0#0#0d0+1", "+1 PA, +1 PM et +1 PO"),
+]
+for _id, _name, _gfx, _price, _fx, _txt in PETS:
+    EXTRA_ITEM_TEXTS[_id] = {"n": _name, "t": 18, "d": f"Un compagnon du Palais des Lacs : {_txt}.", "ep": 1, "g": _gfx,
+                             "l": 1, "wd": True, "fm": True, "w": 10, "c": "PZ=1", "p": _price}
+
+
+def pet_items() -> list:
+    return [Item(i, EXTRA_ITEM_TEXTS[i], [i, 18, n, 1, fx, 10, 0, p, "", ""]) for i, n, _g, p, fx, _t in PETS]
 
 FIRST_NPC_ID = 9101
 FIRST_DIALOG_ID = 99101
@@ -434,6 +448,8 @@ def build_stores(items: dict[int, Item], super_of: dict[int, int], handled: set[
         lst = [it for it in items.values() if it.type in mer["types"]
                and eligible(it, super_of, handled, effect_type, mer["kind"])]
         lst.sort(key=sort_key if mer["kind"] in ("wear", "weapon") else lambda it: (strip_accents(it.name).lower(), it.id))
+        if mer["key"] == "familiers":
+            lst = pet_items() + lst
         stores.append({**mer, "items": lst, "wear": mer["kind"] in ("wear", "weapon")})
     res = [it for it in items.values() if super_of.get(it.type) == RESOURCE_SUPER
            and eligible(it, super_of, handled, effect_type, "resource")]
@@ -532,6 +548,11 @@ def build_merchants_sql(stores: list[dict], looks: dict[int, list], slots: list[
     out.append("INSERT INTO ITEM_TEMPLATE (ITEM_TEMPLATE_ID, ITEM_TYPE, ITEM_NAME, ITEM_LEVEL, ITEM_EFFECTS, WEIGHT, ITEM_SET_ID, "
                f"PRICE, CONDITIONS, WEAPON_INFO) VALUES ({POTION_ID}, 12, {sql(POTION_NAME)}, 1, "
                f"'259#0#{MARKET_MAP:x}#{ARRIVAL_CELL:x}#0d0+0', 1, 0, 0, '', '');")
+    out.append("-- Familiers maison (Marchande de familiers)")
+    for ident, name, _g, price, fx, _t in PETS:
+        out.append(f"DELETE FROM ITEM_TEMPLATE WHERE ITEM_TEMPLATE_ID = {ident};")
+        out.append("INSERT INTO ITEM_TEMPLATE (ITEM_TEMPLATE_ID, ITEM_TYPE, ITEM_NAME, ITEM_LEVEL, ITEM_EFFECTS, WEIGHT, ITEM_SET_ID, "
+                   f"PRICE, CONDITIONS, WEAPON_INFO) VALUES ({ident}, 18, {sql(name)}, 1, '{fx}', 10, 0, {price}, '', '');")
     for n in EXTRA_NPCS:  # PNJ hors boutique
         if "template" not in n:
             out.append(f"-- {n['name']}")
