@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.11.0 — 2026-12-19
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - Icônes de sorts, dans tous les jeux : couleurs nettement plus franches (Eau bleu, Air vert, Feu rouge, Terre ocre, boost et soin jaune) ; les sorts de placement (Bond, Téléportation, Transposition, Attirance, Peur…) gardent leur icône d'origine au lieu du jaune. Zip des amis à refaire.
 
 ## v1.10.2 — 2026-12-19
