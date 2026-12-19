@@ -72,8 +72,10 @@ SELF_HARM_EFFECTS = {5, 6, 77, 82, 84, *range(85, 90), *range(91, 102), 116, 127
 NOT_SELF = 2  # SpellEffectTarget.NOT_SELF
 # Cibles absentes de StarLoco, déduites des effets du client : la Malédiction du Mominotor (dégâts, tuer, puis apparence et
 # -3 PM pendant 2 tours) ne tue que les invocations ; le glyphe du Kaskargo, posé sous ses pieds, l'épargne.
-# Dissolution (Sacrieur, sort de classe donc hors règle auto) vole la vie en croix autour du lanceur, sans lui.
-SPELL_TARGET_FIXES = {823: "2;8;0;2", 946: "2;2;2;2;2", 439: "2"}
+# Sorts de classe lancés sur soi (hors règle auto), d'après leur description dans le client : Dissolution vole la vie
+# autour du Sacrieur, sans lui ; Maladresse de Masse et Fourvoiement ne visent que les ennemis ; Épée Divine épargne
+# le lanceur et ne monte que ses dégâts à lui (1 = pas son équipe, 2 = pas lui, 32 = lui seul).
+SPELL_TARGET_FIXES = {823: "2;8;0;2", 946: "2;2;2;2;2", 439: "2", 54: "1", 68: "1;1;1", 145: "2;32"}
 
 # PA / PM ajoutés par StarLoco à des objets qui n'en donnent pas en Dofus Rétro (fiches solomonk.fr, 14/12 ; autres effets
 # identiques) : {objet: effet retiré}, 6f = +PA, 80 = +PM. Exemplaires déjà possédés : scripts/migrate-db.sh (même liste).
