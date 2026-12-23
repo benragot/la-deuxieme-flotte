@@ -29,6 +29,7 @@ import fr.quatrevieux.araknemu.game.player.inventory.slot.DofusSlot;
 import fr.quatrevieux.araknemu.game.player.inventory.slot.MantleSlot;
 import fr.quatrevieux.araknemu.game.player.inventory.slot.RingSlot;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectMoveRequest;
+import fr.quatrevieux.araknemu.network.game.out.basic.Noop;
 import fr.quatrevieux.araknemu.network.game.out.info.Error;
 import fr.quatrevieux.araknemu.network.game.out.object.AddItemError;
 import org.junit.jupiter.api.BeforeEach;
@@ -153,6 +154,42 @@ class MoveObjectTest extends FightBaseCase {
         assertEquals(39, player.inventory().get(1).item().template().id());
         assertEquals(-1, player.inventory().get(1).position());
         assertEquals(1, player.inventory().get(1).quantity());
+    }
+
+    @Test
+    void refusedItemShouldNotUnequipCurrentOne() throws Exception {
+        dataSet.pushHighLevelItems();
+        InventoryEntry current = gamePlayer().inventory().add(itemService.create(2414), 1, MantleSlot.SLOT_ID);
+        InventoryEntry highLevel = gamePlayer().inventory().add(itemService.create(112414));
+        requestStack.clear();
+
+        handler.handle(session, new ObjectMoveRequest(highLevel.id(), MantleSlot.SLOT_ID, 1));
+        requestStack.assertAll(new AddItemError(AddItemError.Error.TOO_LOW_LEVEL));
+        requestStack.clear();
+
+        // Bad type (weapon on the mantle slot), then bad quantity : only a noop to release the client
+        handler.handle(session, new ObjectMoveRequest(2, MantleSlot.SLOT_ID, 1));
+        requestStack.assertAll(new Noop());
+        requestStack.clear();
+        handler.handle(session, new ObjectMoveRequest(3, 0, 11));
+        requestStack.assertAll(new Noop());
+
+        assertEquals(MantleSlot.SLOT_ID, current.position());
+        assertEquals(current, gamePlayer().inventory().bySlot(MantleSlot.SLOT_ID).get());
+        assertEquals(0, gamePlayer().inventory().get(1).position());
+        assertEquals(1, gamePlayer().inventory().get(2).position());
+        assertEquals(-1, highLevel.position());
+    }
+
+    @Test
+    void sameRingCanReplaceItself() throws Exception {
+        InventoryEntry current = gamePlayer().inventory().add(itemService.create(2419), 1, RingSlot.RING1);
+        InventoryEntry other = gamePlayer().inventory().add(itemService.create(2419), 1);
+
+        handler.handle(session, new ObjectMoveRequest(other.id(), RingSlot.RING1, 1));
+
+        assertEquals(2419, gamePlayer().inventory().bySlot(RingSlot.RING1).get().item().template().id());
+        assertEquals(-1, current.position());
     }
 
     @Test

@@ -169,13 +169,12 @@ public final class GeolocationService {
         }
 
         /**
-         * Create a context from a map
+         * Create a context from a map : same area, but always outdoor first, even from a house
          */
         public static GeolocationContext fromMap(ExplorationMap map) {
             return new GeolocationContext()
                 .superArea(map.subArea().area().superarea())
                 .subArea(map.subArea().id())
-                .indoor(map.indoor())
             ;
         }
     }

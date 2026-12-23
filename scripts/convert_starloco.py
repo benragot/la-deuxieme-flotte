@@ -511,11 +511,20 @@ def load_recovered_keys() -> dict[int, tuple[str, str]]:
     return out
 
 
+def swf_raw(path: Path) -> bytes:
+    raw = path.read_bytes()
+    return raw[:8] + zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw
+
+
+def swf_indoor(path: Path) -> int:
+    """1 = maison ou souterrain : « bOutdoor = false » dans la carte swf du client (même bytecode dans les 9209 cartes)."""
+    m = re.search(rb"bOutdoor\x00.*?\x96\x04\x00\x08\x0b\x05([\x00\x01])\x1d", swf_raw(path), re.S)
+    return int(m is not None and m.group(1) == b"\x00")
+
+
 def swf_map_data(path: Path) -> str | None:
     """Extrait la chaîne mapData du pool de constantes d'une carte swf 1.29 (CWS/FWS)."""
-    raw = path.read_bytes()
-    if raw[:3] == b"CWS":
-        raw = raw[:8] + zlib.decompress(raw[8:])
+    raw = swf_raw(path)
     k = raw.find(b"mapData\x00")
     if k < 0:
         return None
@@ -1063,7 +1072,8 @@ def main() -> int:
         if not good:
             s.fix("places invalides vidées")
             places = "|"
-        maps_rows.append((mid, str(date)[:12], width, height, key or "", plain, places, x, y, sub, 0))
+        maps_rows.append((mid, str(date)[:12], width, height, key or "", plain, places, x, y, sub,
+                          swf_indoor(client_maps[mid][1]) if client_maps else 0))
         team_cells = [{B64_INDEX[t[i]] * 64 + B64_INDEX[t[i + 1]] for i in range(0, len(t), 2)}
                       for t in places.split("|")] if places != "|" else [set(), set()]
         fightable = len(team_cells) == 2 and all(tc & walkable for tc in team_cells)

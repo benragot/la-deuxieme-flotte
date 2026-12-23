@@ -28,11 +28,15 @@ import fr.quatrevieux.araknemu.game.GameBaseCase;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMap;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
+import fr.quatrevieux.araknemu.game.exploration.map.GeolocationService;
 import fr.quatrevieux.araknemu.game.exploration.map.TravelService;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.ExplorationMapCell;
 import fr.quatrevieux.araknemu.network.game.in.basic.AskTravel;
+import fr.quatrevieux.araknemu.network.game.out.basic.TravelStep;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -55,7 +59,7 @@ class TravelTest extends GameBaseCase {
         player = explorationPlayer();
         player.changeCell(279);
         requestStack.clear();
-        handler = new Travel(container.get(TravelService.class), true);
+        handler = new Travel(container.get(TravelService.class), container.get(GeolocationService.class), true);
     }
 
     private AskTravel to(int x, int y) {
@@ -74,29 +78,55 @@ class TravelTest extends GameBaseCase {
     void shouldWalkToTheTriggerOfEachMap() throws Exception {
         final AskTravel packet = to(3, 6);
 
-        handler.handle(session, player, packet);
+        handler.handle(session, packet);
         final Path<ExplorationMapCell> path = receivedPath();
         assertEquals(336, path.target().id());
         assertTrue(path.stream().noneMatch(step -> step.cell().id() == 294));
 
         final ExplorationMap next = container.get(ExplorationMapService.class).load(10540);
         player.changeMap(next, 250);
-        handler.handle(session, player, packet);
+        handler.handle(session, packet);
         assertEquals(280, receivedPath().target().id());
 
         player.changeMap(container.get(ExplorationMapService.class).load(10340), 250);
-        handler.handle(session, player, packet);
+        handler.handle(session, packet);
         requestStack.assertLast("BaGK");
     }
 
     @Test
-    void unreachable() {
-        handler.handle(session, player, to(99, 99));
-        requestStack.assertLast("BaGE");
+    void shouldPreferOutdoorMap() throws Exception {
+        final String cells = String.join("", Collections.nCopies(479, "HhGaeaaaaa"));
+
+        dataSet
+            .pushMap(99001, "", 15, 17, "", cells, "|", new Geolocation(3, 6), 449, true)
+            .pushMap(99002, "", 15, 17, "", cells, "|", new Geolocation(8, 8), 449, true)
+        ;
+        dataSet.pushTrigger(new MapTrigger(99001, 236, 0, "10340,250", ""));
+
+        // In a house at the same position as the outdoor map : not arrived yet
+        player.changeMap(container.get(ExplorationMapService.class).load(99001), 250);
+        handler.handle(session, to(3, 6));
+        assertEquals(236, receivedPath().target().id());
+
+        // Only an indoor map at this position
+        player.changeMap(container.get(ExplorationMapService.class).load(99002), 250);
+        handler.handle(session, to(8, 8));
+        requestStack.assertLast("BaGK");
+    }
+
+    @Test
+    void duringFightShouldNotCloseSession() throws Exception {
+        session.setExploration(null);
+
+        assertErrorPacket(TravelStep.UNREACHABLE, () -> handler.handle(session, new AskTravel(new Geolocation(3, 6), 0)));
+    }
+
+    @Test
+    void unreachable() throws Exception {
+        assertErrorPacket(TravelStep.UNREACHABLE, () -> handler.handle(session, to(99, 99)));
 
         // Same position, but on another super area
-        handler.handle(session, player, new AskTravel(new Geolocation(3, 6), 42));
-        requestStack.assertLast("BaGE");
+        assertErrorPacket(TravelStep.UNREACHABLE, () -> handler.handle(session, new AskTravel(new Geolocation(3, 6), 42)));
     }
 
     @Test

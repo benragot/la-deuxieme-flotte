@@ -21,14 +21,14 @@ package fr.quatrevieux.araknemu.network.game.out.info;
 
 import fr.arakne.utils.value.Interval;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Error message
  */
 public final class Error extends AbstractInformationMessage {
-    private static final Map<Integer, Error> simpleErrorsByCode = new HashMap<>();
+    private static final Map<Integer, Error> simpleErrorsByCode = new ConcurrentHashMap<>();
 
     public Error(Entry... entries) {
         super(Type.ERROR, entries);

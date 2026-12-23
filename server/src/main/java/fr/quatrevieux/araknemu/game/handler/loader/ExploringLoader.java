@@ -77,7 +77,7 @@ public final class ExploringLoader implements Loader {
             new BuyItem(),
             new SellItem(),
             new GoToGeolocation(container.get(GeolocationService.class)),
-            new Travel(container.get(TravelService.class), container.get(GameConfiguration.class).player().travel()),
+            new Travel(container.get(TravelService.class), container.get(GeolocationService.class), container.get(GameConfiguration.class).player().travel()),
         };
     }
 }

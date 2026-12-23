@@ -23,14 +23,18 @@ import fr.quatrevieux.araknemu.game.handler.AbstractPlayingPacketHandler;
 import fr.quatrevieux.araknemu.game.item.inventory.ItemEntry;
 import fr.quatrevieux.araknemu.game.item.inventory.exception.AlreadyEquippedException;
 import fr.quatrevieux.araknemu.game.item.inventory.exception.BadLevelException;
+import fr.quatrevieux.araknemu.game.item.inventory.exception.InventoryException;
 import fr.quatrevieux.araknemu.game.player.GamePlayer;
 import fr.quatrevieux.araknemu.game.player.inventory.InventoryEntry;
 import fr.quatrevieux.araknemu.game.player.inventory.PlayerInventory;
 import fr.quatrevieux.araknemu.game.player.inventory.slot.InventorySlots;
 import fr.quatrevieux.araknemu.network.game.GameSession;
 import fr.quatrevieux.araknemu.network.game.in.object.ObjectMoveRequest;
+import fr.quatrevieux.araknemu.network.game.out.basic.Noop;
 import fr.quatrevieux.araknemu.network.game.out.object.AddItemError;
 import org.checkerframework.common.value.qual.IntRange;
+
+import java.util.Optional;
 
 /**
  * Move an object from the repository
@@ -41,23 +45,30 @@ public final class MoveObject extends AbstractPlayingPacketHandler<ObjectMoveReq
         final PlayerInventory inventory = player.inventory();
         final @IntRange(from = -1, to = InventorySlots.SLOT_MAX) int position = packet.position();
 
-        if (position != ItemEntry.DEFAULT_POSITION) {
-            // Unequip the item from the target position
-            inventory.bySlot(position)
-                .filter(entry -> entry.id() != packet.id())
-                .ifPresent(InventoryEntry::unequip)
-            ;
-        }
-
         try {
-            inventory
-                .get(packet.id())
-                .move(position, packet.quantity())
-            ;
+            final InventoryEntry entry = inventory.get(packet.id());
+
+            if (position != ItemEntry.DEFAULT_POSITION && position != entry.position()) {
+                final Optional<InventoryEntry> current = inventory.bySlot(position);
+
+                if (current.isPresent()) {
+                    if (packet.quantity() > entry.quantity()) {
+                        throw new InventoryException("Invalid quantity given");
+                    }
+
+                    // Check before unequip : a refused item must not remove the current one
+                    inventory.checkReplace(entry.item(), packet.quantity(), position);
+                    current.get().unequip();
+                }
+            }
+
+            entry.move(position, packet.quantity());
         } catch (BadLevelException e) {
             session.send(new AddItemError(AddItemError.Error.TOO_LOW_LEVEL));
         } catch (AlreadyEquippedException e) {
             session.send(new AddItemError(AddItemError.Error.ALREADY_EQUIPED));
+        } catch (InventoryException e) {
+            session.send(new Noop()); // The client waits for an answer
         }
     }
 

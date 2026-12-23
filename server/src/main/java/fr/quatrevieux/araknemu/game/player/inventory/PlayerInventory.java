@@ -138,6 +138,28 @@ public final class PlayerInventory implements Inventory<InventoryEntry>, Dispatc
     }
 
     /**
+     * Check that an item can take the place of the current item of a slot, without changing the inventory
+     *
+     * @param item The new item
+     * @param quantity The quantity to set
+     * @param slotId The slot to fill
+     *
+     * @throws InventoryException When the slot would refuse the item, even if empty
+     */
+    public void checkReplace(Item item, int quantity, @IntRange(from = 0, to = InventorySlots.SLOT_MAX) int slotId) throws InventoryException {
+        final InventorySlot slot = slots.get(slotId);
+        final Optional<InventoryEntry> current = slot.entry();
+
+        slot.uncheckedSet(null);
+
+        try {
+            slot.check(item, quantity);
+        } finally {
+            slot.uncheckedSet(current.orElse(null));
+        }
+    }
+
+    /**
      * Get the player accessories
      */
     public Accessories accessories() {

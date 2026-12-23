@@ -83,6 +83,8 @@ paths:
 - Une carte n'est gardée que si `client/data/maps/{id}_{date}X.swf` existe ; date et `mapData` viennent du
   client, déchiffrées par la clé StarLoco puis par `data/map-keys-recovered.csv`. Sinon : écartée (elle
   s'afficherait en noir). Lancer la conversion **après** installation du client.
+- `maps.INDOOR` (maison, souterrain) = `bOutdoor` faux dans la carte swf du client (`swf_indoor`) ; la carte du dessus a souvent la même
+  position : voyage et téléportation par la carte du monde préfèrent l'extérieur (`GeolocationService`).
 - Crypto 1.29 : clé = urlunquote(hex) ; offset = 2 × (Σ ord(c) % 16 mod 16) ;
   `plain[i] = cipher[i] XOR key[(i/2 + offset) % L]` puis urlunquote ; contrôle par checksum.
 - Cellules : nb = w·h + (w−1)(h−1) ; `active = (d0 & 32) >> 5`, `movement = (d2 & 56) >> 3` ;
