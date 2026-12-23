@@ -2,15 +2,20 @@ name: sonde-visee
 on: {push: {branches: [claude/sonde-visee]}}
 permissions: {contents: read}
 jobs:
-  linux:
-    strategy: {fail-fast: false, matrix: {jeu: [jeu.swf, loader.swf], code: [avant, apres]}}
+  client:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
+    defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v5
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool >/dev/null
-          mkdir -p jeu/client; cp mods/client/launcher/* jeu/; cp sonde/${{ matrix.code }}.swf jeu/client/loader.swf; cp sonde/icone.swf jeu/client/
-          Xvfb :9 -screen 0 1280x1024x24 2>/dev/null & sleep 2; export DISPLAY=:9
-          sh jeu/jouer.sh --installer; python3 sonde/rightclick.py jeu/client/loader.swf jeu/client/jeu.swf
-          python3 scripts/test-launcher.py visee jeu/lecteur/flashplayer "$PWD/jeu/client/${{ matrix.jeu }}"
+          mkdir -p "jeu été/client"; cp mods/client/launcher/* "jeu été/"; touch "jeu été/client/loader.swf"; sh "jeu été/jouer.sh" --installer
+      - name: Visée en combat, vrais clics sur les cases occupées, avec et sans jeu.swf
+        if: runner.os == 'Linux'
+        run: |
+          Xvfb :7 2>/dev/null & sleep 2; export DISPLAY=:7; pkill flashplayer || true
+          mkdir -p visee; cp scripts/test-data/visee.swf visee/loader.swf; cp scripts/test-data/icone.swf visee/
+          python3 scripts/patch-client-rightclick.py visee/loader.swf visee/jeu.swf
+          echo "$PWD/visee/" > ~/.macromedia/Flash_Player/#Security/FlashPlayerTrust/visee.cfg
+          for swf in jeu loader; do python3 scripts/test-launcher.py visee "jeu été/lecteur/flashplayer" "$PWD/visee/$swf.swf"; done
