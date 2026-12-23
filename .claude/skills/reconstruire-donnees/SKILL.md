@@ -37,6 +37,9 @@ make smoke             # boot + login, échoue sur ERROR/FATAL
 ```
 Vérifier les `COUNT(*)` affichés par `reset-db.sh` par rapport au rapport.
 
+Correction commune (convertisseur, `mods/sql`) : vérifier dans **chaque** jeu, sur une base de test par jeu si le serveur de l'humain tourne
+(`CLAUDE.md`). `reload-data` ne recharge que la base du jeu actif : le lancer pour chacun (`FLAVOR=<jeu> make reload-data`).
+
 ## 5. Clés de cartes (rare)
 Uniquement si de nouvelles cartes client manquent de clé :
 `python3 scripts/recover_map_keys.py` (sans `-I`, ~15 min, en arrière-plan ; `--only 1234,5678` pour cibler, les autres lignes du CSV sont gardées ;

@@ -1,6 +1,6 @@
 ---
 name: jalon
-description: Clore un jalon de La Deuxième Flotte — vérifier (build, tests ciblés, smoke boot/login/jeu), contrôler que rien d'ignoré n'est commité, faire un commit Conventional Commits, mettre à jour la règle ou la doc concernée, fusionner et pousser `main`, puis s'arrêter avec une check-list de test manuel pour l'humain. À utiliser quand un jalon, un mod ou un correctif est terminé et doit être commité.
+description: Clore un jalon de La Deuxième Flotte — vérifier (build, tests ciblés, smoke boot/login/jeu), contrôler que rien d'ignoré n'est commité, faire un commit Conventional Commits, mettre à jour la règle ou la doc concernée, fusionner et pousser `main`, mettre à jour le serveur en ligne et le zip des amis si besoin, puis s'arrêter avec une check-list de test manuel pour l'humain. À utiliser quand un jalon, un mod ou un correctif est terminé et doit être commité.
 ---
 
 # Clore un jalon
@@ -49,11 +49,15 @@ Puis, sans demander (`.claude/rules/01-fin-de-jalon-autonome.md`) : fusionner da
 `git push origin main --follow-tags` (le tag crée la page de la version sur GitHub). Exception : un mod gameplay attend la
 validation en jeu de l'humain **avant** la fusion et la version.
 
-## 5. S'arrêter et rendre la main
+## 5. Mettre en ligne si besoin
+Toujours vérifier, sans demander : `.claude/rules/03-portee-et-mise-en-ligne.md`, section 2 (version et jeu en ligne, déploiement, zip).
+
+## 6. S'arrêter et rendre la main
 Message à l'humain (en français) :
 - ce qui est fait et **comment c'est vérifié** (sortie des tests/smoke, chiffres) ;
 - ce qui **n'est pas** vérifiable sans client graphique ;
-- l'état de `main` en une phrase (« `main` contient X ; rien en attente »), avec la version publiée et si le zip des amis est à refaire ;
+- l'état de `main` en une phrase (« `main` contient X ; rien en attente »), avec la version publiée ;
+- les trois lignes **Jeux**, **Serveur en ligne**, **Zip des amis** (même règle, section 3) ;
 - **en dernier, toujours**, une section « Comment tester » : étapes numérotées avec les commandes exactes
   (`make run` depuis le dossier du projet, compte `test`/`test`), carte/PNJ/monstre précis, gestes (clics,
   touches), résultat attendu, et comment revenir en arrière (cf. `.claude/rules/00-methode.md`) ;

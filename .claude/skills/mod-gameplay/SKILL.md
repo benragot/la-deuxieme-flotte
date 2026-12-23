@@ -21,8 +21,8 @@ paquets sortants qui l'envoient au client). Appliquer le mod **à un seul endroi
 2. Injection jusqu'au point d'application ; conserver les anciennes signatures en délégation avec la valeur neutre.
 3. `server/config.ini.example` (+ copie locale `server/config.ini`) : `cle = ${VAR:-1.0}`, sans guillemets.
 4. Valeur du mod, selon sa nature (`.claude/rules/confort-partage.md`) :
-   - **confort** (vaut pour tous les jeux) → `mods/server/mods.env`, une seule fois ;
-   - **règle, équilibrage ou contenu d'un jeu** → `flavors/<jeu>/flavor.env`, avec l'étiquette `[jeu]` en commentaire.
+   - **confort, ou règle demandée sans la limiter à un jeu** (vaut pour tous les jeux) → `mods/server/mods.env`, une seule fois ;
+   - **règle, équilibrage ou contenu propre à un jeu** → `flavors/<jeu>/flavor.env`, avec l'étiquette `[jeu]` en commentaire.
    L'export vers le serveur est automatique (`export_server_options` de `scripts/env.sh`, ligne `Rates :` au démarrage).
 5. `make check-confort` : échoue si un réglage d'un jeu n'est pas classé.
 
