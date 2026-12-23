@@ -170,5 +170,6 @@ _config:
 
 _db:
 	@mariadb -N $(DB_NAME) -e 'SELECT 1 FROM maps LIMIT 1' >/dev/null 2>&1 || { echo "Base $(DB_NAME) absente : création…"; ./scripts/reset-db.sh; }
+	@bash -c 'source scripts/env.sh && warn_old_data'
 
 endif

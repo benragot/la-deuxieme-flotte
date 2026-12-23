@@ -39,6 +39,24 @@ export_server_options() {
     done
 }
 
+# Empreinte des sources des données de jeu : notée dans la base par reset-db.sh (commentaire de la table maps), comparée au lancement.
+# Le contenu, pas les dates : git les change à chaque mise à jour.
+data_sources_id() {
+    (cd "$ROOT"; find mods/sql "flavors/$FLAVOR/sql" scripts/convert_starloco.py server/resources/db data -type f ! -name '.*' 2>/dev/null || true) \
+        | LC_ALL=C sort | (cd "$ROOT"; xargs cat) | cksum | tr ' ' -
+}
+warn_old_data() {
+    local loaded
+    loaded="$(mariadb -N -e "SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$DB_NAME' AND TABLE_NAME = 'maps'")" || return 0
+    [[ "$loaded" == "$(data_sources_id)" ]] || cat <<TXT
+
+ATTENTION : les données de jeu de « $FLAVOR » (objets, marchands, sorts, cartes…) ne sont pas à jour : des nouveautés peuvent manquer.
+Ferme le client, puis recharge-les avec cette commande (personnages gardés) :
+  cd $ROOT && make stop && FLAVOR=$FLAVOR make reload-data
+
+TXT
+}
+
 # Version du projet (CHANGELOG.md) : tag git le plus proche (« v1.2.0-3-gabc1234 » = 3 commits après v1.2.0, « -dirty » = modifié),
 # ou fichier VERSION posé par deploy-server.sh sur le serveur en ligne, qui n'a pas git.
 project_version() {

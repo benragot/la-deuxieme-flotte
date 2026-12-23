@@ -23,6 +23,8 @@ paths:
   `protocole-scripts.md`. `CLAUDE.md` seulement si **toutes** les sessions s'en servent.
 - `start-server.sh` appelle `sync-config.sh` (toute clé de `config.ini.example` absente de `config.ini` est insérée **dans sa section**,
   jamais écrasée : en fin de fichier elle tombait dans `[admin]` et le serveur l'ignorait) et `migrate-db.sh` (idempotent).
+- Données de jeu périmées : `reset-db.sh` note l'empreinte des sources (`data_sources_id`, `env.sh`) dans le commentaire de la table `maps` ;
+  `make start` et `make <jeu>` avertissent si elle diffère (`warn_old_data`), sans rien recharger. Nouvelle source de données : l'y ajouter.
 - `start-client.sh` vide le cache de langue, commun à tous les jeux, quand le client est fermé.
 - `scripts/server-linux.sh`, `env.sh`, `start-server.sh`, `reset-db.sh`, `migrate-db.sh` tournent aussi sous Linux (serveur en ligne, `docs/en-ligne.md`) :
   pas de `sed -i ''`, `cp -c`, `open` dans ces fichiers. Archive faite sur le Mac : `COPYFILE_DISABLE=1`, sinon des `._x.sql` sont exécutés.

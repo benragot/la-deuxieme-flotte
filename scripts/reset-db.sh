@@ -76,6 +76,8 @@ done
 echo "==> Mise à niveau (tables et état des quêtes)"
 "$ROOT/scripts/migrate-db.sh"
 
+mariadb "$DB_NAME" -e "ALTER TABLE maps COMMENT = '$(data_sources_id)'"   # lu par warn_old_data (env.sh) au lancement
+
 if [[ $KEEP_PLAYERS == 0 && -n "$TEST_USER" ]]; then
 echo "==> Compte de test '$TEST_USER'"
 mariadb "$DB_NAME" <<SQL
