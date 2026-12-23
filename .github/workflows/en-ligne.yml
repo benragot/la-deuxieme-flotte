@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-24.04, macos-latest, windows-latest]}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 10
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v5
@@ -61,14 +61,6 @@ jobs:
           sh "jeu été/jouer.sh" --installer
           python3 scripts/test-launcher.py attend oui & sleep 1; sh "jeu été/jouer.sh"; wait $!
           pkill flashplayer; "jeu été/lecteur/flashplayer" "$PWD/interdit/loader.swf" & python3 scripts/test-launcher.py attend non
-          # Clic droit dans jeu.swf : pas de menu, le jeu (ici la sonde AS2) le reçoit avec la position de la souris
-          pkill flashplayer; cp scripts/test-data/sonde.swf "jeu été/client/loader.swf"
-          python3 scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"
-          python3 scripts/test-launcher.py journal 20 > sonde.txt & P=$!; sleep 1
-          "jeu été/lecteur/flashplayer" "$PWD/jeu été/client/jeu.swf" & F=$!; sleep 5
-          W=$(xdotool search --pid $F | tail -1); xdotool windowfocus $W || true; eval "$(xdotool getwindowgeometry --shell $W)"
-          xdotool mousemove $((X + 400)) $((Y + HEIGHT - 256)) sleep 0.3 click 3 sleep 1 type ab
-          wait $P; cat sonde.txt; grep -q "droit=400,300" sonde.txt; grep -q "touche=66" sonde.txt; grep -q "so=" sonde.txt
       - name: Mac
         if: runner.os == 'macOS'
         run: |
@@ -79,3 +71,43 @@ jobs:
         run: |
           (cd "jeu été"; cmd //c "Jouer.bat -Installer" < /dev/null)
           python scripts/test-launcher.py attend oui & P=$!; sleep 2; (cd "jeu été"; cmd //c Jouer.bat < /dev/null); wait $P
+      - name: Vrai lecteur, avec et sans jeu.swf (images chargées, clic droit et gauche sur une case de sort)
+        run: |
+          PY=$(command -v python3 || command -v python); [ "$RUNNER_OS" != Linux ] || { Xvfb :8 2>/dev/null & sleep 2; export DISPLAY=:8; }
+          cp scripts/test-data/icone.swf "jeu été/client/"; # icone8 : version 8, comme core.swf qui contient l'interface
+          $PY -c "d = bytearray(open('scripts/test-data/icone.swf', 'rb').read()); d[3] = 8; open('jeu été/client/icone8.swf', 'wb').write(d)"
+          cp scripts/test-data/sonde.swf "jeu été/client/loader.swf"
+          [ "$RUNNER_OS" != macOS ] || swiftc -suppress-warnings -o clic scripts/test-data/clic.swift
+          clic() {   # x y droit|gauche|touche, dans le jeu
+            case "$RUNNER_OS" in
+            macOS) ./clic $1 $2 $3 ;;
+            Windows) powershell -ExecutionPolicy Bypass -File scripts/test-data/clic.ps1 $1 $2 $3 ;;
+            *) eval "$(xdotool getwindowgeometry --shell $(xdotool search --onlyvisible --name . | tail -1))"
+               xdotool mousemove $((X + $1)) $((Y + HEIGHT - 556 + $2)) sleep 0.7
+               case $3 in droit) xdotool click 3 ;; gauche) xdotool click 1 ;; *) xdotool type a ;; esac ;;
+            esac; sleep 0.4
+          }
+          for mode in avec sans; do
+            if [ $mode = avec ]; then $PY scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"; else rm "jeu été/client/jeu.swf"; fi
+            pkill -i flash || taskkill //F //IM flashplayer.exe || true; sleep 2
+            $PY scripts/test-launcher.py journal 30 > $mode.txt & P=$!; sleep 2
+            (cd "jeu été"; if [ "$RUNNER_OS" = Windows ]; then cmd //c Jouer.bat < /dev/null; else sh jouer.sh; fi)
+            for k in $(seq 15); do ! grep -q "API charge2 taille" $mode.txt || break; sleep 1; done   # la case de sort est prête
+            clic 530 330 droit
+            if [ $mode = avec ]; then
+              clic 530 330 gauche; clic 530 330 touche; clic 230 330 gauche; clic 530 330 gauche; clic 530 330 droit
+            fi
+            wait $P; cat $mode.txt
+            for clip in icone rechargee; do
+              grep -q "$clip V=1 bords=-20,-10,40,50 position=250,200 couleur=0.5,1 clic=true,false" $mode.txt
+              grep -q "$clip large=60 parent=80,90 cles=V chemin=true nom=1 enfant=movieclip" $mode.txt
+            done
+            for ok in focus=true serie=60 carte4=1; do grep -q "$ok" $mode.txt; done
+            n=$(grep -c "sort sur soi, case 7" $mode.txt || true); d=$(grep -c "clic droit (jeu.swf) : boost" $mode.txt || true)
+            if [ $mode = avec ]; then   # deux clics droits sans menu, deux clics gauches rejoués, le clavier et les autres boutons marchent
+              [ "$n $d $(grep -c "sort vise" $mode.txt) $(grep -c "gauche=autre" $mode.txt)" = "2 2 2 1" ]; grep -q "touche=65" $mode.txt
+              if grep -q "gauche=fond" $mode.txt; then exit 1; fi
+            else [ $n = 1 ]; grep -q "clic droit (menu) : boost" $mode.txt; fi
+            grep -q "absente=URLNotFound" $mode.txt; if grep -q supprimee $mode.txt; then exit 1; fi
+          done
+          for mode in avec sans; do grep -ao "API .*" $mode.txt > $mode.api; [ $(grep -c . $mode.api) = 10 ]; done; diff avec.api sans.api

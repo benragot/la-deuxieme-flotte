@@ -95,11 +95,17 @@ Leçons :
   (`22-fight-turn-safe.as`, tampon du chat vidé à chaque `GTF/GTM/GTS`) et attente serveur (`serveur-java.md`, « Tours de combat »).
 - File d'actions (`26-fight-queue.as`) : `Pathfinding.pathFind` renvoie un chemin **sans** la case de départ (longueur = PM). Un `GA;0`
   (refus du serveur) libère le client natif (`onActions` finit par `GameActionsManager.end`, vérifié avec son vrai code), mais la file doit être vidée. Une doublure de test doit copier la longueur du chemin.
-- **Lanceur `jeu.swf` désactivé (15/12/2026)** : jeu chargé dedans = icônes d'objets décalées dans leurs cases, sorts grisés en combat
-  malgré les PA (prouvé en jeu : tout redevient normal sans lui). Ne pas le réactiver sans test en jeu de l'inventaire et d'un combat.
-  Ce qui suit décrit le lanceur. Clic droit sans menu : le jeu est ouvert par `jeu.swf` (AS3, `patch-client-rightclick.py`, prouvé par la sonde `scripts/test-data/sonde.as` sur
+- **Lanceur `jeu.swf`** : retiré le 15/12/2026 (icônes décalées, sorts grisés), remis le 23/12 une fois la cause mesurée. Dedans, un clip
+  rempli par `MovieClipLoader.loadClip` perd `getBounds`, `localToGlobal` et `Color` (pas avec `loadMovie`), et `hitTest(x, y)` lit le repère de
+  la fenêtre au lieu de `_root`. `00-core.as` répare les deux pour tout le client ; contrôle sur les trois systèmes : `en-ligne.yml`.
+  `loadMovie` retrouve un clip par son chemin : deux clips de même nom (`ServersManager`, un par carte) = seul le premier se remplit, d'où le
+  renommage. Après toute modification de ce bloc : `test-launcher.py sonde-swf` (la sonde contient ce code compilé), puis relancer `en-ligne.yml`.
+  **Un clic droit sur un bouton AS2** (clip avec `onRelease`, donc toute case de sort) n'envoie aucun événement à l'AS3 et ouvre le menu (mesuré le
+  23/12, Mac et Linux) : `27-self-cast.as` fait passer `Loader.mouseChildren` à faux tant que la souris est sur une case de sort et rejoue ses gestes.
+  Une sonde de clic doit viser un vrai bouton, dans un fichier de version 8 comme `core.swf`, jamais une zone vide.
+  Clic droit sans menu : le jeu est ouvert par `jeu.swf` (AS3, `patch-client-rightclick.py`, prouvé par la sonde `scripts/test-data/sonde.as` sur
   Linux, Windows et Mac). Dedans, le jeu n'est plus `_level0` : `00-core.as` recrée le nom (`_global._level0`) et la file de
-  `QueueEmbedMovieClip`, créée avant les mods ; un chemin texte `"_level0.x"` (eval) reste faux. Clavier, souris, `Stage`, `fscommand("quit")`
+  `QueueEmbedMovieClip`, créée avant les mods ; `instance1`/`instance2` rendent justes les chemins relus par eval (`Selection.getFocus`). Clavier, souris, `Stage`, `fscommand("quit")`
   et sauvegardes (`SharedObject`, même dossier qu'avant malgré `?rc=` dans l'adresse) marchent comme avant.
 - Repère des clips `OverHead` / `Points` = celui de `gfx.container` (échelle = zoom de la carte), pas celui de la fenêtre.
 - Prix, sorts, plages de jets, textes d'objets : le client affiche **ses** données de langue, pas celles du serveur. Toute valeur
@@ -108,8 +114,7 @@ Leçons :
 - Écran large (`MOD_WIDESCREEN`) : scène `noScale`, `_root` mis à l'échelle (hauteur remplie) et décalé de la largeur
   de colonne restante (variable selon la fenêtre) ; tout code natif qui place un clip dans `_root` avec `localToGlobal`
   sans `globalToLocal` est décalé (corrigé : ComboBox ; restent : `Gapi#showFixedTooltip`, `TipsManager#point*`). Mais
-  `hitTest(_root._xmouse, _root._ymouse, true)` (carte du monde, minimap) est juste hors du lanceur jeu.swf : ne pas le convertir
-  (fait le 15/12 pour le lanceur, double-clic de téléportation cassé une fois le lanceur retiré) ; un élément ajouté
+  `hitTest(_root._xmouse, _root._ymouse, true)` (carte du monde, minimap) est juste (dans le lanceur, `00-core.as` convertit déjà) : ne pas le convertir ailleurs ; un élément ajouté
   dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
   sort de 0-742 : le mod masque sa partie gauche.
 

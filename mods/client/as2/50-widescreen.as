@@ -150,8 +150,7 @@ _global.LDDF.register("widescreen", function(loader)
       return W.origTimelineRelease.apply(this, arguments);
    };
 
-   // Carte du monde et minimap : pas de hitTest de remplacement. Hors du lanceur jeu.swf, hitTest(x, y, true) lit déjà x, y dans le
-   // repère de _root (code natif juste, double-clic BaM vu le 15/12 à 08:11) ; la conversion de 7f674d9 n'était juste que dans le lanceur.
+   // Carte du monde et minimap : hitTest(x, y, true) lit x, y dans le repère de _root, rien à convertir (00-core.as s'en charge dans jeu.swf).
 
    // --- Barre de raccourcis en plus : grille 3x3 fixe en combat, cachée hors combat ---
    var B = _global.dofus.graphics.gapi.ui.Banner.prototype;

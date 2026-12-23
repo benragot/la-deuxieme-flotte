@@ -2,7 +2,9 @@
 // Combat : clic droit ou Maj + clic gauche sur un sort de la barre = lancé sur soi (sans viser).
 // AS2 n'a pas d'événement « clic droit » et ne peut pas retirer le menu du lecteur. Le jeu est donc ouvert par jeu.swf
 // (AS3, scripts/patch-client-rightclick.py) : il retire le menu et prévient ce code par une LocalConnection dont il donne le nom dans l'adresse du jeu (_root.rc).
-// Jeu ouvert sans jeu.swf : le menu s'ouvre et ContextMenu.onSelect lance quand même le sort.
+// Le lecteur ne prévient pas jeu.swf d'un clic droit fait sur un bouton AS2, et une case de sort en est un : tant que la souris est sur
+// une case, jeu.swf rend le jeu insensible à la souris (S.mute) et ce code rejoue les gestes natifs de la case (S.tick).
+// Secours, avec ou sans jeu.swf : si le menu s'ouvre quand même, ContextMenu.onSelect lance le sort.
 // Passe par la visée et le clic natifs (ou la file de 26-fight-queue.as) : mêmes contrôles qu'un lancer normal.
 _global.LDDF.register("self-cast", function(loader)
 {
@@ -48,56 +50,132 @@ _global.LDDF.register("self-cast", function(loader)
       }
       return _global.LDDF.selfCast.origClick.apply(this, arguments);
    };
-   S.onMenu = function(obj, menu)
+   // Case de sort remplie sous la souris
+   S.slot = function()
    {
-      var S = _global.LDDF.selfCast;
       var ms = _global.API.ui.getUIComponent("Banner")._msShortcuts;
+      if (!_global.API.datacenter.Game.isRunning || ms.currentTab != "Spells")
+      {
+         return undefined;
+      }
       var i = 1;
       while (i < 24)
       {
-         // obj = la case elle-même ou un de ses clips
          var ctr = ms["_ctr" + i];
-         if (ctr != undefined && (obj == ctr || String(obj).indexOf(String(ctr) + ".") == 0))
+         if (ctr != undefined && ctr._visible && ctr.contentData != undefined && ctr.hitTest(_root._xmouse, _root._ymouse, false))
          {
-            S.cast(ms, ctr);
-            return undefined;
+            return ctr;
          }
          i++;
       }
    };
-   // Clic droit venu de jeu.swf : la case de sort sous la souris
-   S.lc = new LocalConnection();
-   S.lc.rc = function()
+   S.rightClick = function(from)
    {
-      var ms = _global.API.ui.getUIComponent("Banner")._msShortcuts;
-      var p = {x:_root._xmouse, y:_root._ymouse};
-      _root.localToGlobal(p);
-      var i = 1;
-      while (i < 24)
+      var ctr = this.slot();
+      _global.LDDF.log.push("clic droit (" + from + ") : " + (ctr == undefined ? "hors des sorts" : ctr.contentData.name));
+      if (ctr != undefined)
       {
-         var ctr = ms["_ctr" + i];
-         if (ctr != undefined && ctr._visible && ctr.hitTest(p.x, p.y, false))
-         {
-            _global.LDDF.selfCast.cast(ms, ctr);
-            return undefined;
-         }
-         i++;
+         this.cast(_global.API.ui.getUIComponent("Banner")._msShortcuts, ctr);
       }
+   };
+   S.onMenu = function()
+   {
+      _global.LDDF.selfCast.rightClick("menu");
+   };
+   S.mute = function(on)
+   {
+      this.out.send(_root.rc + "m", "souris", !on);
+   };
+   // À chaque image, jeu ouvert par jeu.swf
+   S.tick = function()
+   {
+      var ctr = this.on;
+      if (ctr == undefined)
+      {
+         ctr = this.slot();
+         // Surbrillance = la case a reçu la souris elle-même : aucune fenêtre ne la couvre
+         if (ctr != undefined && ctr._mcHighlight._visible && !this.pressed)
+         {
+            this.on = ctr;
+            this.down = this.up = false;
+            this.mute(true);
+         }
+         return undefined;
+      }
+      var mi = ctr._mcInteraction;
+      if (this.up)
+      {
+         this.up = false;
+         // Le lecteur n'a pas transmis le clic (cas normal une fois le jeu insensible)
+         if (ctr._nLastClickTime == this.lastClick)
+         {
+            mi.onRelease();
+         }
+      }
+      if (this.slot() != ctr)
+      {
+         this.on = undefined;
+         this.mute(false);
+         if (this.down)
+         {
+            this.down = false;
+            mi.onPress();
+            mi.onDragOut();
+         }
+         else
+         {
+            mi.onRollOut();
+         }
+      }
+      else if (!ctr._mcHighlight._visible)
+      {
+         mi.onRollOver();
+      }
+   };
+   S.onMouseDown = function()
+   {
+      this.pressed = true;
+      if (this.on != undefined)
+      {
+         this.down = true;
+         this.lastClick = this.on._nLastClickTime;
+      }
+   };
+   S.onMouseUp = function()
+   {
+      this.pressed = false;
+      this.up = this.down;
+      this.down = false;
    };
    if (_root.rc != undefined)
    {
+      S.lc = new LocalConnection();
+      S.lc.rc = function()
+      {
+         _global.LDDF.selfCast.rightClick("jeu.swf");
+      };
       S.lc.connect(_root.rc);
+      S.out = new LocalConnection();
+      Mouse.addListener(S);
    }
    // La barre déplaçable recrée ses cases : menu posé dès qu'il manque
    S.next = 0;
    _global.LDDF.addTicker("self-cast", function()
    {
       var S = _global.LDDF.selfCast;
+      if (S.out != undefined)
+      {
+         S.tick();
+      }
       if (getTimer() < S.next)
       {
          return undefined;
       }
       S.next = getTimer() + 500;
+      if (S.out != undefined)
+      {
+         S.mute(S.on != undefined);   // répété : un message perdu ne doit pas laisser le jeu insensible
+      }
       var ms = _global.API.ui.getUIComponent("Banner")._msShortcuts;
       var i = 1;
       while (i < 24)

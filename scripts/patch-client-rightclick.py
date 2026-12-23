@@ -5,7 +5,8 @@ Le menu du lecteur Flash (clic droit) ne peut pas être supprimé en AS2. En AS3
 « rightClick » sur la scène le supprime. Ce lanceur l'écoute, puis prévient le jeu par LocalConnection « _lddf_rc » (méthode
 « rc ») ; le mod 27-self-cast.as regarde alors ce qui est sous la souris. Le nom de la LocalConnection est tiré au hasard
 (« _lddf_rc0.123… ») et passé au jeu dans l'adresse (loader.swf?rc=…, variable _root.rc) : deux fenêtres ouvertes ne se
-volent pas leurs clics. Le jeu n'utilise son adresse que pour en déduire son dossier.
+volent pas leurs clics. Un clic droit sur un bouton AS2 n'arrive jamais ici et ouvre le menu, sauf si le jeu est rendu insensible à la
+souris (Loader.mouseChildren) : le jeu le demande par « <nom>m », méthode « souris », tant que la souris est sur une case de sort. Le jeu n'utilise son adresse que pour en déduire son dossier.
 Le compilateur AS3 d'Adobe n'étant pas disponible, le bytecode (ABC) est écrit ici directement.
 
   python3 -I scripts/patch-client-rightclick.py <loader.swf> <jeu.swf>    dimensions, cadence et fond copiés de loader.swf
@@ -70,7 +71,8 @@ def abc():
              "InteractiveObject": "flash.display", "DisplayObjectContainer": "flash.display"}
     cls = {k: Q(v, k) for k, v in flash.items()}
     main, on_rc = Q("", "LddfMain"), Q("", "onRightClick")
-    prop = {k: Q("", k) for k in ("stage", "addEventListener", "addChild", "load", "send", "random", "rcName")}
+    prop = {k: Q("", k) for k in ("stage", "addEventListener", "addChild", "load", "send", "random", "rcName", "loader", "mouseChildren", "receiver", "client",
+                                "connect", "souris")}
     rc_event, url, lc_name = p.string("rightClick"), p.string("loader.swf?rc="), p.string("_lddf_rc")
     rc_method = p.string("rc")
 
@@ -78,8 +80,8 @@ def abc():
         return bytes([code]) + b"".join(u30(a) for a in args)
 
     getlocal0, getlocal1, pushscope, returnvoid, popscope = b"\xd0", b"\xd1", b"\x30", b"\x47", b"\x1d"
-    # Méthodes : 0 initialisation du script, 1 constructeur de classe, 2 constructeur d'instance, 3 onRightClick(event)
-    methods = [(0, b""), (0, b""), (0, b""), (1, b"")]
+    # Méthodes : 0 initialisation du script, 1 constructeur de classe, 2 constructeur d'instance, 3 onRightClick(event), 4 souris(active)
+    methods = [(0, b""), (0, b""), (0, b""), (1, b""), (1, b"")]
     bodies = []
     script = (getlocal0 + pushscope + op(0x65, 0)            # getscopeobject 0
               + b"".join(op(0x60, cls[c]) + pushscope for c in ("Object", "EventDispatcher", "DisplayObject",
@@ -95,18 +97,26 @@ def abc():
             + getlocal0 + op(0x66, on_rc) + op(0x4f, prop["addEventListener"], 2)
             + op(0x5d, cls["Loader"]) + op(0x4a, cls["Loader"], 0) + b"\xd5"      # var l = new Loader()
             + getlocal0 + getlocal1 + op(0x4f, prop["addChild"], 1)               # addChild(l)
+            + getlocal0 + getlocal1 + op(0x61, prop["loader"])                    # loader = l
+            + getlocal0 + op(0x5d, cls["LocalConnection"]) + op(0x4a, cls["LocalConnection"], 0) + op(0x61, prop["receiver"])
+            + getlocal0 + op(0x66, prop["receiver"]) + getlocal0 + op(0x61, prop["client"])   # receiver.client = this
+            + getlocal0 + op(0x66, prop["receiver"]) + getlocal0 + op(0x66, prop["rcName"]) + op(0x2c, p.string("m")) + b"\xa0"
+            + op(0x4f, prop["connect"], 1)                                        # receiver.connect(rcName + "m")
             + getlocal1 + op(0x5d, cls["URLRequest"]) + op(0x2c, url) + getlocal0 + op(0x66, prop["rcName"]) + b"\xa0"
             + op(0x4a, cls["URLRequest"], 1) + op(0x4f, prop["load"], 1) + returnvoid)   # l.load(new URLRequest("loader.swf?rc=" + rcName))
     bodies.append((2, 4, 2, 9, 10, ctor))
     handler = (getlocal0 + pushscope + op(0x5d, cls["LocalConnection"]) + op(0x4a, cls["LocalConnection"], 0)
                + getlocal0 + op(0x66, prop["rcName"]) + op(0x2c, rc_method) + op(0x4f, prop["send"], 2) + returnvoid)
     bodies.append((3, 3, 2, 9, 10, handler))
+    bodies.append((4, 2, 2, 9, 10, getlocal0 + pushscope + getlocal0 + op(0x66, prop["loader"]) + getlocal1
+                   + op(0x61, prop["mouseChildren"]) + returnvoid))              # loader.mouseChildren = active
 
     out = struct.pack("<HH", 16, 46) + p.encode()
     out += u30(len(methods)) + b"".join(u30(n) + u30(0) + u30(0) * n + u30(0) + b"\0" for n, _ in methods)
     out += u30(0)   # métadonnées
-    out += u30(1)   # une classe : LddfMain extends Sprite, méthode onRightClick
-    out += u30(main) + u30(cls["Sprite"]) + b"\x00" + u30(0) + u30(2) + u30(1) + u30(on_rc) + b"\x01" + u30(0) + u30(3)
+    out += u30(1)   # une classe : LddfMain extends Sprite, méthodes onRightClick et souris
+    out += u30(main) + u30(cls["Sprite"]) + b"\x00" + u30(0) + u30(2) + u30(2) + u30(on_rc) + b"\x01" + u30(0) + u30(3)
+    out += u30(prop["souris"]) + b"\x01" + u30(0) + u30(4)
     out += u30(1) + u30(0)                                      # class_info : cinit, pas de trait
     out += u30(1) + u30(0) + u30(1) + u30(main) + b"\x04" + u30(1) + u30(0)   # script : trait classe LddfMain
     out += u30(len(bodies))

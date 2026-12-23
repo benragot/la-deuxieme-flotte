@@ -9,10 +9,133 @@
 // registres) ; tout état partagé passe par _global.LDDF.
 // Ouvert par jeu.swf (scripts/patch-client-rightclick.py, qui retire le menu du clic droit), le jeu n'est plus _level0 : le nom
 // disparaît. Le client l'utilise (_level0._loader, file d'attente de QueueEmbedMovieClip, créée avant ce code) : on le recrée.
+// Le lecteur s'y comporte aussi autrement sur trois points, réparés ici (mesurés par la sonde scripts/test-data/sonde.as).
 if (_level0 == undefined)
 {
    _global._level0 = this;
+   // Selection.getFocus() rend « _level0.instance1.instance2.<clip> », que le client relit avec eval
+   this.instance1 = this;
+   this.instance2 = this;
    _global.ank.utils.QueueEmbedMovieClip._mcEnterFrame = this.createEmptyMovieClip("_mcQueueEnterFrame", this.getNextHighestDepth());
+   // hitTest(x, y) lit x, y dans le repère de la fenêtre au lieu de celui de _root
+   _global.LDDF_HIT = MovieClip.prototype.hitTest;
+   MovieClip.prototype.hitTest = function(x, y, shape)
+   {
+      if (arguments.length < 2)
+      {
+         return _global.LDDF_HIT.call(this, x);
+      }
+      var p = {x:x, y:y};
+      _root.localToGlobal(p);
+      return _global.LDDF_HIT.call(this, p.x, p.y, shape);
+   };
+   _global.ASSetPropFlags(MovieClip.prototype, ["hitTest"], 1);
+   // Un clip rempli par MovieClipLoader.loadClip perd getBounds, localToGlobal et Color (icônes décalées, sorts grisés) ; par
+   // loadMovie, non. loadClip passe donc par loadMovie et envoie lui-même les événements.
+   _global.LDDF_LOADS = new Array();
+   MovieClipLoader.prototype.loadClip = function(url, mc)
+   {
+      // loadMovie retrouve le clip par son chemin, où le premier de chaque nom gagne. Or ServersManager nomme pareil le clip de chaque
+      // carte, et DofusLoader.reboot celui des modules : on renomme le nouveau
+      var p = mc;
+      while (p._parent != undefined)
+      {
+         var first = p._parent[p._name];
+         if (typeof first == "movieclip" && first.getDepth() != p.getDepth())
+         {
+            p._name += "_" + p.getDepth();
+         }
+         p = p._parent;
+      }
+      var parent = mc._parent;   // une fois rempli, mc ne se retrouve que par son nom : la file le relit dans son parent
+      var Q = _global.LDDF_LOADS;
+      var i = Q.length - 1;
+      while (i >= 0)
+      {
+         if (Q[i].parent == parent && Q[i].name == mc._name)
+         {
+            Q.splice(i, 1);
+         }
+         i--;
+      }
+      mc.loadMovie(url);
+      mc.lddfWait = true;   // effacé par le lecteur quand le fichier remplace le contenu du clip
+      Q.push({ldr:this, parent:parent, name:mc._name, started:false, missing:0});
+      return true;
+   };
+   MovieClipLoader.prototype.unloadClip = function(mc)
+   {
+      mc.unloadMovie();
+      return true;
+   };
+   MovieClipLoader.prototype.getProgress = function(mc)
+   {
+      return {bytesLoaded:mc.getBytesLoaded(), bytesTotal:mc.getBytesTotal()};
+   };
+   this.createEmptyMovieClip("lddfLoads", this.getNextHighestDepth()).onEnterFrame = function()
+   {
+      var Q = _global.LDDF_LOADS;
+      var i = 0;
+      while (i < Q.length)
+      {
+         var e = Q[i];
+         var mc = e.parent[e.name];
+         var total = mc.getBytesTotal();
+         if (mc._parent == undefined)
+         {
+            Q.splice(i, 1);
+         }
+         else if (total < 0)
+         {
+            // shortcut: fichier absent = taille -1 pendant 30 images, à revoir si un client charge ses fichiers par Internet
+            e.missing++;
+            if (e.missing < 30)
+            {
+               i++;
+            }
+            else
+            {
+               Q.splice(i, 1);
+               e.ldr.broadcastMessage("onLoadError", mc, "URLNotFound", 0);
+            }
+         }
+         else if (mc.lddfWait == true || !(total > 0))
+         {
+            i++;
+         }
+         else
+         {
+            // fichier de version 6 (images de sorts) : ses propres méthodes de position échouent dans jeu.swf. Pas __proto__ : LangFileLoader
+            // enregistre tout ce qu'un for..in voit, donc aussi les ajouts du jeu à MovieClip.prototype
+            if (!(mc instanceof MovieClip))
+            {
+               var names = ["getBounds", "localToGlobal", "globalToLocal", "hitTest"];
+               var j = names.length;
+               while (j--)
+               {
+                  mc[names[j]] = MovieClip.prototype[names[j]];
+               }
+               _global.ASSetPropFlags(mc, names, 1);
+            }
+            if (!e.started)
+            {
+               e.started = true;
+               e.ldr.broadcastMessage("onLoadStart", mc);
+            }
+            e.ldr.broadcastMessage("onLoadProgress", mc, mc.getBytesLoaded(), total);
+            if (mc.getBytesLoaded() < total)
+            {
+               i++;
+            }
+            else
+            {
+               Q.splice(i, 1);
+               e.ldr.broadcastMessage("onLoadComplete", mc, 0);
+               e.ldr.broadcastMessage("onLoadInit", mc);
+            }
+         }
+      }
+   };
 }
 if (_global.LDDF == undefined)
 {
