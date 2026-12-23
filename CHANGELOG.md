@@ -14,6 +14,10 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+## v1.14.0 — 2026-12-23
+
+Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
+
 - Combat, dans tous les jeux : un sort ou un coup au corps à corps part sur la case sous la souris, même si le dessin d'un gros monstre la recouvre. Zip des amis à refaire.
 
 ## v1.13.1 — 2026-12-23
