@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Images en Full HD (1920 × 1080), dans tous les jeux : décors des cartes, carte du monde, icônes de sorts et fonds d'interface deux fois plus fins, à la même taille à l'écran. Zip des amis à refaire.
+
 ## v1.12.0 — 2026-12-19
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.

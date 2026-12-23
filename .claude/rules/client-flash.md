@@ -113,6 +113,16 @@ Leçons :
   dans la colonne de gauche a des x négatifs dans le repère du bandeau. Le clip `MASK` du cœur couvre tout ce qui
   sort de 0-742 : le mod masque sa partie gauche.
 
+## Images Full HD (`MOD_FULL_HD`, `scripts/patch-client-hd.py`)
+
+- Décors = images à 1 pixel par pixel de la scène 742 x 556 ; sprites, interface et textes = vectoriel (déjà nets).
+- Doubler une image oblige à diviser par 2 l'échelle de **tous** ses remplissages, y compris ceux des tableaux de styles déclarés au
+  milieu d'un tracé (sinon plantes 2 fois trop grosses et coupées).
+- Sols `g*.swf` : couleurs prolongées dans le vide, moyenne d'origine gardée et transparence non refaite par l'IA, sinon un
+  quadrillage apparaît entre les cases (eau, glace).
+- Passe avant `patch-client-framerate.py` et traite aussi `clips.fps-orig/` ; un fichier de sprite changé relance le re-timing (~10 min).
+- Le cache `build/hd-cache/` dépend du code du script : le modifier recalcule tout (~10 min).
+
 ## 60 FPS (`MOD_FPS60`, `scripts/patch-client-framerate.py`)
 
 - La cadence est celle de l'en-tête de `loader.swf` (20 d'origine). Les déplacements avancent selon le temps réel (`Sprite#basicMove`,

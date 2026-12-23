@@ -22,7 +22,7 @@ endif
 ACTIVE_FLAVOR := $(word 1,$(FLAVOR_ENV))
 DB_NAME   := $(word 2,$(FLAVOR_ENV))
 
-.PHONY: $(FLAVORS) _flavor_client help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec gm use flavor flavor-client check-confort
+.PHONY: $(FLAVORS) _flavor_client help run start stop restart status logs debug client build test convert reset-db reload-data smoke login bot bot-run configure-client patch-client unpatch-client install-ffdec install-upscaler gm use flavor flavor-client check-confort
 
 help: ## Affiche cette aide
 	@for f in $(FLAVORS); do printf "  \033[1mmake %-17s\033[0m %s\n" "$$f" "Jouer à « $$f » en une commande : arrête le serveur, change de jeu, démarre, ouvre le client"; done
@@ -134,6 +134,9 @@ gm: ## Compte maître de jeu (téléportation par double-clic sur la carte) : ma
 
 install-ffdec: ## Installe ffdec 26.5.0 (compilateur AS2) dans tools/ffdec/
 	./scripts/install-ffdec.sh
+
+install-upscaler: ## Installe Real-ESRGAN (images Full HD, MOD_FULL_HD) dans tools/realesrgan/
+	./scripts/install-upscaler.sh
 
 flavor: ## Affiche le jeu actif (flavor) et les jeux disponibles
 	@bash -c 'source scripts/env.sh && echo "Jeu actif : $$FLAVOR ($$FLAVOR_TITLE) — base $$DB_NAME, client $$CLIENT_DIR"'

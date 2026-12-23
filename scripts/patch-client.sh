@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applique les correctifs et mods client activés dans mods/client/mods.env.
 # Repart TOUJOURS des SWF d'origine (build/client-orig/) : idempotent, rejouable à volonté.
-# Ne lance jamais le client. Variables : CLIENT_DIR, CLIENT_BACKUP_DIR, FFDEC_JAR, flags de mods.env.
+# Ne lance jamais le client. Variables : CLIENT_DIR, CLIENT_BACKUP_DIR, FFDEC_JAR, HD_TOOL, HD_CACHE, flags de mods.env.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 source "$ROOT/scripts/client-files.sh"
@@ -27,6 +27,11 @@ if flag FIX_CHAT_SCROLL;   then python3 -I "$ROOT/scripts/patch-client-chat-scro
 # Avant le 60 FPS, qui régénère les sprites (une seule fois de plus quand ce correctif vient d'être appliqué).
 if flag FIX_SPRITE_GHOSTS; then python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR"
 else python3 -I "$ROOT/scripts/patch-client-sprite-ghosts.py" --client "$CLIENT_DIR" --restore; fi
+# Avant le 60 FPS aussi : les sprites sont re-timés à partir de la copie Full HD. Sans -I (numpy, Pillow).
+if flag MOD_FULL_HD; then
+    step "Images en Full HD (environ 10 minutes la 1re fois, puis reprises du cache)"
+    python3 "$ROOT/scripts/patch-client-hd.py" --client "$CLIENT_DIR" --tool "$HD_TOOL" --cache "$HD_CACHE"
+else python3 "$ROOT/scripts/patch-client-hd.py" --client "$CLIENT_DIR" --restore; fi
 if flag MOD_FPS60; then
     step "Animations à 60 images/s (environ 10 minutes la 1re fois, puis sautée tant que rien n'a changé)"
     python3 -I "$ROOT/scripts/patch-client-framerate.py" --client "$CLIENT_DIR" --fps 60 --retime --interpolate "$(value SPRITE_INTERPOLATE)" \
@@ -54,6 +59,8 @@ if [[ "$(cd "$CLIENT_DIR" && pwd -P)" != "$(cd "$ROOT/client" 2>/dev/null && pwd
     if [[ -d "$FLAVOR_DIR/client/files" ]]; then
         cp -R "$FLAVOR_DIR/client/files/." "$CLIENT_DIR/"
         echo "Fichiers de la flavor copiés : $(find "$FLAVOR_DIR/client/files" -type f | wc -l | tr -d ' ')"
+        # La carte du monde du jeu vient d'être remise d'origine : la repasser en Full HD (cache, quelques secondes).
+        if flag MOD_FULL_HD; then python3 "$ROOT/scripts/patch-client-hd.py" --client "$CLIENT_DIR" --tool "$HD_TOOL" --cache "$HD_CACHE"; fi
     fi
     # Icônes d'objets empruntées à un objet d'un autre type (liste générée par scripts/build_flavor.py).
     if [[ -f "$FLAVOR_DIR/client/item-icons.txt" ]]; then

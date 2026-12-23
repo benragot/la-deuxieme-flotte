@@ -4,6 +4,8 @@
 
 CLIENT_DIR="${CLIENT_DIR:-$ROOT/client}"
 CLIENT_BACKUP_DIR="${CLIENT_BACKUP_DIR:-$ROOT/build/client-orig}"
+HD_TOOL="${HD_TOOL:-$ROOT/tools/realesrgan/realesrgan-ncnn-vulkan}"
+HD_CACHE="${HD_CACHE:-$ROOT/build/hd-cache}"
 ORIGINALS="$ROOT/mods/client/originals.sha256"
 MODS_ENV="$ROOT/mods/client/mods.env"
 

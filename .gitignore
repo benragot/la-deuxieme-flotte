@@ -3,6 +3,7 @@
 /tools/Flash Player.app/
 /tools/*.deb
 /tools/ffdec/
+/tools/realesrgan/
 /tools/*.zip
 /reference/
 

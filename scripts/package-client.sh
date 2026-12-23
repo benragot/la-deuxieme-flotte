@@ -22,6 +22,6 @@ project_version > "$STAGE/$NAME/VERSION.txt"   # à comparer à CHANGELOG.md : z
 echo "==> Compression"
 rm -f "$OUT"
 # Sans les sauvegardes des correctifs ni les anciens lanceurs d'origine, qui n'utilisent pas le bon lecteur
-(cd "$STAGE" && COPYFILE_DISABLE=1 zip -qrX "$OUT" "$NAME" -x '*/clips.fps-orig/*' '*.orig' '*.bak' '*/.DS_Store' \
+(cd "$STAGE" && COPYFILE_DISABLE=1 zip -qrX "$OUT" "$NAME" -x '*/clips.fps-orig/*' '*/clips.hd-orig/*' '*.orig' '*.bak' '*/.DS_Store' \
     "$NAME/client/Dofus" "$NAME/client/Dofus.exe" "$NAME/client/dofus.dll" "$NAME/client/Dofus.html")
 echo "OK : $OUT, version $(project_version) ($(du -h "$OUT" | cut -f1 | tr -d ' ')), à donner à chaque joueur avec son compte"
