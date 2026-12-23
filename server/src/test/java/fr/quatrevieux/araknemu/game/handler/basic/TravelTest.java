@@ -51,10 +51,12 @@ class TravelTest extends GameBaseCase {
     public void setUp() throws Exception {
         super.setUp();
 
-        // 10300 -> 10540 -> 10340 (3, 6), and a teleport on the same map, right next to the player
+        // 10300 <-> 10540 <-> 10340 (3, 6), and a teleport on the same map, right next to the player
         dataSet.pushTrigger(new MapTrigger(10300, 336, 0, "10540,250", ""));
         dataSet.pushTrigger(new MapTrigger(10300, 294, 0, "10300,336", ""));
         dataSet.pushTrigger(new MapTrigger(10540, 280, 0, "10340,250", ""));
+        dataSet.pushTrigger(new MapTrigger(10540, 300, 0, "10300,279", ""));
+        dataSet.pushTrigger(new MapTrigger(10340, 280, 0, "10540,250", ""));
 
         player = explorationPlayer();
         player.changeCell(279);
@@ -112,6 +114,42 @@ class TravelTest extends GameBaseCase {
         player.changeMap(container.get(ExplorationMapService.class).load(99002), 250);
         handler.handle(session, to(8, 8));
         requestStack.assertLast("BaGK");
+    }
+
+    @Test
+    void shouldOnlyJumpBetweenDistantMapsWhenThereIsNoOtherWay() throws Exception {
+        final String cells = String.join("", Collections.nCopies(479, "HhGaeaaaaa"));
+
+        dataSet
+            .pushMap(99010, "", 15, 17, "", cells, "|", new Geolocation(50, 50), 449, false)
+            .pushMap(99011, "", 15, 17, "", cells, "|", new Geolocation(51, 50), 449, false)
+            .pushMap(99012, "", 15, 17, "", cells, "|", new Geolocation(52, 50), 449, false)
+            .pushMap(99013, "", 15, 17, "", cells, "|", new Geolocation(70, 70), 449, false)
+            .pushMap(99014, "", 15, 17, "", cells, "|", new Geolocation(80, 80), 449, false)
+            .pushMap(99015, "", 15, 17, "", cells, "|", new Geolocation(51, 50), 449, true)
+        ;
+        dataSet.pushTrigger(new MapTrigger(99010, 236, 0, "99012,250", "")); // jump
+        dataSet.pushTrigger(new MapTrigger(99012, 300, 0, "99010,250", ""));
+        dataSet.pushTrigger(new MapTrigger(99010, 280, 0, "99015,250", "")); // by a house
+        dataSet.pushTrigger(new MapTrigger(99015, 300, 0, "99012,250", ""));
+        dataSet.pushTrigger(new MapTrigger(99010, 336, 0, "99011,250", "")); // from touching map to touching map
+        dataSet.pushTrigger(new MapTrigger(99011, 300, 0, "99010,350", ""));
+        dataSet.pushTrigger(new MapTrigger(99011, 280, 0, "99010,350", ""));
+        dataSet.pushTrigger(new MapTrigger(99011, 236, 0, "99012,250", ""));
+        dataSet.pushTrigger(new MapTrigger(99010, 350, 0, "99013,250", "")); // passage : there is a way back
+        dataSet.pushTrigger(new MapTrigger(99013, 300, 0, "99010,250", ""));
+        dataSet.pushTrigger(new MapTrigger(99010, 222, 0, "99014,250", "")); // teleport without way back
+
+        player.changeMap(container.get(ExplorationMapService.class).load(99010), 250);
+
+        handler.handle(session, to(52, 50));
+        assertEquals(336, receivedPath().target().id());
+
+        handler.handle(session, to(70, 70));
+        assertEquals(350, receivedPath().target().id());
+
+        handler.handle(session, to(80, 80));
+        requestStack.assertLast("BaGE");
     }
 
     @Test

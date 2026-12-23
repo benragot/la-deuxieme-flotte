@@ -85,6 +85,9 @@ paths:
   s'afficherait en noir). Lancer la conversion **après** installation du client.
 - `maps.INDOOR` (maison, souterrain) = `bOutdoor` faux dans la carte swf du client (`swf_indoor`) ; la carte du dessus a souvent la même
   position : voyage et téléportation par la carte du monde préfèrent l'extérieur (`GeolocationService`).
+- `scripted_cells` contient des téléports sans retour entre cartes éloignées. Prouvés faux et retirés : 7443 cases 184 et 233 (Astrub ->
+  [1,-8]). Laissés faute de preuve : 4409:36 (Bonta -> Otomaï), 7446:271, 9001:234, 10292:430… Le voyage automatique les ignore
+  (`TravelService#isPassage`), un joueur qui marche dessus est téléporté.
 - Crypto 1.29 : clé = urlunquote(hex) ; offset = 2 × (Σ ord(c) % 16 mod 16) ;
   `plain[i] = cipher[i] XOR key[(i/2 + offset) % L]` puis urlunquote ; contrôle par checksum.
 - Cellules : nb = w·h + (w−1)(h−1) ; `active = (d0 & 32) >> 5`, `movement = (d2 & 56) >> 3` ;

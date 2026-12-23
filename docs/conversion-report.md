@@ -12,7 +12,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 | `ITEM_SET` | 177 | 177 | 0 | - |
 | `ITEM_TEMPLATE` | 10349 | 9108 | 1241 | PA ou PM absent de Dofus Rétro retiré: 8, effet non supporté retiré: 260, parchemin de sort : sort appris (objectsactions type 6) dans l'effet 604: 27 |
 | `maps` | 9360 | 9175 | 185 | clé retrouvée (cryptanalyse ou scripts Lua StarLoco): 321, date et mapData alignées sur la version client: 339, places invalides vidées: 3, sous-zone du donjon des Forgerons rétablie: 21 |
-| `MAP_TRIGGER` | 23795 | 23324 | 471 | arrivée recalée sur la case praticable la plus proche: 81 |
+| `MAP_TRIGGER` | 23795 | 23322 | 473 | arrivée recalée sur la case praticable la plus proche: 81 |
 | `MONSTER_TEMPLATE` | 1388 | 1341 | 47 | grade vide (-1) en fin de liste ignoré: 97, niveau de sort de monstre borné: 9, sort de monstre inexistant retiré: 51 |
 | `MONSTER_REWARD` | 1388 | 1341 | 47 | - |
 | `MONSTER_REWARD_ITEM` | 4576 | 4295 | 281 | taux < 1% relevé à 1: 928, taux > 100% borné à 100: 1 |
@@ -39,6 +39,7 @@ Généré par `scripts/convert_starloco.py` (déterministe).
 - `MAP_TRIGGER` — action non supportée par Araknemu (seul le téléport sur case est géré) : 106
 - `MAP_TRIGGER` — carte/cellule cible absente ou invalide : 40
 - `MAP_TRIGGER` — arguments illisibles : 15
+- `MAP_TRIGGER` — téléport erroné de StarLoco : 2
 - `MONSTER_TEMPLATE` — aucun grade : 39
 - `MONSTER_TEMPLATE` — grade illisible (ValueError: niveau/vie <= 0) : 8
 - `MONSTER_REWARD` — aucun grade : 39

@@ -78,14 +78,18 @@ Double-clic sur une case de la carte du monde : le personnage y va à pied, de c
 - Client (`66-travel.as`) : retient seulement la destination et envoie `BaG<x>,<y>,<super-zone affichée>` au départ puis à chaque
   arrivée sur une carte (`GDK`). Serveur (`player.travel`, `TRAVEL`, `Travel` / `TravelService`) : `BaG<chemin>` jusqu'au prochain
   passage, `BaGK` arrivé, `BaGE` pas de chemin. Rien n'est gardé côté serveur.
-- Itinéraire = le moins de cartes possible, seulement par des cases de changement de carte (`MAP_TRIGGER`) accessibles à pied : jamais de
-  bateau, de zaap ni de PNJ. Il peut passer par une maison ou un souterrain si c'est plus court, mais arrive dehors s'il existe une carte
-  extérieure à cette position (`maps.INDOOR`). Conditions des passages ignorées, comme
-  à la marche. Une case occupée par un monstre ou un PNJ est contournée si possible.
+- Itinéraire = de carte voisine en carte voisine, dehors, seulement par des cases de changement de carte (`MAP_TRIGGER`) accessibles à
+  pied : jamais de bateau, de zaap ni de PNJ. `TravelService` additionne des coûts : 1 par carte voisine (diagonale comprise : ponts),
+  `INDOOR_COST` par maison ou souterrain, `JUMP_COST` par saut entre cartes éloignées. Un détour dehors est donc toujours préféré à une
+  grotte, et une grotte à un saut. Un saut n'est permis que si la carte d'arrivée a un passage de retour (radeaux de Moon, plates-formes
+  brigandines) ; sans retour, c'est une téléportation, souvent une erreur de StarLoco : jamais empruntée (« Pas de chemin à pied »).
+- Arrivée : dehors s'il existe une carte extérieure à cette position (`maps.INDOOR`). Conditions des passages ignorées, comme à la marche.
+  Une case occupée par un monstre ou un PNJ est contournée si possible.
 - Arrêt : clic au sol, combat ou autre action du joueur, reconnue au paquet envoyé (`tvStops` : objet utilisé, dialogue, boutique, zaap, porte,
   téléportation du maître de jeu). S'équiper ou écrire dans le chat ne l'arrête pas. Indisponible en combat et sur la carte d'un donjon.
 - La première recherche sans résultat après un démarrage du serveur prend 1 à 3 s (toutes les cartes parcourues), puis ~30 à 500 ms.
-- Tests : `TravelTest`, `node scripts/test-travel-mod.js`, `scripts/test-travel.py` (vrais trajets, jusqu'à 100 cartes).
+- Tests : `TravelTest`, `node scripts/test-travel-mod.js`, `scripts/test-travel.py` (vrais trajets, jusqu'à 100 cartes, chaque carte
+  voisine de la précédente).
 
 ## Téléportation par la carte du monde (natif, compte maître de jeu)
 

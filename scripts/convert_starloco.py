@@ -1094,6 +1094,9 @@ def main() -> int:
             s.drop("action non supportée par Araknemu (seul le téléport sur case est géré)"); continue
         if mid not in map_infos or not (0 <= cid < map_infos[mid].cells):
             s.drop("carte/cellule source invalide"); continue
+        if (mid, cid) in ((7443, 184), (7443, 233)):
+            # Astrub [6,-19] -> [1,-8] : pleine herbe, sans retour, et 233 est la case d'arrivée depuis la carte de gauche
+            s.drop("téléport erroné de StarLoco"); continue
         try:
             tmap, tcell = (int(v) for v in args.split(",")[:2])
         except ValueError:

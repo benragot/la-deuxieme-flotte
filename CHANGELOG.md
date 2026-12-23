@@ -14,6 +14,9 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Voyage automatique, dans tous les jeux : le personnage avance toujours de carte voisine en carte voisine. Il n'est plus téléporté d'un coup à l'autre bout du monde (d'Astrub à [1,-8] par exemple). Une grotte ou une maison n'est traversée que s'il n'y a pas de chemin dehors. Zip des amis : inchangé.
+- Astrub [6,-19] : deux cases d'herbe qui téléportaient par erreur en [1,-8] ne le font plus, même en marchant normalement (après rechargement des données de jeu).
+
 ## v1.15.1 — 2026-12-23
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
