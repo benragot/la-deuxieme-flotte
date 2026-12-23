@@ -56,7 +56,7 @@ check("Œil de Taupe : une ligne d'effet, une ligne par cible, le soin total à 
   say("<b>Arakne</b> est mort !");
   m[3](); m[4](); m[5]();
 }, ["Moi lance Oeil de Taupe.", "Arakne (x2), Tofu : -6 en portée (3 tours)", "Arakne perd 12e PDV.", "Arakne perd 12e PDV.",
-  "Arakne est mort !", "Tofu perd 9e PDV.", "Moi gagne 16e PDV."]);
+  "Arakne est mort !", "Tofu perd 9e PDV.", "Moi gagne 16f PDV."]);
 
 check("arme à deux éléments : détail par élément, réduction sans coupure du groupe", () => {
   say(fill("HAS_ATTACK_CC", "Moi"));
@@ -64,7 +64,7 @@ check("arme à deux éléments : détail par élément, réduction sans coupure 
   m[0](); m[1]();
   say("<b>Tofu</b> réduit les dommages de <b>2</b>.");
   m[2](); m[3]();
-}, ["Moi attaque avec Épée.", "Tofu perd 18 (10f+8a) PDV.", "Tofu réduit les dommages de 2.", "Moi gagne 9 (5f+4a) PDV."]);
+}, ["Moi attaque avec Épée.", "Tofu perd 18 (10f+8a) PDV.", "Tofu réduit les dommages de 2.", "Moi gagne 9f PDV."]);
 
 check("zone : la cible qui ne subit rien a sa ligne, même homonyme d'une cible touchée", () => {
   cast("Flèche");
@@ -78,4 +78,4 @@ check("deux lancers et un changement de tour ne se mélangent pas", () => {
   hits([[-3, -6, 0]])[0]();
   game.onTurnFinish();
   hits([[-3, -1, 0]])[0]();
-}, ["Moi lance A.", "Tofu perd 5n PDV.", "Moi gagne 2n PDV.", "Moi lance B.", "Tofu perd 6n PDV.", "Tofu perd 1n PDV."]);
+}, ["Moi lance A.", "Tofu perd 5n PDV.", "Moi gagne 2f PDV.", "Moi lance B.", "Tofu perd 6n PDV.", "Tofu perd 1n PDV."]);

@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Chat de combat, dans tous les jeux : les PDV gagnés (soin, vol de vie) sont toujours écrits en rouge, plus dans la couleur de l'élément du sort. Zip des amis à refaire.
+
 ## v1.13.0 — 2026-12-23
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.

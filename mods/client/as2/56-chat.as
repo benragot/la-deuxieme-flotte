@@ -7,7 +7,7 @@
 //       2. par cible, « <Nom> perd <total> (<A>+<B>) PDV. » avec A, B = dégâts de chaque effet, colorés par élément
 //          (neutre gris foncé, terre marron, eau bleu, air vert, feu rouge) et le total en noir ; un même effet sur
 //          plusieurs cibles tient sur une ligne (« Bouftou (x2), Tofu : … ») ;
-//       3. les soins en dernier, une ligne par entité soignée, additionnés par élément (vol de vie en zone) ;
+//       3. les soins en dernier, une ligne par entité soignée, additionnés et toujours en rouge (vol de vie en zone) ;
 //     « X attaque au corps à corps. » devient « X attaque avec <arme>. » quand l'arme est connue.
 // Le serveur ajoute l'élément en 3e champ du paquet GA 100 (« cible,valeur,élément », 0 neutre … 4 feu ;
 // ignoré par le client d'origine). GameActions.onActions est enveloppée pour noter ces paquets ; le
@@ -306,7 +306,8 @@ _global.LDDF.register("chat", function(loader)
          }
          i++;
       }
-      this.buf.push({kind:kind, id:id, name:name, value:value, elem:elem});
+      // un gain de PDV est toujours rouge (couleur 4), quel que soit l'élément du sort
+      this.buf.push({kind:kind, id:id, name:name, value:value, elem:kind == "win" ? 4 : elem});
       this.last = getTimer();
    };
    // Ligne « <b>Nom</b> : effet » : {name, effect} ; undefined pour tout autre message
@@ -376,7 +377,7 @@ _global.LDDF.register("chat", function(loader)
             groups.push(g);
          }
          g.total += e.value;
-         // soins : un nombre par élément (en zone, un vol de vie soigne une fois par cible)
+         // soins : un seul nombre (en zone, un vol de vie soigne une fois par cible)
          var same = e.kind == "win" ? this.find(g.parts, "win", e.elem) : undefined;
          if (same == undefined)
          {
