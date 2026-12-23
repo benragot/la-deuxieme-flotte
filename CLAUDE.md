@@ -4,6 +4,9 @@
 détail des features dans `docs/`, les options de chaque outil en tête de son script. Ne rien ajouter ici qui ne serve
 pas à **toutes** les sessions : un nouveau piège va dans la règle du domaine.
 
+**Session principale = orchestrateur** : elle planifie, délègue le travail à des sous-agents en arrière-plan et reste disponible pour
+l'humain (`.claude/rules/04-orchestrateur.md`). Un sous-agent, lui, fait le travail confié sans redéléguer.
+
 ## Architecture du dépôt
 
 | Chemin | Rôle | Versionné ? |
@@ -31,7 +34,7 @@ pas à **toutes** les sessions : un nouveau piège va dans la règle du domaine.
 ## Règles et skills Claude
 
 Toujours chargées : `00-methode.md`, `01-fin-de-jalon-autonome.md`, `02-ponytail.md`, `03-portee-et-mise-en-ligne.md`
-(**toute demande vaut pour tous les jeux et, si besoin, le serveur en ligne**), `confort-partage.md` (où ranger un réglage). Chargées selon les fichiers lus (les lire soi-même si on travaille sur le sujet sans ouvrir ces fichiers) :
+(**toute demande vaut pour tous les jeux et, si besoin, le serveur en ligne**), `04-orchestrateur.md`, `confort-partage.md` (où ranger un réglage). Chargées selon les fichiers lus (les lire soi-même si on travaille sur le sujet sans ouvrir ces fichiers) :
 
 | Règle (`.claude/rules/`) | Pièges de |
 |---|---|
