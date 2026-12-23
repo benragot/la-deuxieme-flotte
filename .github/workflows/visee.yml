@@ -3,19 +3,14 @@ on: {push: {branches: [claude/sonde-visee]}}
 permissions: {contents: read}
 jobs:
   linux:
-    strategy: {fail-fast: false, matrix: {mode: [avec, sans]}}
+    strategy: {fail-fast: false, matrix: {jeu: [jeu.swf, loader.swf], code: [avant, apres]}}
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v5
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq libgtk2.0-0 libnss3 libcurl4 xvfb xdotool >/dev/null
-          mkdir -p jeu/client; cp mods/client/launcher/* jeu/; cp sonde/visee2.swf jeu/client/loader.swf; cp sonde/icone.swf jeu/client/
-          export DISPLAY=:9; Xvfb :9 -screen 0 1280x1024x24 2>/dev/null & sleep 2; export DISPLAY=:9
-          sh jeu/jouer.sh --installer
-          G=loader.swf; if [ ${{ matrix.mode }} = avec ]; then G=jeu.swf; python3 sonde/rightclick.py jeu/client/loader.swf jeu/client/jeu.swf; fi
-          python3 scripts/test-launcher.py journal 28 > j.txt & P=$!; sleep 1
-          jeu/lecteur/flashplayer "$PWD/jeu/client/$G" & F=$!; sleep 7
-          W=$(xdotool search --pid $F | tail -1); xdotool windowfocus $W || true; eval "$(xdotool getwindowgeometry --shell $W)"
-          echo "fenetre $X $Y $WIDTH $HEIGHT"
-          bash sonde/souris2.sh $W $X $((Y + HEIGHT - 556)); kill $F; wait $P; cat j.txt
+          mkdir -p jeu/client; cp mods/client/launcher/* jeu/; cp sonde/${{ matrix.code }}.swf jeu/client/loader.swf; cp sonde/icone.swf jeu/client/
+          Xvfb :9 -screen 0 1280x1024x24 2>/dev/null & sleep 2; export DISPLAY=:9
+          sh jeu/jouer.sh --installer; python3 sonde/rightclick.py jeu/client/loader.swf jeu/client/jeu.swf
+          python3 scripts/test-launcher.py visee jeu/lecteur/flashplayer "$PWD/jeu/client/${{ matrix.jeu }}"
