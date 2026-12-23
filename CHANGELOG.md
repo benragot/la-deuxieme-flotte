@@ -14,6 +14,13 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Icônes de sorts, dans tous les jeux : Contrecoup, Roue de la Fortune, Mot Stimulant, Mot Drainant et Mutilation sont jaunes, Poison Paralysant est rouge, Folie sanguinaire garde son icône d'origine. La Deuxième Flotte : la barre de sorts change de couleur dès qu'un Fruit d'Écho change l'élément. Zip des amis : à refaire.
+- Combat, dans tous les jeux : pendant la visée d'un sort, survoler et cliquer un portrait de la frise marche de nouveau ; la portée est juste sur une case que traverse un personnage en marche. Zip des amis : à refaire.
+- Voyage automatique, dans tous les jeux : utiliser un objet, parler à un personnage, prendre un zaap ou se téléporter arrête le voyage pour de bon ; il finit dehors et non dans une maison ou un souterrain à la même position (après rechargement des données de jeu) ; plus de déconnexion si la demande arrive en combat. Zip des amis : à refaire.
+- Équipement, dans tous les jeux : glisser un objet refusé sur un emplacement (par exemple de l'eau sur le familier) ne retire plus l'objet porté.
+- Serveur : une erreur possible quand plusieurs joueurs se connectaient au même instant est corrigée.
+- Au lancement du jeu, un avertissement donne la commande à lancer quand les données de jeu de la base ne sont plus à jour.
+
 ## v1.15.0 — 2026-12-23
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.
