@@ -5,7 +5,7 @@
 // Règle : effets normaux du niveau 1, dans l'ordre ; le premier effet de dégâts ou de vol de vie Eau/Terre/Air/Feu
 // donne la teinte (sort mixte = son premier élément non neutre). Seulement du Neutre : inchangé. Aucun dégât : jaune.
 // Piège (effet 400) ou glyphe (401) : effets du sort posé (paramètre 1), un seul niveau.
-// L'élément d'un effet est celui des données de langue du client (EF[id].e : 85-89, 91-95, 96-100), plus 672 = Neutre.
+// L'élément d'un effet est celui des données de langue du client (EF[id].e : 85-88, 91-95, 96-100), plus 672 et 82 = Neutre, 131 = Feu.
 // Toutes les icônes de sorts passent par ank.gapi.controls.Loader#contentPath (Container compris) : on teinte le Loader,
 // parent de l'image ; les transformations natives (sort grisé ou rouge en combat) sont posées sur l'image elle-même
 // et se cumulent. Multiplicateurs seuls (pas de décalage) : un sort grisé reste aussi sombre qu'avant.
@@ -32,9 +32,17 @@ _global.LDDF.register("spell-tint", function(loader)
          {
             e = this.tintElement(Number(fx[i][1]), 1);
          }
-         else if (t == 672)
+         else if (t == 672 || t == 82)
          {
-            e = "N"; // Punition (Sacrieur) : dégâts neutres selon la vie, sans élément dans la langue
+            e = "N"; // Punition (dégâts selon la vie) et vol de vie fixe : neutres, sans élément dans la langue
+         }
+         else if (t == 131)
+         {
+            e = "F"; // poison par PA utilisé : dégâts Feu (DamageOnActionPointUseHandler), sans élément dans la langue
+         }
+         else if (t == 89)
+         {
+            e = null; // % des PDV du lanceur : dans les sorts de classe, le prix payé par le lanceur, pas une frappe
          }
          else if (t == 4 || t == 5 || t == 6 || t == 8 || t == 783 || t == 784)
          {

@@ -6,7 +6,7 @@ const { runtime } = require("./as2-run.js");
 const nop = () => {}, G = {};
 class MC {}
 const rt = runtime(process.argv[2], { _global: G, getTimer: () => 0, MovieClip: MC, TextFormat: MC, Key: {}, Color: MC, _level0: new MC(), _root: new MC(), System: { capabilities: { version: "8" } }, Number, Object, Array, String },
-  { "mx.events.EventDispatcher": { initialize: nop }, "ank.utils.Logger": { err: nop }, "dofus.graphics.battlefield.TextOverHead": MC });
+  { "mx.events.EventDispatcher": { initialize: nop }, "ank.utils.Logger": { err: nop }, "dofus.graphics.battlefield.TextOverHead": MC, "dofus.graphics.gapi.core.DofusAdvancedComponent": MC });
 const D = G.dofus, A = G.ank;
 const stub = (o = {}) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : nop) });
 const own = (C, props) => { const o = Object.create(C.prototype); for (const k in props) Object.defineProperty(o, k, { value: props[k], writable: true, configurable: true }); return o; };
@@ -37,6 +37,15 @@ start(); aim("spell"); mouse("-1", 10); under.onRelease();
 assert.deepStrictEqual(sent, [[300, 7, 20]]);
 console.log("ok  sans le mod : le gros monstre (case 20) capte le clic fait sur la case 10");
 
+// Frise : clic et survol d'un portrait pendant la visée
+const Item = rt.load("dofus.graphics.gapi.controls.timeline.TimelineItem");
+Object.defineProperty(D.graphics.gapi.controls, "timeline", { value: { TimelineItem: Item } });
+for (const id in sprites) sprites[id].mc.showEffects = nop;
+const portrait = (id) => own(Item, { _oData: sprites[id], _mcBackRect: {}, api, gapi: stub({ getUIComponent: nop, loadUIComponent: (n) => sent.push(n) }) });
+const timeline = () => { start(); aim("spell"); const p = portrait("-2"); p.onRollOver(); assert.deepStrictEqual([...labels], ["-2"]); p.onRollOut();
+  assert.deepStrictEqual([...labels], []); p.onRollOver(); p.onRelease(); assert.deepStrictEqual(sent, [[300, 7, 10]]); };
+timeline();
+
 G.LDDF = { register: (n, fn) => fn() };
 rt.run(path.join(__dirname, "../mods/client/as2/28-cell-aim.as"));
 for (const [type, packet] of [["spell", [300, 7, 10]], ["cc", [303, 10]]]) {
@@ -53,6 +62,13 @@ start(); aim("spell"); mouse(null, 20); under.onRelease(); assert.deepStrictEqua
 console.log("ok  case vide derrière le monstre, et case du gros monstre lui-même");
 start(); aim("spell"); mouse(null, 11); assert.deepStrictEqual([...labels], []);
 console.log("ok  monstre invisible : son nom n'est pas révélé");
+timeline();
+start(); const item = portrait("-2"); item.onRollOver(); assert.deepStrictEqual([...labels], ["-2"]); item.onRelease(); assert.deepStrictEqual(sent, ["PlayerInfos"]);
+item.onRollOut(); assert.deepStrictEqual([...labels], []);
+console.log("ok  frise : un portrait se vise comme sans le mod ; hors visée, il ouvre la fiche");
+const tested = []; cells[12].spriteOnID = "-2"; player.SpellsManager.checkCanLaunchSpellOnCell = (m, s, c) => (tested.push(c.num), true);
+start(); aim("spell"); mouse(null, 12); assert.strictEqual(tested.pop(), 12); cells[12].spriteOnID = undefined;
+console.log("ok  monstre en marche, présent sur deux cases : portée calculée pour la case survolée");
 sprites["-2"].hasParent = true; sprites["-2"].linkedParent = sprites["-1"];
 start(); aim("spell"); mouse(null, 10); assert.deepStrictEqual([...labels], ["-1"]); mouse(null, 12); assert.deepStrictEqual([...labels], []);
 console.log("ok  personnage porté : nom du porteur, retiré à la sortie de la case");

@@ -79,9 +79,11 @@ Double-clic sur une case de la carte du monde : le personnage y va à pied, de c
   arrivée sur une carte (`GDK`). Serveur (`player.travel`, `TRAVEL`, `Travel` / `TravelService`) : `BaG<chemin>` jusqu'au prochain
   passage, `BaGK` arrivé, `BaGE` pas de chemin. Rien n'est gardé côté serveur.
 - Itinéraire = le moins de cartes possible, seulement par des cases de changement de carte (`MAP_TRIGGER`) accessibles à pied : jamais de
-  bateau, de zaap ni de PNJ. Il peut passer par une maison ou un souterrain si c'est plus court. Conditions des passages ignorées, comme
+  bateau, de zaap ni de PNJ. Il peut passer par une maison ou un souterrain si c'est plus court, mais arrive dehors s'il existe une carte
+  extérieure à cette position (`maps.INDOOR`). Conditions des passages ignorées, comme
   à la marche. Une case occupée par un monstre ou un PNJ est contournée si possible.
-- Arrêt : clic au sol, autre action (objet, PNJ interactif…) ou combat. Indisponible en combat et sur la carte d'un donjon.
+- Arrêt : clic au sol, combat ou autre action du joueur, reconnue au paquet envoyé (`tvStops` : objet utilisé, dialogue, boutique, zaap, porte,
+  téléportation du maître de jeu). S'équiper ou écrire dans le chat ne l'arrête pas. Indisponible en combat et sur la carte d'un donjon.
 - La première recherche sans résultat après un démarrage du serveur prend 1 à 3 s (toutes les cartes parcourues), puis ~30 à 500 ms.
 - Tests : `TravelTest`, `node scripts/test-travel-mod.js`, `scripts/test-travel.py` (vrais trajets, jusqu'à 100 cartes).
 
@@ -194,7 +196,9 @@ les affiche (barre de sorts, grimoire, fiches de sort, création de personnage) 
 
 Règle : effets normaux du niveau 1, dans l'ordre ; le **premier** effet de dégâts ou de vol de vie Eau/Terre/Air/Feu donne
 la teinte (sort mixte = son premier élément non neutre, ex. Flèche Glacée : Feu puis retrait de PA = Feu). Élément d'un
-effet = celui des données de langue du client (`effects_fr`, champ `e` : 85-89, 91-95, 96-100), plus 672 (Punition) = Neutre.
+effet = celui des données de langue du client (`effects_fr`, champ `e` : 85-88, 91-95, 96-100), plus 672 (Punition) et 82 (vol de vie
+fixe, Folie sanguinaire) = Neutre, 131 (Poison Paralysant) = Feu. 89 (% des PDV du lanceur) est ignoré : dans les sorts de classe, c'est le
+prix payé par le lanceur (Contrecoup, Mutilation : jaunes). Flotte : la barre est redessinée quand un fruit change l'élément (`57-fruits.as`).
 Piège (400) ou glyphe (401) : élément du sort posé (Piège Sournois = Terre, Glyphe Enflammé = Feu ; piège sans dégâts = jaune).
 Multiplicateurs seuls, sans décalage : les transformations natives (sort grisé ou rouge en combat, posées sur l'image,
 enfant du Loader) se cumulent, un sort indisponible reste aussi sombre. Un Loader jamais teinté n'est pas touché.

@@ -86,4 +86,17 @@ _global.LDDF.register("fruits", function(loader)
       }
       return r;
    };
+   // Barre de sorts : le client ne la redessine pas quand l'inventaire change ; la teinte des icônes (65-spell-tint.as) suit l'élément du fruit
+   var M = _global.dofus.graphics.gapi.controls.MouseShortcuts.prototype;
+   L.fruitOrig.MC = M.modelChanged;
+   M.modelChanged = function()
+   {
+      _global.LDDF.fruitOrig.MC.apply(this, arguments);
+      var dmg = _global.LDDF.fruitDamage();
+      if (dmg != this._nLddfFruit && this._sCurrentTab == "Spells")
+      {
+         this.updateSpells();
+      }
+      this._nLddfFruit = dmg;
+   };
 });

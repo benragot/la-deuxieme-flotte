@@ -58,6 +58,11 @@ _global.LDDF.register("cell-aim", function(loader)
          if (d.isVisible && d.mc != S.over)
          {
             this.onSpriteRollOver(d.mc);
+            // Personnage en marche, présent sur deux cases : le client vient de tester la portée sur la sienne, pas sur la case survolée
+            if (d.cellNum != mcCell.num)
+            {
+               S.origCellOver.apply(this, arguments);
+            }
          }
       }
       return r;
@@ -72,5 +77,36 @@ _global.LDDF.register("cell-aim", function(loader)
          this.onSpriteRollOut(S.over);
       }
       return r;
+   };
+
+   // Frise : un portrait passe par les événements du dessin, retirés pendant la visée. Appel direct, mêmes effets.
+   var T = _global.dofus.graphics.gapi.controls.timeline.TimelineItem.prototype;
+   S.origItemOver = T.onRollOver;
+   T.onRollOver = function()
+   {
+      _global.LDDF.cellAim.origItemOver.apply(this, arguments);
+      if (_global.LDDF.cellAim.aiming())
+      {
+         this.api.gfx.onSpriteRollOver(this._oData.mc);
+      }
+   };
+   S.origItemOut = T.onRollOut;
+   T.onRollOut = function()
+   {
+      _global.LDDF.cellAim.origItemOut.apply(this, arguments);
+      if (_global.LDDF.cellAim.aiming())
+      {
+         this.api.gfx.onSpriteRollOut(this._oData.mc);
+      }
+   };
+   S.origItemRelease = T.onRelease;
+   T.onRelease = function()
+   {
+      if (this._oData.isVisible && _global.LDDF.cellAim.aiming())
+      {
+         this.api.gfx.onSpriteRelease(this._oData.mc);
+         return undefined;
+      }
+      return _global.LDDF.cellAim.origItemRelease.apply(this, arguments);
    };
 });

@@ -2,7 +2,7 @@
 // Voyage automatique : double-clic sur une case de la carte du monde -> le personnage y va à pied, de carte en carte.
 // Le client ne retient que la destination. À chaque arrivée sur une carte (GDK), il envoie « BaG<x>,<y>,<super-zone> » ; le serveur
 // (option player.travel) répond « BaG<chemin> » (marche jusqu'au prochain passage, jouée comme un clic au sol), « BaGK » (arrivé)
-// ou « BaGE » (pas de chemin à pied). Un clic au sol, une autre action ou un combat arrêtent le voyage.
+// ou « BaGE » (pas de chemin à pied). Un clic au sol, un combat ou toute autre action du joueur (tvStops) arrêtent le voyage.
 // Maître de jeu : la téléportation d'origine passe sur Maj + double-clic.
 _global.LDDF.register("travel", function(loader)
 {
@@ -11,7 +11,10 @@ _global.LDDF.register("travel", function(loader)
    var A = _global.dofus.managers.GameActionsManager.prototype;
    var G = _global.dofus.aks.Game.prototype;
    var D = _global.dofus.aks.DataProcessor.prototype;
-   L.tvOrig = {addListeners:E.addListeners, doubleClick:E.doubleClick, move:A.transmittingMove, other:A.transmittingOther, onMapLoaded:G.onMapLoaded, onJoin:G.onJoin, postProcess:D.postProcess};
+   var K = _global.dofus.aks.Aks.prototype;
+   L.tvOrig = {addListeners:E.addListeners, doubleClick:E.doubleClick, move:A.transmittingMove, onMapLoaded:G.onMapLoaded, onJoin:G.onJoin, postProcess:D.postProcess, send:K.send};
+   // Paquets d'une action du joueur : action de jeu, dialogue, échange ou boutique, zaap, objet utilisé, console et téléportation du maître de jeu
+   L.tvStops = ["GA", "D", "E", "W", "OU", "Ou", "BA", "BaM"];
    L.tvTarget = null;
    L.tvSending = false;
    L.tvSay = function(text)
@@ -86,10 +89,17 @@ _global.LDDF.register("travel", function(loader)
       }
       return L.tvOrig.move.apply(this, arguments);
    };
-   A.transmittingOther = function()
+   K.send = function(sData)
    {
-      _global.LDDF.tvTarget = null;
-      return _global.LDDF.tvOrig.other.apply(this, arguments);
+      var L = _global.LDDF;
+      for (var i = 0; !L.tvSending && i < L.tvStops.length; i++)
+      {
+         if (sData.indexOf(L.tvStops[i]) == 0)
+         {
+            L.tvTarget = null;
+         }
+      }
+      return L.tvOrig.send.apply(this, arguments);
    };
    G.onJoin = function()
    {

@@ -1,4 +1,4 @@
-// File d'actions de combat (26-fight-queue.as, 27-self-cast.as) avec le VRAI code du client : séquenceur, gestionnaires d'actions,
+// File d'actions de combat (26-fight-queue.as, 27-self-cast.as, 28-cell-aim.as) avec le VRAI code du client : séquenceur, gestionnaires d'actions,
 // de sorts et de chemins, lecture des paquets, clic sur une case. Seuls le dessin, l'horloge et le serveur sont simulés ; le
 // serveur répond comme Araknemu (paquets relevés dans server/logs/game.log) et refuse (GA;0) une action envoyée trop tôt.
 // Des milliers de tours avec des clics au hasard, à un rythme impossible pour un humain ; échec si une action est perdue, refusée
@@ -155,7 +155,7 @@ const MODS = path.join(__dirname, "../mods/client/as2");
 G.LDDF.cfgNumber = (k, d) => d; G.LDDF.isFight = () => true;
 // Le mod de fin de tour a besoin de classes non chargées ici : seul son état est fourni
 G.LDDF.turnSafe = { busy: () => G.LDDF.fightQueue.busy(), since: 0 };
-for (const f of ["26-fight-queue.as", "27-self-cast.as"]) rt.run(path.join(MODS, f));
+for (const f of ["26-fight-queue.as", "27-self-cast.as", "28-cell-aim.as"]) rt.run(path.join(MODS, f));
 Q = G.LDDF.fightQueue;
 
 const stats = { turns: 0, clicks: 0, queued: 0, sent: 0, cancelled: 0 };
