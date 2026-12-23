@@ -107,6 +107,8 @@ Leçons :
   Linux, Windows et Mac). Dedans, le jeu n'est plus `_level0` : `00-core.as` recrée le nom (`_global._level0`) et la file de
   `QueueEmbedMovieClip`, créée avant les mods ; `instance1`/`instance2` rendent justes les chemins relus par eval (`Selection.getFocus`). Clavier, souris, `Stage`, `fscommand("quit")`
   et sauvegardes (`SharedObject`, même dossier qu'avant malgré `?rc=` dans l'adresse) marchent comme avant.
+- Un clip qui a eu un `onRelease` continue d'arrêter la souris après `delete` (rien ne se déclenche, dessous non plus) : `INTERACTION_SPRITE_NONE`
+  ne rend donc pas les cases cliquables. Pour laisser passer : `hitArea` = clip vide, même posé sur le prototype ; `delete` rétablit (`28-cell-aim.as`, sonde `visee.as`).
 - Repère des clips `OverHead` / `Points` = celui de `gfx.container` (échelle = zoom de la carte), pas celui de la fenêtre.
 - Prix, sorts, plages de jets, textes d'objets : le client affiche **ses** données de langue, pas celles du serveur. Toute valeur
   changée côté serveur a son pendant client (`MOD_SITE_SPELLS`, `MOD_ITEM_RANGES`, `MOD_RESOURCE_SELL_PRICE`, `ft.IP`).

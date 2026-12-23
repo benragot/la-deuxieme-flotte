@@ -150,6 +150,10 @@ test("souris sur une case de sort : jeu insensible, survol et clic gauche rejou�
   mouse.onMouseDown(); inside = false; tick(); assert(!muted());           // sort glissé hors de sa case
   assert.deepStrictEqual(seen.slice(4), ["appui", "sorti"]);
   mouse.onMouseUp(); inside = true; tick(); assert(muted());
+  const seen1 = []; let near = true;                                      // case voisine : jamais rendu entre les deux
+  ms._ctr1 = { _visible: true, contentData: SPELLS[8], hitTest: () => near, _mcHighlight: { _visible: false }, _mcInteraction: { onRollOver: () => seen1.push("over"), onRollOut: () => seen1.push("out") } };
+  sent.length = 0; tick(); tick(); assert(sent.every((m) => !m[2]) && muted()); assert.deepStrictEqual(seen1, ["over"]);
+  near = false; tick(); assert(muted()); assert(seen1.includes("out"));
   G.API.datacenter.Game.isRunning = false; tick(); assert(!muted());       // fin du combat
   G.API.datacenter.Game.isRunning = true;
   G.LDDF.selfCast.onMenu(); assert.deepStrictEqual(net, [[300, 7, 5]]);    // secours : le menu s'est ouvert, le sort part quand même

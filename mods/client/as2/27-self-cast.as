@@ -86,7 +86,7 @@ _global.LDDF.register("self-cast", function(loader)
    {
       this.out.send(_root.rc + "m", "souris", !on);
    };
-   // À chaque image, jeu ouvert par jeu.swf
+   // À chaque image et à chaque mouvement de la souris, jeu ouvert par jeu.swf
    S.tick = function()
    {
       var ctr = this.on;
@@ -112,26 +112,31 @@ _global.LDDF.register("self-cast", function(loader)
             mi.onRelease();
          }
       }
-      if (this.slot() != ctr)
+      var next = this.slot();
+      if (next != ctr)
       {
-         this.on = undefined;
-         this.mute(false);
          if (this.down)
          {
             this.down = false;
+            this.on = undefined;
             mi.onPress();
             mi.onDragOut();
          }
          else
          {
+            // D'une case à la voisine, le jeu reste insensible : un clic droit immédiat y marche aussi (survol au tick suivant)
+            this.on = next;
             mi.onRollOut();
          }
+         this.mute(this.on != undefined);
       }
       else if (!ctr._mcHighlight._visible)
       {
          mi.onRollOver();
       }
    };
+   // Dès le mouvement, sans attendre l'image suivante : le clic qui suit la sortie d'une case de sort serait perdu
+   S.onMouseMove = S.tick;
    S.onMouseDown = function()
    {
       this.pressed = true;

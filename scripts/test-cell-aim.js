@@ -1,11 +1,12 @@
 // Visée à la case (28-cell-aim.as) avec le VRAI code du client (clics, survols, types d'interaction) ; seuls le dessin et le réseau
-// sont simulés. La souris est imitée : le dessin d'un personnage passe devant la case s'il a un onRelease, comme dans le lecteur.
+// sont simulés. La souris est imitée : le dessin d'un personnage arrête la souris, même
+// privé de ses gestionnaires, sauf s'il a une zone de clic vide (hitArea). Règle mesurée dans le vrai lecteur : scripts/test-data/visee.as.
 // Usage : node --expose-internals scripts/test-cell-aim.js <export ffdec du client>/scripts/__Packages (voir test-fight-real-client.js)
 const path = require("path"), assert = require("assert");
 const { runtime } = require("./as2-run.js");
 const nop = () => {}, G = {};
 class MC {}
-const rt = runtime(process.argv[2], { _global: G, getTimer: () => 0, MovieClip: MC, TextFormat: MC, Key: {}, Color: MC, _level0: new MC(), _root: new MC(), System: { capabilities: { version: "8" } }, Number, Object, Array, String },
+const rt = runtime(process.argv[2], { _global: G, getTimer: () => 0, MovieClip: MC, TextFormat: MC, Key: {}, Color: MC, _level0: new MC(), _root: { createEmptyMovieClip: () => new MC() }, System: { capabilities: { version: "8" } }, Number, Object, Array, String },
   { "mx.events.EventDispatcher": { initialize: nop }, "ank.utils.Logger": { err: nop }, "dofus.graphics.battlefield.TextOverHead": MC, "dofus.graphics.gapi.core.DofusAdvancedComponent": MC });
 const D = G.dofus, A = G.ank;
 const stub = (o = {}) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : nop) });
@@ -27,7 +28,7 @@ monster("-1", 20); monster("-2", 10); monster("-3", 11, false); cell(12);
 
 let under;
 const mouse = (sprite, num) => { // personnage dessiné sous la souris (ou aucun), case sous la souris
-  const next = sprite && sprites[sprite].mc.onRelease ? sprites[sprite].mc : cells[num].mc;
+  const next = sprite && !sprites[sprite].mc.hitArea ? sprites[sprite].mc : cells[num].mc;
   if (next === under) return; if (under && under.onRollOut) under.onRollOut(); under = next; if (next.onRollOver) next.onRollOver(); };
 const aim = (type) => { player.currentUseObject = { ID: 7 }; game.setInteractionType(type); };
 const start = () => { sent.length = 0; labels.clear(); under = undefined; game.setInteractionType("move"); const C = A.battlefield.Constants; gfx.setInteraction(C.INTERACTION_CELL_RELEASE_OVER_OUT); gfx.setInteraction(C.INTERACTION_SPRITE_RELEASE_OVER_OUT); };

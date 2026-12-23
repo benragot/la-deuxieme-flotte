@@ -56,11 +56,7 @@ if (_global.started != true)
       _global.say("taille=" + Stage.width + "x" + Stage.height);
    };
    Stage.addListener(sl);
-   _root.onMouseDown = function()
-   {
-      _global.say("clic=" + Math.round(_root._xmouse) + "," + Math.round(_root._ymouse));
-   };
-   _global.say("rc=" + _root.rc);
+   _global.GAC = new Object();
    // Ce que le jeu demande à une icône chargée (ank.gapi.controls.Loader, MouseShortcuts), _root décalé comme en écran large.
    // icone.swf : carré de 60 px en (-20,-10), 3 Mo de vide, version 6 ; V = 1 posé par sa première image.
    _global.mesure = function(mc, e)
@@ -85,7 +81,8 @@ if (_global.started != true)
       _global.say(e + " V=" + mc.V + " bords=" + b.xMin + "," + b.yMin + "," + b.xMax + "," + b.yMax + " position=" + p.x + "," + p.y + " couleur=" + gris + "," + o.colorTransform.redMultiplier + " clic=" + mc._parent.hitTest(110, 110, true) + "," + mc._parent.hitTest(20, 20, true));
    };
    // Ce que le jeu demande au lecteur, sur un clip à chaque profondeur de chargement (pas à l'intérieur d'un fichier
-   // de version 6 : ses clips internes répondent mal dans jeu.swf, et le jeu n'interroge que le clip chargé) : les lignes API doivent être les mêmes avec et sans jeu.swf
+   // de version 6 : ses clips internes répondent mal dans jeu.swf, et le jeu n'interroge que le clip chargé ; leurs
+   // « GAC.applyColor » ne font rien, dans jeu.swf ou non : un fichier de version 6 ne voit pas le _global du jeu) : les lignes API doivent être les mêmes avec et sans jeu.swf
    _global.api = function(nom, c)
    {
       var bornes = function(b)
@@ -127,7 +124,7 @@ if (_global.started != true)
       Selection.setFocus(avant);
       e.removeMovieClip();
       g.removeMovieClip();
-      s += " " + typeof c.enfant + "," + (c._parent[c._name] == c);
+      s += " GAC " + c.gac + " " + typeof c.enfant + "," + (c._parent[c._name] == c);
       _global.say(s);
    };
    _global.apis = function()
@@ -139,8 +136,7 @@ if (_global.started != true)
       api("case", mc.ms._ctr1);
       api("charge2", mc.hote.c);
    };
-   // Le vrai 27-self-cast.as, sur une case de sort montée comme ank.gapi.controls.Container, au-dessus d'un bouton (cases de la carte)
-   _global.bouton = function(mc, nom, x, y)
+   _global.carre = function(mc, x, y)
    {
       mc._x = x;
       mc._y = y;
@@ -151,67 +147,18 @@ if (_global.started != true)
       mc.endFill();
       mc.onRelease = function()
       {
-         _global.say("gauche=" + nom);
       };
    };
-   bouton(_root.createEmptyMovieClip("autre", 30), "autre", 100, 200);
+   carre(_root.createEmptyMovieClip("autre", 30), 100, 200);
    _global.installe = function(mc)
    {
-      bouton(mc.createEmptyMovieClip("fond", 40), "fond", 200, 100);
+      carre(mc.createEmptyMovieClip("fond", 40), 200, 100);
+      carre(mc.createEmptyMovieClip("ms", 50).createEmptyMovieClip("_ctr1", 1), 200, 100);
       var hote = mc.createEmptyMovieClip("hote", 60);
       hote._x = 100;
       hote._y = 200;
       hote._xscale = 50;
       _global.ml.loadClip("icone.swf", hote.createEmptyMovieClip("c", 1));
-      _global.dofus = {graphics:{gapi:{controls:{MouseShortcuts:function() {}}}}};
-      var M = _global.dofus.graphics.gapi.controls.MouseShortcuts.prototype;
-      M.click = function()
-      {
-         _global.say("sort vise");
-      };
-      var ms = mc.createEmptyMovieClip("ms", 50);
-      ms.currentTab = "Spells";
-      var ctr = ms.createEmptyMovieClip("_ctr1", 1);
-      ctr._x = 200;
-      ctr._y = 100;
-      ctr.contentData = {name:"boost"};
-      ctr.dispatchEvent = function(e)
-      {
-         if (e.type == "click")
-         {
-            this._parent.click({target:this});
-         }
-      };
-      ctr.createEmptyMovieClip("_mcHighlight", 100)._visible = false;
-      var mi = ctr.createEmptyMovieClip("_mcInteraction", 0);
-      bouton(mi, "", 0, 0);
-      mi.trackAsMenu = true;
-      mi.onRelease = function()
-      {
-         this._parent.dispatchEvent({type:"click"});
-         this._parent._nLastClickTime = getTimer();
-      };
-      mi.onRollOver = function()
-      {
-         this._parent._mcHighlight._visible = true;
-      };
-      mi.onRollOut = function()
-      {
-         this._parent._mcHighlight._visible = false;
-         _global.say("sortie");
-      };
-      ms.__proto__ = M;
-      var P = {isCurrentPlayer:true, data:{cellNum:7}};
-      var B = new Object();
-      _global.API = {datacenter:{Game:{isRunning:true}, Player:P, Basics:B}, ui:{getUIComponent:function() { return {_msShortcuts:ms}; }},
-         kernel:{GameManager:{switchToSpellLaunch:function(s) { P.currentUseObject = s; }}},
-         gfx:{mapHandler:{getCellData:function(n) { return {mc:n}; }}, onCellRollOver:function() { B.gfx_canLaunch = true; },
-            onCellRelease:function(n) { _global.say("sort sur soi, case " + n); }}};
-      _global.LDDF = {log:{push:function(s) { _global.say(s); }}, register:function(n, f) { f(); }, addTicker:function(n, f)
-      {
-         _root.createEmptyMovieClip("ticker", _root.getNextHighestDepth()).onEnterFrame = f;
-      }};
-      //CLIC_DROIT
    };
    _global.ml = new MovieClipLoader();
    var l2 = new Object();
@@ -220,7 +167,6 @@ if (_global.started != true)
       _global.mesure(mc, mc._parent._name);
       if (mc._parent._name == "hote")
       {
-         bouton(mc.createEmptyMovieClip("essai", 3), "essai", 10, 20);
          setTimeout(_global.apis, 3000);
       }
       if (mc._parent._name == "barre")
@@ -300,7 +246,7 @@ if (_global.started != true)
    {
       _global.say("quitte");
       fscommand("quit","");
-   },22000);
+   },10000);
    setInterval(function()
    {
       _global.say("texte=" + _root.tf.text);

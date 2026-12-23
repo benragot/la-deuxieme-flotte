@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/en-ligne.yml, scripts/server-linux.sh, scripts/deploy-server.sh, scripts/start-server.sh, scripts/env.sh,
-            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, scripts/gm.py, scripts/test-annonce.py, scripts/restore-player.sh, scripts/check-backup.sh, 'server/src/main/java/**', scripts/dofusbot/net.py, scripts/patch-client-rightclick.py, 'scripts/test-data/**', server/config.ini.example, 'mods/client/launcher/**']
+            scripts/reset-db.sh, scripts/migrate-db.sh, scripts/test-launcher.py, scripts/test-deploy.sh, scripts/gm.py, scripts/test-annonce.py, scripts/restore-player.sh, scripts/check-backup.sh, 'server/src/main/java/**', scripts/dofusbot/net.py, scripts/patch-client-rightclick.py, 'scripts/test-data/**', server/config.ini.example, 'mods/client/launcher/**', 'mods/client/as2/2[78]-*.as']
 permissions:
   contents: read
 
@@ -71,43 +71,26 @@ jobs:
         run: |
           (cd "jeu été"; cmd //c "Jouer.bat -Installer" < /dev/null)
           python scripts/test-launcher.py attend oui & P=$!; sleep 2; (cd "jeu été"; cmd //c Jouer.bat < /dev/null); wait $P
-      - name: Vrai lecteur, avec et sans jeu.swf (images chargées, clic droit et gauche sur une case de sort)
+      - name: Vrai lecteur, avec et sans jeu.swf (images chargées ; visée, clics droits et gauches, clavier)
         run: |
           PY=$(command -v python3 || command -v python); [ "$RUNNER_OS" != Linux ] || { Xvfb :8 2>/dev/null & sleep 2; export DISPLAY=:8; }
-          cp scripts/test-data/icone.swf "jeu été/client/"; # icone8 : version 8, comme core.swf qui contient l'interface
+          cp scripts/test-data/icone.swf "jeu été/client/"   # icone8 : version 8, comme core.swf qui contient l'interface
           $PY -c "d = bytearray(open('scripts/test-data/icone.swf', 'rb').read()); d[3] = 8; open('jeu été/client/icone8.swf', 'wb').write(d)"
-          cp scripts/test-data/sonde.swf "jeu été/client/loader.swf"
-          [ "$RUNNER_OS" != macOS ] || swiftc -suppress-warnings -o clic scripts/test-data/clic.swift
-          clic() {   # x y droit|gauche|touche, dans le jeu
-            case "$RUNNER_OS" in
-            macOS) ./clic $1 $2 $3 ;;
-            Windows) powershell -ExecutionPolicy Bypass -File scripts/test-data/clic.ps1 $1 $2 $3 ;;
-            *) eval "$(xdotool getwindowgeometry --shell $(xdotool search --onlyvisible --name . | tail -1))"
-               xdotool mousemove $((X + $1)) $((Y + HEIGHT - 556 + $2)) sleep 0.7
-               case $3 in droit) xdotool click 3 ;; gauche) xdotool click 1 ;; *) xdotool type a ;; esac ;;
-            esac; sleep 0.4
+          [ "$RUNNER_OS" != macOS ] || swiftc -suppress-warnings -o souris scripts/test-data/souris.swift
+          lance() {   # sonde avec|sans
+            pkill -i flash || taskkill //F //IM flashplayer.exe || true; sleep 2; cp scripts/test-data/$1.swf "jeu été/client/loader.swf"
+            if [ $2 = avec ]; then $PY scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"; else rm -f "jeu été/client/jeu.swf"; fi
+            if [ $1 = sonde ]; then $PY scripts/test-launcher.py journal 20 > $2.txt & else $PY scripts/test-launcher.py visee $2 & fi
+            P=$!; sleep 2; (cd "jeu été"; if [ "$RUNNER_OS" = Windows ]; then cmd //c Jouer.bat < /dev/null; else sh jouer.sh; fi); wait $P
           }
           for mode in avec sans; do
-            if [ $mode = avec ]; then $PY scripts/patch-client-rightclick.py "jeu été/client/loader.swf" "jeu été/client/jeu.swf"; else rm "jeu été/client/jeu.swf"; fi
-            pkill -i flash || taskkill //F //IM flashplayer.exe || true; sleep 2
-            $PY scripts/test-launcher.py journal 30 > $mode.txt & P=$!; sleep 2
-            (cd "jeu été"; if [ "$RUNNER_OS" = Windows ]; then cmd //c Jouer.bat < /dev/null; else sh jouer.sh; fi)
-            for k in $(seq 15); do ! grep -q "API charge2 taille" $mode.txt || break; sleep 1; done   # la case de sort est prête
-            clic 530 330 droit
-            if [ $mode = avec ]; then
-              clic 530 330 gauche; clic 530 330 touche; clic 230 330 gauche; clic 530 330 gauche; clic 530 330 droit
-            fi
-            wait $P; cat $mode.txt
+            lance sonde $mode; cat $mode.txt
             for clip in icone rechargee; do
               grep -q "$clip V=1 bords=-20,-10,40,50 position=250,200 couleur=0.5,1 clic=true,false" $mode.txt
-              grep -q "$clip large=60 parent=80,90 cles=V chemin=true nom=1 enfant=movieclip" $mode.txt
+              grep -q "$clip large=60 parent=80,90 cles=gacV chemin=true nom=1 enfant=movieclip" $mode.txt
             done
             for ok in focus=true serie=60 carte4=1; do grep -q "$ok" $mode.txt; done
-            n=$(grep -c "sort sur soi, case 7" $mode.txt || true); d=$(grep -c "clic droit (jeu.swf) : boost" $mode.txt || true)
-            if [ $mode = avec ]; then   # deux clics droits sans menu, deux clics gauches rejoués, le clavier et les autres boutons marchent
-              [ "$n $d $(grep -c "sort vise" $mode.txt) $(grep -c "gauche=autre" $mode.txt)" = "2 2 2 1" ]; grep -q "touche=65" $mode.txt
-              if grep -q "gauche=fond" $mode.txt; then exit 1; fi
-            else [ $n = 1 ]; grep -q "clic droit (menu) : boost" $mode.txt; fi
             grep -q "absente=URLNotFound" $mode.txt; if grep -q supprimee $mode.txt; then exit 1; fi
           done
           for mode in avec sans; do grep -ao "API .*" $mode.txt > $mode.api; [ $(grep -c . $mode.api) = 10 ]; done; diff avec.api sans.api
+          lance visee avec; lance visee sans

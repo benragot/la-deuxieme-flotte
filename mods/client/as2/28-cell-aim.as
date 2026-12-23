@@ -1,5 +1,5 @@
 // @flag MOD_CELL_AIM
-// Combat : pendant la visée d'un sort ou du corps à corps, seules les cases réagissent à la souris. Le dessin d'un gros monstre ne
+// Combat : pendant la visée d'un sort ou du corps à corps, seules les cases réagissent à la souris. Le dessin d'un monstre ne
 // capte plus le clic destiné à la case derrière lui. Hors visée, survol et clic des personnages restent natifs.
 _global.LDDF.register("cell-aim", function(loader)
 {
@@ -10,21 +10,32 @@ _global.LDDF.register("cell-aim", function(loader)
       var type = _global.API.datacenter.Game.interactionType;
       return type == 2 || type == 3;
    };
+   // Zone de clic vide. Retirer les gestionnaires (INTERACTION_SPRITE_NONE) ne suffit pas : un dessin qui en a eu continue d'arrêter la
+   // souris, sans rien déclencher (mesuré dans le lecteur : scripts/test-data/visee.as)
+   S.none = _root.createEmptyMovieClip("lddfNoHit", 99979);
    var G = _global.dofus.datacenter.Game.prototype;
    S.origType = G.setInteractionType;
    G.setInteractionType = function(sType)
    {
       var S = _global.LDDF.cellAim;
-      var C = _global.ank.battlefield.Constants;
-      var gfx = _global.API.gfx;
+      var mc = _global.ank.battlefield.mc;
       var before = S.aiming();
       S.origType.apply(this, arguments);
       var now = S.aiming();
-      gfx.setInteraction(now ? C.INTERACTION_SPRITE_NONE : C.INTERACTION_SPRITE_RELEASE_OVER_OUT);
-      // Le clip survolé change de nature : sa sortie de survol n'arrivera pas, le nom resterait affiché
+      if (now)
+      {
+         mc.Sprite.prototype.hitArea = S.none;
+         mc.InteractiveObject.prototype.hitArea = S.none;
+      }
+      else
+      {
+         delete mc.Sprite.prototype.hitArea;
+         delete mc.InteractiveObject.prototype.hitArea;
+      }
+      // Souris immobile : le lecteur n'annonce pas la sortie de survol, le nom resterait affiché
       if (now != before && S.over != undefined)
       {
-         gfx.onSpriteRollOut(S.over);
+         _global.API.gfx.onSpriteRollOut(S.over);
       }
    };
 
@@ -77,36 +88,5 @@ _global.LDDF.register("cell-aim", function(loader)
          this.onSpriteRollOut(S.over);
       }
       return r;
-   };
-
-   // Frise : un portrait passe par les événements du dessin, retirés pendant la visée. Appel direct, mêmes effets.
-   var T = _global.dofus.graphics.gapi.controls.timeline.TimelineItem.prototype;
-   S.origItemOver = T.onRollOver;
-   T.onRollOver = function()
-   {
-      _global.LDDF.cellAim.origItemOver.apply(this, arguments);
-      if (_global.LDDF.cellAim.aiming())
-      {
-         this.api.gfx.onSpriteRollOver(this._oData.mc);
-      }
-   };
-   S.origItemOut = T.onRollOut;
-   T.onRollOut = function()
-   {
-      _global.LDDF.cellAim.origItemOut.apply(this, arguments);
-      if (_global.LDDF.cellAim.aiming())
-      {
-         this.api.gfx.onSpriteRollOut(this._oData.mc);
-      }
-   };
-   S.origItemRelease = T.onRelease;
-   T.onRelease = function()
-   {
-      if (this._oData.isVisible && _global.LDDF.cellAim.aiming())
-      {
-         this.api.gfx.onSpriteRelease(this._oData.mc);
-         return undefined;
-      }
-      return _global.LDDF.cellAim.origItemRelease.apply(this, arguments);
    };
 });
