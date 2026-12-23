@@ -10,6 +10,7 @@ une ligne par feature, à compléter à chaque ajout. « Commun » = actif dans 
 | Pas d'échec critique | `CRITICAL_FAILURE=false` |
 | Tour suivant quand le client a fini d'afficher le précédent | `TURN_READY_TIMEOUT` |
 | Bouton « - » du grimoire, points rendus | `SPELL_DOWNGRADE` |
+| Voyage automatique à pied : double-clic sur la carte du monde (client : `MOD_TRAVEL`) | `TRAVEL` |
 | Parchemin d'une autre classe refusé au lieu d'être gâché | `ITEM_USE_CONDITIONS` |
 | Ressources revendues au prix plein | `RESOURCE_SELL_RATE` |
 | Armes de zone à 100 % des dégâts sur chaque case (équilibrage, voulu partout par l'humain) | `WEAPON_AREA_ATTENUATION=false` |

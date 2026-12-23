@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.exploration.map.cell.trigger.action;
 
+import fr.quatrevieux.araknemu.data.value.Position;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import org.checkerframework.checker.index.qual.NonNegative;
 
@@ -37,4 +38,9 @@ public interface CellAction {
      * Get the trigger cell id
      */
     public @NonNegative int cell();
+
+    /**
+     * Get the position of the player after the action
+     */
+    public Position target();
 }

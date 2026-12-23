@@ -125,6 +125,7 @@ import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.validato
 import fr.quatrevieux.araknemu.game.exploration.interaction.action.move.validator.ValidateWalkable;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMapService;
 import fr.quatrevieux.araknemu.game.exploration.map.GeolocationService;
+import fr.quatrevieux.araknemu.game.exploration.map.TravelService;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.CellLoader;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.CellLoaderAggregate;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.OpenDoors;
@@ -513,6 +514,11 @@ public final class GameModule implements ContainerModule {
                 container.get(AreaService.class),
                 container.get(MapTemplateRepository.class)
             )
+        );
+
+        configurator.persist(
+            TravelService.class,
+            container -> new TravelService(container.get(ExplorationMapService.class))
         );
 
         configurator.persist(

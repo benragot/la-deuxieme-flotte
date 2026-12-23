@@ -19,6 +19,7 @@
 
 package fr.quatrevieux.araknemu.game.exploration.map.cell.trigger;
 
+import fr.quatrevieux.araknemu.data.value.Position;
 import fr.quatrevieux.araknemu.game.exploration.ExplorationPlayer;
 import fr.quatrevieux.araknemu.game.exploration.map.ExplorationMap;
 import fr.quatrevieux.araknemu.game.exploration.map.cell.ExplorationMapCell;
@@ -87,5 +88,12 @@ public final class TriggerCell implements ExplorationMapCell {
      */
     public void onStop(ExplorationPlayer player) {
         action.perform(player);
+    }
+
+    /**
+     * Get the position where the cell leads
+     */
+    public Position target() {
+        return action.target();
     }
 }

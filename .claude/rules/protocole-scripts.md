@@ -66,6 +66,7 @@ DB_NAME=…_test FLAVOR=…`. Les scripts qui effacent des données refusent une
 | `test-doors.py` | portes à dalles (`OPEN_DOORS`) : paquets `GDC`/`GDF` reçus, un seul joueur franchit chaque porte ; `--closed` : contrôle porte fermée |
 | `test-islands.py`, `test-suns.py` | îles de flotte : parcours complet ; chaque soleil change de carte |
 | `test-zaap.py`, `test-crusher.py`, `test-infinity-shield.py` | règles de TemporiX |
+| `test-travel.py` | voyage automatique (`BaG`, `player.travel`) : vrais trajets de carte en carte, refus attendus (`!x,y,super-zone`) |
 | `test-annonce.py` | un joueur connecté reçoit ce qu'envoie une commande (annonce du Maître du Jeu `cs…`, expulsion `M018|…`, objet `OAK…`) ; `scripts/gm.py` = Maître du Jeu (commandes `BA…`, fin des réponses repérée par `ping`/`pong`) |
 | `test-restore-player.sh` | `restore-player.sh` ne remet que le personnage visé (base de test, shell) |
 | `simulate-temporix-shield.py` | calcul sans serveur : rang du Bouclier de l'Infini du niveau 1 à 200 (cible ~600) et marchands rentables à briser ; à relancer après un changement d'XP, de butin ou de prix |

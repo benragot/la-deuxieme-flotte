@@ -44,6 +44,9 @@ player.item.useConditions = ${ITEM_USE_CONDITIONS:-false}
 ; Bouton « - » du grimoire (mod client MOD_SPELL_DOWNGRADE, paquet SD) : baisse un sort d'un niveau et rend ses points
 ; de sort (vanilla = false). mods/server/mods.env met SPELL_DOWNGRADE=true (PlayerConfiguration#spellDowngrade)
 player.spell.downgrade = ${SPELL_DOWNGRADE:-false}
+; Voyage automatique par double-clic sur la carte du monde (mod client MOD_TRAVEL, paquet BaG) : le serveur donne le
+; chemin à pied, carte par carte (vanilla = false). mods/server/mods.env met TRAVEL=true (PlayerConfiguration#travel)
+player.travel = ${TRAVEL:-false}
 ; Prix de revente des ressources aux PNJ marchands, en fraction du prix de l'objet (vanilla = -1 : comme
 ; economy.npc.sellPriceMultiplier, 0.1). mods/server/mods.env met RESOURCE_SELL_RATE=1.0 (prix plein)
 economy.npc.resourceSellPriceMultiplier = ${RESOURCE_SELL_RATE:--1}

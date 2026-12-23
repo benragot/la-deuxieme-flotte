@@ -145,4 +145,4 @@ Leçons :
 - Mesurer les vrais FPS : `/console` puis `/fps` en jeu (`MOD_DEBUG_CONSOLE`).
 
 ## Téléportation par la carte (native, compte maître de jeu)
-`MapExplorer` envoie `BaMx,y`, Araknemu `GoToGeolocation`, si `PERMISSIONS` est non nul (`reset-db.sh` le met à 1 pour `test`, sinon `make gm`).
+Maj + double-clic (le double-clic seul = voyage à pied, `MOD_TRAVEL`) : `MapExplorer` envoie `BaMx,y`, Araknemu `GoToGeolocation`, si `PERMISSIONS` est non nul (`reset-db.sh` le met à 1 pour `test`, sinon `make gm`).

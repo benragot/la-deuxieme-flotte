@@ -376,6 +376,15 @@ public final class GameConfiguration {
         }
 
         /**
+         * Allow the player to ask for the way to a world map position (mod La Deuxième Flotte)
+         * The client mod MOD_TRAVEL walks from map to map after a double click on the world map (packet BaG)
+         * Default false : every position is unreachable
+         */
+        public boolean travel() {
+            return pool.bool("player.travel", false);
+        }
+
+        /**
          * Enable the zaaps (mod TemporiX) : click on a zaap, discovery, free travel, save position
          * Default false : zaaps do nothing, like vanilla Araknemu
          */

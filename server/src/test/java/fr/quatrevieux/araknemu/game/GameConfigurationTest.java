@@ -83,6 +83,13 @@ class GameConfigurationTest extends GameBaseCase {
         assertEquals(0, configuration.player().fruitItemType());
         assertFalse(configuration.player().itemUseConditions());
         assertFalse(configuration.player().spellDowngrade());
+        assertFalse(configuration.player().travel());
+    }
+
+    @Test
+    void playerTravel() {
+        setConfigValue("player.travel", "true");
+        assertTrue(configuration.player().travel());
     }
 
     @Test

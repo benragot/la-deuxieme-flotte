@@ -14,6 +14,8 @@ fichier `VERSION.txt` du zip (client), `make status` (ce Mac). Publier une versi
 
 ## À venir
 
+- Voyage automatique, dans tous les jeux : double-clic sur une case de la carte du monde, et le personnage y va à pied, de carte en carte (jamais de bateau ni de zaap). Un clic au sol l'arrête. Pour un maître de jeu, la téléportation passe sur Maj + double-clic. Zip des amis à refaire.
+
 ## v1.14.0 — 2026-12-23
 
 Pour mettre à jour : relancer `./scripts/deploy-server.sh root@…` ; zip des amis : **à refaire** (`./scripts/package-client.sh <adresse>`) et à redonner.

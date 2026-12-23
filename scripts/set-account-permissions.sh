@@ -3,7 +3,7 @@
 # fr.quatrevieux.araknemu.common.account.Permission : ACCESS=1, SUPER_ADMIN=2, MANAGE_PLAYER=4,
 # MANAGE_ACCOUNT=8, DEBUG=16). Toute permission non nulle = « maître de jeu » :
 #   - le realm envoie le niveau MJ au client (GMLevel) -> Player.isAuthorized ;
-#   - carte du monde : double-clic = téléportation (client MapExplorer -> BaM x,y -> GoToGeolocation),
+#   - carte du monde : Maj + double-clic = téléportation (client MapExplorer -> BaM x,y -> GoToGeolocation),
 #     hors combat et hors donjon ; console admin du client (Ctrl+²) ; canal de chat admin.
 # Idempotent. Effet à la prochaine connexion du compte. Ne touche aucun autre compte ni personnage.
 #   ./scripts/set-account-permissions.sh [compte] [masque]     (défauts : test 1)

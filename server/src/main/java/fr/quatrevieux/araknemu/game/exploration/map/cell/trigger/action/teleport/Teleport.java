@@ -58,4 +58,9 @@ public final class Teleport implements CellAction {
     public @NonNegative int cell() {
         return cell;
     }
+
+    @Override
+    public Position target() {
+        return target;
+    }
 }

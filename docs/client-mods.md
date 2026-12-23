@@ -54,6 +54,7 @@ Depuis un worktree, pointer vers le checkout principal :
 | `MOD_CRUSHER` | 1 | Concasseur (`45-crusher.as`) : 1000 objets ou piles au lieu de 8, inventaire réduit aux objets brisables, « Tout ajouter » (sauf rayonnants), « Tout retirer », confirmation avec le nombre ; sans effet dans un jeu où `CRUSHER` est désactivé |
 | `MOD_SHOP_SORT` | 1 | Boutique de tous les PNJ (`62-shop-sort.as`) : articles rangés par niveau croissant, puis numéro d'objet, dans chaque onglet et chaque type. Les autres tris du menu « + » restent possibles ; l'inventaire du joueur n'est pas touché |
 | `MOD_CHAT` / `CHAT_FONT_SCALE` / `CHAT_GROUP_DAMAGES` | 1 / 1.15 / 1 | Meilleur chat (`56-chat.as`) : police du style `ChatTextArea` ×1,15 ; un bloc par lancer, même en zone : une ligne par cible « X perd Z (A+B) PDV. » (total noir, parties colorées : neutre gris, terre marron, eau bleu, air vert, feu rouge ; un seul effet : « perd A PDV. »), un même effet sur plusieurs cibles sur une ligne (« Bouftou (x2), Tofu : … »), puis les soins en dernier, additionnés et toujours en rouge (vol de vie). Test sans le jeu : `node scripts/test-chat-mod.js` ; « attaque avec <arme> ». Le serveur ajoute l'élément en 3e champ de `GA;100` (`cible,valeur,élément`, 0 neutre, 1 terre, 2 eau, 3 air, 4 feu ; ignoré par le client d'origine) |
+| `MOD_TRAVEL` | 1 | Voyage automatique : double-clic sur la carte du monde (`66-travel.as`, détail plus bas) |
 | `MOD_SPELL_TINT` | 1 | Icônes de sorts légèrement teintées selon l'élément (`65-spell-tint.as`, détail plus bas) ; test : `node scripts/test-spell-tint.js` |
 
 ## Touches (inactives quand un champ texte a le focus : chat, login, recherche, popups)
@@ -71,9 +72,22 @@ Une touche déjà liée à un raccourci natif sans modificateur (y compris un ra
 (sauf Espace en combat). Codes = `Key.getCode()` (lettres : A = 65 … Z = 90). L'humain joue sur un MacBook Air QWERTY ANSI : pas de
 touches F (F1-F12 = fonctions macOS) ni de pavé numérique, préférer des lettres libres.
 
+## MOD_TRAVEL : voyage automatique (23/12)
+
+Double-clic sur une case de la carte du monde : le personnage y va à pied, de carte en carte, avec les marches normales du jeu.
+- Client (`66-travel.as`) : retient seulement la destination et envoie `BaG<x>,<y>,<super-zone affichée>` au départ puis à chaque
+  arrivée sur une carte (`GDK`). Serveur (`player.travel`, `TRAVEL`, `Travel` / `TravelService`) : `BaG<chemin>` jusqu'au prochain
+  passage, `BaGK` arrivé, `BaGE` pas de chemin. Rien n'est gardé côté serveur.
+- Itinéraire = le moins de cartes possible, seulement par des cases de changement de carte (`MAP_TRIGGER`) accessibles à pied : jamais de
+  bateau, de zaap ni de PNJ. Il peut passer par une maison ou un souterrain si c'est plus court. Conditions des passages ignorées, comme
+  à la marche. Une case occupée par un monstre ou un PNJ est contournée si possible.
+- Arrêt : clic au sol, autre action (objet, PNJ interactif…) ou combat. Indisponible en combat et sur la carte d'un donjon.
+- La première recherche sans résultat après un démarrage du serveur prend 1 à 3 s (toutes les cartes parcourues), puis ~30 à 500 ms.
+- Tests : `TravelTest`, `node scripts/test-travel-mod.js`, `scripts/test-travel.py` (vrais trajets, jusqu'à 100 cartes).
+
 ## Téléportation par la carte du monde (natif, compte maître de jeu)
 
-Le client 1.29 et Araknemu la gèrent déjà : pour un compte MJ, un double-clic sur la carte du monde envoie
+Le client 1.29 et Araknemu la gèrent déjà : pour un compte MJ, Maj + double-clic (double-clic seul si `MOD_TRAVEL=0`) sur la carte du monde envoie
 `BaM<x>,<y>` (`MapExplorer.doubleClick` -> `Basics.autorisedMoveCommand`) et le serveur téléporte sur la carte de
 ces coordonnées (`GoToGeolocation`, même cellule ou la plus proche praticable). Hors combat et hors donjon.
 

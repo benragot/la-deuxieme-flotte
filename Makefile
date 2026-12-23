@@ -129,7 +129,7 @@ check-confort: ## Vérifie que chaque feature de confort est partagée par tous 
 unpatch-client: ## Restaure les SWF d'origine du client (SHA-256 vérifiés)
 	./scripts/unpatch-client.sh
 
-gm: ## Compte maître de jeu (téléportation par double-clic sur la carte) : make gm [U=test] [P=1]
+gm: ## Compte maître de jeu (téléportation : Maj + double-clic sur la carte) : make gm [U=test] [P=1]
 	./scripts/set-account-permissions.sh $(or $(U),test) $(or $(P),1)
 
 install-ffdec: ## Installe ffdec 26.5.0 (compilateur AS2) dans tools/ffdec/
